@@ -1,0 +1,153 @@
+import { NextResponse } from "next/server";
+import {
+  getDateStringInTimeZone,
+  STATUS_LABELS,
+} from "@/lib/attendance-rules";
+import {
+  ensureAttendanceSession,
+  resolveTeacherClassScope,
+} from "@/lib/server-attendance";
+import { prepareParentNotification } from "@/lib/server-wa";
+import { requireAuthenticatedTeacher } from "@/lib/supabase/auth-guard";
+import type { AttendanceStatus, StudentRecord } from "@/lib/types";
+
+export async function POST(request: Request) {
+  const auth = await requireAuthenticatedTeacher(request);
+  if (!auth.ok) return auth.response;
+
+  const { supabase, user } = auth.ctx;
+
+  try {
+    const body = (await request.json()) as {
+      classId?: string;
+      studentId?: string;
+      status?: AttendanceStatus;
+      note?: string;
+      sessionDate?: string;
+    };
+
+    const classId = body.classId?.trim() ?? "";
+    const studentId = body.studentId?.trim() ?? "";
+    const status = body.status;
+    const note = body.note?.trim() ?? "";
+
+    if (
+      !classId ||
+      !studentId ||
+      !status ||
+      !["H", "T", "S", "I", "A"].includes(status)
+    ) {
+      return NextResponse.json(
+        { error: "Data siswa, kelas, dan status kehadiran wajib valid." },
+        { status: 400 }
+      );
+    }
+
+    if (["S", "I", "A"].includes(status) && !note) {
+      return NextResponse.json(
+        {
+          error:
+            "Keterangan manual wajib diisi saat mencatat siswa Sakit, Izin, atau Alpa.",
+        },
+        { status: 400 }
+      );
+    }
+
+    const scope = await resolveTeacherClassScope(supabase, user.id, classId);
+    if (!scope.ok) {
+      return NextResponse.json({ error: scope.error }, { status: scope.status });
+    }
+
+    const schoolClassIds = [
+      ...new Set(scope.scopedClasses.map((c) => c.school_class_id)),
+    ];
+
+    const { data: studentData } = await supabase
+      .from("students")
+      .select("*")
+      .eq("id", studentId)
+      .in("school_class_id", schoolClassIds)
+      .eq("is_active", true)
+      .maybeSingle();
+
+    const student = studentData as StudentRecord | null;
+    if (!student) {
+      return NextResponse.json(
+        { error: "Siswa tidak ditemukan dalam kelas milik Anda." },
+        { status: 404 }
+      );
+    }
+
+    const targetClass =
+      scope.scopedClasses.find(
+        (c) => c.school_class_id === student.school_class_id
+      ) ?? scope.scopedClasses[0];
+
+    const now = new Date();
+    const sessionDate = body.sessionDate?.trim() || getDateStringInTimeZone(now);
+    const { session, error: sessionErr } = await ensureAttendanceSession(
+      supabase,
+      {
+        teacherId: user.id,
+        classId: targetClass.id,
+        sessionDate,
+        contextType: targetClass.context_type,
+      }
+    );
+
+    if (!session || sessionErr) {
+      return NextResponse.json(
+        { error: sessionErr ?? "Gagal menyiapkan sesi tanggal tersebut." },
+        { status: 500 }
+      );
+    }
+
+    const recordedAt = now.toISOString();
+    const wa = await prepareParentNotification(supabase, {
+      teacher: scope.teacher,
+      teacherClass: targetClass,
+      student,
+      status,
+      recordedAt,
+      note: note || null,
+    });
+
+    const { data: savedLog, error: upsertErr } = await supabase
+      .from("attendance_logs")
+      .upsert(
+        {
+          teacher_id: user.id,
+          session_id: session.id,
+          student_id: student.id,
+          status,
+          recorded_at: recordedAt,
+          input_method: "MANUAL",
+          note: note || "",
+          wa_status: wa.waStatus,
+        },
+        { onConflict: "session_id,student_id" }
+      )
+      .select("*")
+      .single();
+
+    if (upsertErr || !savedLog) {
+      return NextResponse.json(
+        { error: upsertErr?.message ?? "Gagal menyimpan absensi manual." },
+        { status: 500 }
+      );
+    }
+
+    return NextResponse.json({
+      message: `${student.full_name} berhasil dicatat ${STATUS_LABELS[status]}.`,
+      student,
+      log: savedLog,
+      waLink: wa.waLink,
+      waMessage: wa.waMessage,
+    });
+  } catch {
+    return NextResponse.json(
+      { error: "Gagal menyimpan keterangan manual siswa." },
+      { status: 500 }
+    );
+  }
+}

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Jejak Hadir</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #fefcf7;
+      color: #1c1b16;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      box-sizing: border-box;
+    }
+    .card {
+      max-width: 420px;
+      width: 100%;
+      background: #f5f2ea;
+      border-radius: 20px;
+      padding: 24px;
+      border: 1px solid #d5d0c3;
+    }
+    h1 { margin: 0 0 8px; font-size: 20px; }
+    p { margin: 0 0 16px; font-size: 14px; line-height: 1.5; color: #545147; }
+    label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 6px; }
+    input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid #c7c1b2;
+      font-size: 14px;
+      margin-bottom: 12px;
+    }
+    button {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 0;
+      background: #0d6e6e;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>Jejak Hadir Online</h1>
+    <p>Masukkan alamat server aplikasi sekolah (contoh: https://absen.sekolah.sch.id atau http://192.168.1.10:3000) untuk membuka dashboard guru.</p>
+    <form id="serverForm">
+      <label for="serverUrl">Alamat Server</label>
+      <input id="serverUrl" type="url" required placeholder="https://absen.sekolah.sch.id" />
+      <button type="submit">Hubungkan Aplikasi</button>
+    </form>
+  </main>
+  <script>
+    const input = document.getElementById('serverUrl');
+    const saved = localStorage.getItem('absensi_server_url');
+    if (saved) {
+      input.value = saved;
+    }
+    document.getElementById('serverForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      const target = input.value.trim();
+      if (!target) return;
+      localStorage.setItem('absensi_server_url', target);
+      window.location.href = target;
+    });
+  </script>
+</body>
+</html>

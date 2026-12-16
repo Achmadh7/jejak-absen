@@ -1,0 +1,390 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import {
+  formatCanonicalClassName,
+  normalizeClassKey,
+} from "@/lib/attendance-rules";
+import type {
+  AttendanceLog,
+  AttendanceSession,
+  SchoolClass,
+  SessionContext,
+  StudentRecord,
+  TeacherClass,
+  TeacherPrivateSettings,
+  TeacherProfile,
+} from "@/lib/types";
+
+export async function getTeacherProfileAndClasses(
+  supabase: SupabaseClient,
+  teacherId: string
+): Promise<{
+  teacher: TeacherProfile | null;
+  classes: TeacherClass[];
+  privateSettings: TeacherPrivateSettings | null;
+}> {
+  const [{ data: teacher }, { data: classes }, { data: privateSettings }] =
+    await Promise.all([
+      supabase.from("teachers").select("*").eq("id", teacherId).maybeSingle(),
+      supabase
+        .from("teacher_classes")
+        .select("*")
+        .eq("teacher_id", teacherId)
+        .order("context_type", { ascending: true })
+        .order("grade_level", { ascending: true })
+        .order("class_name", { ascending: true }),
+      supabase
+        .from("teacher_private_settings")
+        .select("*")
+        .eq("teacher_id", teacherId)
+        .maybeSingle(),
+    ]);
+
+  return {
+    teacher: (teacher as TeacherProfile | null) ?? null,
+    classes: (classes as TeacherClass[] | null) ?? [],
+    privateSettings: (privateSettings as TeacherPrivateSettings | null) ?? null,
+  };
+}
+
+export async function getOwnedClass(
+  supabase: SupabaseClient,
+  teacherId: string,
+  classId: string
+): Promise<TeacherClass | null> {
+  const { data } = await supabase
+    .from("teacher_classes")
+    .select("*")
+    .eq("id", classId)
+    .eq("teacher_id", teacherId)
+    .maybeSingle();
+
+  return (data as TeacherClass | null) ?? null;
+}
+
+export async function resolveTeacherClassScope(
+  supabase: SupabaseClient,
+  teacherId: string,
+  classIdParam: string
+): Promise<
+  | {
+      ok: true;
+      teacher: TeacherProfile;
+      scopedClasses: TeacherClass[];
+      isCombinedAll: boolean;
+    }
+  | { ok: false; status: number; error: string }
+> {
+  const { teacher, classes } = await getTeacherProfileAndClasses(
+    supabase,
+    teacherId
+  );
+
+  if (!teacher) {
+    return { ok: false, status: 404, error: "Profil guru tidak ditemukan." };
+  }
+
+  if (classIdParam === "ALL") {
+    if (teacher.role_type !== "BOTH") {
+      return {
+        ok: false,
+        status: 403,
+        error:
+          "Mode gabungan hanya berlaku untuk guru Wali Kelas + Guru Bidang. Guru Bidang saja menggunakan data terpisah per kelas.",
+      };
+    }
+    if (classes.length === 0) {
+      return {
+        ok: false,
+        status: 404,
+        error: "Belum ada kelas yang ditugaskan untuk guru ini.",
+      };
+    }
+    return { ok: true, teacher, scopedClasses: classes, isCombinedAll: true };
+  }
+
+  const owned = classes.find((c) => c.id === classIdParam);
+  if (!owned) {
+    return {
+      ok: false,
+      status: 404,
+      error: "Kelas tidak ditemukan atau bukan milik akun Anda.",
+    };
+  }
+
+  return { ok: true, teacher, scopedClasses: [owned], isCombinedAll: false };
+}
+
+export async function assignOrMergeTeacherClass(
+  supabase: SupabaseClient,
+  params: {
+    teacherId: string;
+    className: string;
+    gradeLevel: number;
+    subjectName: string | null;
+    contextType: SessionContext;
+  }
+): Promise<{ teacherClass: TeacherClass | null; error: string | null; status: number }> {
+  const canonicalClass = formatCanonicalClassName(params.className);
+  const targetKey = normalizeClassKey(canonicalClass);
+
+  const { data: existingClasses } = await supabase
+    .from("teacher_classes")
+    .select("*")
+    .eq("teacher_id", params.teacherId);
+
+  const currentList = (existingClasses as TeacherClass[] | null) ?? [];
+  const sameClassHomeroom = currentList.find(
+    (c) =>
+      c.context_type === "HOMEROOM" &&
+      normalizeClassKey(c.class_name) === targetKey
+  );
+
+  // If teacher already has HOMEROOM in this same class and a SUBJECT is added, merge onto HOMEROOM row!
+  if (params.contextType === "SUBJECT" && sameClassHomeroom) {
+    const newSub = params.subjectName?.trim() ?? "";
+    const curSub = sameClassHomeroom.subject_name?.trim() ?? "";
+    let mergedSub = curSub || newSub || null;
+    if (
+      curSub &&
+      newSub &&
+      !curSub.toLowerCase().includes(newSub.toLowerCase())
+    ) {
+      mergedSub = `${curSub}, ${newSub}`;
+    }
+
+    const { data: updated, error } = await supabase
+      .from("teacher_classes")
+      .update({ subject_name: mergedSub })
+      .eq("id", sameClassHomeroom.id)
+      .select("*")
+      .single();
+
+    if (error) {
+      return { teacherClass: null, error: error.message, status: 400 };
+    }
+    return {
+      teacherClass: updated as TeacherClass,
+      error: null,
+      status: 200,
+    };
+  }
+
+  const { data: inserted, error } = await supabase
+    .from("teacher_classes")
+    .insert({
+      teacher_id: params.teacherId,
+      grade_level: params.gradeLevel,
+      class_name: canonicalClass,
+      subject_name: params.subjectName,
+      context_type: params.contextType,
+    })
+    .select("*")
+    .single();
+
+  if (error) {
+    return { teacherClass: null, error: error.message, status: 400 };
+  }
+
+  return {
+    teacherClass: inserted as TeacherClass,
+    error: null,
+    status: 201,
+  };
+}
+
+export async function ensureSchoolClass(
+  supabase: SupabaseClient,
+  className: string,
+  gradeLevel: number
+): Promise<{ schoolClass: SchoolClass | null; error: string | null }> {
+  const classKey = normalizeClassKey(className);
+  const canonicalName = formatCanonicalClassName(className);
+  if (!classKey) {
+    return { schoolClass: null, error: "Nama kelas tidak valid." };
+  }
+
+  const { data: existing } = await supabase
+    .from("school_classes")
+    .select("*")
+    .eq("class_key", classKey)
+    .maybeSingle();
+
+  if (existing) {
+    return { schoolClass: existing as SchoolClass, error: null };
+  }
+
+  const { data: inserted, error } = await supabase
+    .from("school_classes")
+    .insert({
+      class_key: classKey,
+      class_name: canonicalName,
+      grade_level: gradeLevel,
+    })
+    .select("*")
+    .single();
+
+  if (error) {
+    const { data: retry } = await supabase
+      .from("school_classes")
+      .select("*")
+      .eq("class_key", classKey)
+      .maybeSingle();
+    if (retry) {
+      return { schoolClass: retry as SchoolClass, error: null };
+    }
+    return { schoolClass: null, error: error.message };
+  }
+
+  return { schoolClass: inserted as SchoolClass, error: null };
+}
+
+export async function fetchAllStudentsForSchoolClass(
+  supabase: SupabaseClient,
+  schoolClassId: string,
+  searchQuery = ""
+): Promise<{ students: StudentRecord[]; error: string | null }> {
+  return fetchStudentsForSchoolClasses(supabase, [schoolClassId], searchQuery);
+}
+
+export async function fetchStudentsForSchoolClasses(
+  supabase: SupabaseClient,
+  schoolClassIds: string[],
+  searchQuery = ""
+): Promise<{ students: StudentRecord[]; error: string | null }> {
+  const uniqueIds = [...new Set(schoolClassIds.filter(Boolean))];
+  if (uniqueIds.length === 0) {
+    return { students: [], error: null };
+  }
+
+  let query = supabase
+    .from("students")
+    .select("*")
+    .in("school_class_id", uniqueIds)
+    .eq("is_active", true)
+    .order("grade_level", { ascending: true })
+    .order("full_name", { ascending: true });
+
+  if (searchQuery.trim()) {
+    const safeQ = searchQuery.trim().replace(/[%_,()]/g, "");
+    if (safeQ) {
+      query = query.or(`full_name.ilike.%${safeQ}%,nis.ilike.%${safeQ}%`);
+    }
+  }
+
+  const { data, error } = await query;
+  if (error) {
+    return { students: [], error: error.message };
+  }
+  return { students: (data as StudentRecord[] | null) ?? [], error: null };
+}
+
+export async function fetchAllAttendanceLogsForSessions(
+  supabase: SupabaseClient,
+  teacherId: string,
+  sessionIds: string[]
+): Promise<AttendanceLog[]> {
+  if (sessionIds.length === 0) return [];
+
+  const pageSize = 1000;
+  const allLogs: AttendanceLog[] = [];
+  let from = 0;
+
+  while (true) {
+    const { data, error } = await supabase
+      .from("attendance_logs")
+      .select("*")
+      .eq("teacher_id", teacherId)
+      .in("session_id", sessionIds)
+      .order("recorded_at", { ascending: false })
+      .range(from, from + pageSize - 1);
+
+    if (error || !data || data.length === 0) {
+      break;
+    }
+
+    allLogs.push(...(data as AttendanceLog[]));
+    if (data.length < pageSize) {
+      break;
+    }
+    from += pageSize;
+  }
+
+  return allLogs;
+}
+
+export async function ensureAttendanceSession(
+  supabase: SupabaseClient,
+  params: {
+    teacherId: string;
+    classId: string;
+    sessionDate: string;
+    contextType: TeacherClass["context_type"];
+  }
+): Promise<{ session: AttendanceSession | null; error: string | null }> {
+  const { data: existing } = await supabase
+    .from("attendance_sessions")
+    .select("*")
+    .eq("teacher_id", params.teacherId)
+    .eq("class_id", params.classId)
+    .eq("session_date", params.sessionDate)
+    .eq("context_type", params.contextType)
+    .maybeSingle();
+
+  if (existing) {
+    return { session: existing as AttendanceSession, error: null };
+  }
+
+  const { data: inserted, error } = await supabase
+    .from("attendance_sessions")
+    .insert({
+      teacher_id: params.teacherId,
+      class_id: params.classId,
+      session_date: params.sessionDate,
+      context_type: params.contextType,
+    })
+    .select("*")
+    .single();
+
+  if (error) {
+    const { data: retry } = await supabase
+      .from("attendance_sessions")
+      .select("*")
+      .eq("teacher_id", params.teacherId)
+      .eq("class_id", params.classId)
+      .eq("session_date", params.sessionDate)
+      .eq("context_type", params.contextType)
+      .maybeSingle();
+
+    if (retry) {
+      return { session: retry as AttendanceSession, error: null };
+    }
+    return { session: null, error: error.message };
+  }
+
+  return { session: inserted as AttendanceSession, error: null };
+}
+
+export function isSafeGatewayUrl(rawUrl: string): boolean {
+  if (!rawUrl.trim()) return true;
+  try {
+    const parsed = new URL(rawUrl.trim());
+    if (parsed.protocol !== "https:") {
+      return false;
+    }
+    const host = parsed.hostname.toLowerCase();
+    if (
+      host === "localhost" ||
+      host === "127.0.0.1" ||
+      host === "0.0.0.0" ||
+      host.startsWith("10.") ||
+      host.startsWith("192.168.") ||
+      host.startsWith("169.254.") ||
+      /^172\.(1[6-9]|2\d|3[0-1])\./.test(host)
+    ) {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
