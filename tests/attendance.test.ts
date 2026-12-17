@@ -86,17 +86,17 @@ describe("attendance-rules", () => {
     expect(
       formatTeacherClassLabel({
         class_name: "Kelas 4B",
-        subject_name: "Matematika",
+        subject_name: null,
         context_type: "HOMEROOM",
       })
-    ).toBe("Wali + Matematika: Kelas 4B");
+    ).toBe("Wali: Kelas 4B");
     expect(
       formatTeacherClassLabel({
-        class_name: "Kelas 4A",
-        subject_name: "PJOK",
+        class_name: "Kelas 4B",
+        subject_name: "Matematika",
         context_type: "SUBJECT",
       })
-    ).toBe("Bidang PJOK: Kelas 4A");
+    ).toBe("Bidang Matematika: Kelas 4B");
   });
 
   it("applies late cutoff strictly for HOMEROOM and always Hadir for SUBJECT", () => {

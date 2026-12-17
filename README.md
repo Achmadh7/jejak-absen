@@ -38,7 +38,7 @@
 
 ### Aplikasi Android Guru (Android 8.0+)
 - **Scan Barcode Kamera + Fallback NIS**: Pemindaian `QR Code` / `Code 128` cepat dengan pencegahan scan ganda.
-- **Kategori & Penyatuan Peran Otomatis**: Otomatis membedakan aturan **Wali Kelas** (batas jam tepat waktu), **Guru Bidang** (terpisah per kelas ajar), dan **Wali + Bidang** (data terpadu dalam satu sesi kelas yang sama).
+- **Kategori & Pemisahan Data Peran**: Otomatis membedakan aturan **Wali Kelas** (batas jam tepat waktu), **Guru Bidang** (terpisah per kelas ajar), dan **Wali + Bidang** (data Wali Kelas dan Kelas Bidang tetap tercatat terpisah pada sesi masing-masing).
 - **Input Manual Tidak Masuk**: Mencatat status `Sakit`, `Izin`, `Alpa`, atau koreksi `Hadir`/`Terlambat` beserta keterangan.
 - **Kartu Barcode & Notifikasi WhatsApp**: Cetak grid kartu A4 / unduh PNG dan kirim kabar kehadiran siswa ke orang tua via tautan `wa.me` maupun gateway opsional.
 - **Tema Material Design 3**: Pilihan palet warna adaptif (`Terang`, `Gelap`, `AMOLED`).

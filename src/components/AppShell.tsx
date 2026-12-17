@@ -80,9 +80,6 @@ export function AppShell({
                 onChange={(e) => onSelectClass(e.target.value)}
                 className="min-h-[40px] max-w-[250px] rounded-xl border border-[var(--md-outline)] bg-[var(--md-surface-container)] px-3 text-xs font-semibold"
               >
-                {teacher.role_type === "BOTH" && classes.length > 1 && (
-                  <option value="ALL">Semua Kelas Saya (Gabungan)</option>
-                )}
                 {classes.map((c) => (
                   <option key={c.id} value={c.id}>
                     {formatTeacherClassLabel(c)}

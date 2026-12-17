@@ -25,7 +25,7 @@ Portal Website dikhususkan bagi **Admin Sekolah** untuk memantau kehadiran dari 
    - Siswa otomatis mendapatkan barcode statis `STD:<NIS>` dan langsung tersinkron ke seluruh guru (Wali Kelas maupun Guru Bidang) yang mengampu kelas tersebut.
 3. **Atur Penugasan Kelas Guru**:
    - Tambahkan atau lepaskan penugasan **Wali Kelas (`HOMEROOM`)** atau **Guru Bidang (`SUBJECT`)** untuk setiap guru.
-   - Jika 1 guru menjadi Wali Kelas sekaligus Guru Bidang di kelas yang sama, sistem otomatis menggabungkan datanya menjadi peran **Wali + Bidang (`BOTH`)** agar tidak dobel.
+   - Jika 1 guru menjadi Wali Kelas sekaligus Guru Bidang (termasuk di kelas yang sama), sistem mencatat keduanya secara terpisah di bawah profil guru berlabel **Wali + Bidang (`BOTH`)** agar absensi Wali Kelas dan Kelas Bidang tidak saling bercampur.
 
 ### 3. Mengoperasikan 3 Menu Utama Dashboard Admin (`/admin`)
 Gunakan pemilih tanggal di pojok kanan atas untuk melihat data pada tanggal tertentu, atau atur tema warna (`Sora`, `GR`, `Teal`, `Lemon`, `WH`) dan mode **Terang / Gelap** di sidebar kiri.
@@ -37,7 +37,7 @@ Gunakan pemilih tanggal di pojok kanan atas untuk melihat data pada tanggal tert
 2. **Semua Guru & Absensi**:
    - Mencari guru lewat kolom pencarian atau menyaring berdasarkan peran (`Semua`, `Wali Kelas`, `Guru Bidang`, `Wali + Bidang`).
    - Klik nama guru atau tombol **Buka Absen** untuk memeriksa data absensi siswa yang sudah discan maupun diinput manual dari APK Android guru tersebut (status, waktu scan WIB, metode input, dan keterangan).
-   - Untuk guru `Wali + Bidang` (`BOTH`) yang mengajar lebih dari 1 kelas, tersedia tab **Semua Kelas (Gabungan)** di samping tab per kelas.
+   - Untuk guru `Wali + Bidang` (`BOTH`) maupun `Guru Bidang` (`SUBJECT`), tersedia tab terpisah antara tugas **Wali Kelas** dan masing-masing **Kelas Bidang**.
 3. **Semua Kelas & Siswa**:
    - Memilih kelas (`1A`, `1B`, dst.) atau mencari berdasarkan nama siswa, NIS, atau guru pengampu.
    - Menampilkan daftar **Wali Kelas & Guru Bidang** yang terhubung, ringkasan status kehadiran hari ini, dan tabel lengkap seluruh siswa beserta kode barcode statis `STD:<NIS>` dan kontak orang tua.
@@ -66,7 +66,7 @@ Aplikasi Android digunakan oleh **seluruh guru sekolah** (Android 8.0 Oreo ke at
 Begitu login, kelas dan peran guru sudah otomatis disiapkan tanpa pengaturan rumit:
 - **Wali Kelas (`HOMEROOM`)**: Scan hingga pukul batas (default `07:15 WIB`) otomatis tercatat **Hadir (H)**; lewat dari batas tercatat **Terlambat (T)**.
 - **Guru Bidang (`SUBJECT`)**: Seluruh scan pada sesi mata pelajaran tercatat **Hadir (H)**, dan setiap kelas bidang yang diajar tetap terpisah sesuai jadwalnya.
-- **Wali + Bidang (`BOTH`)**: Data kelas yang sama digabungkan dalam satu alur absensi guru yang bersangkutan sehingga siswa tidak perlu discan dua kali secara terpisah.
+- **Wali + Bidang (`BOTH`)**: Data **Wali Kelas** dan **Kelas Bidang** tetap dipisahkan pada dropdown pilihan sesi di aplikasi guru sehingga rekap kehadiran pagi/wali kelas tidak tercampur dengan rekap jam pelajaran bidang.
 - **Isolasi Data Antar Guru**: Catatan scan tiap guru terpisah per akun guru; guru A tidak dapat melihat atau mengubah absensi milik guru B.
 
 ### 3. Menyiapkan & Mencetak Kartu Barcode Siswa (`Menu Siswa`)

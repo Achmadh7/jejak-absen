@@ -76,14 +76,8 @@ export function useTeacherSession(): TeacherSessionState {
           typeof window !== "undefined"
             ? localStorage.getItem(CLASS_STORAGE_KEY)
             : null;
-        const canCombineAll =
-          json.teacher.role_type === "BOTH" && loadedClasses.length > 1;
-        const validSaved =
-          savedClassId === "ALL" && canCombineAll
-            ? "ALL"
-            : loadedClasses.find((c) => c.id === savedClassId)?.id;
-        const nextId =
-          validSaved ?? (canCombineAll ? "ALL" : loadedClasses[0]?.id ?? "");
+        const validSaved = loadedClasses.find((c) => c.id === savedClassId)?.id;
+        const nextId = validSaved ?? loadedClasses[0]?.id ?? "";
         setSelectedClassIdState(nextId);
         if (nextId && typeof window !== "undefined") {
           localStorage.setItem(CLASS_STORAGE_KEY, nextId);
@@ -115,19 +109,7 @@ export function useTeacherSession(): TeacherSessionState {
   }, []);
 
   const selectedClass =
-    selectedClassId === "ALL" && teacher?.role_type === "BOTH" && classes.length > 0
-      ? {
-          ...classes[0],
-          id: "ALL",
-          class_name: "Semua Kelas (Wali + Bidang)",
-          subject_name:
-            classes
-              .map((c) => c.subject_name)
-              .filter(Boolean)
-              .join(", ") || null,
-          context_type: "HOMEROOM" as const,
-        }
-      : classes.find((c) => c.id === selectedClassId) ?? classes[0] ?? null;
+    classes.find((c) => c.id === selectedClassId) ?? classes[0] ?? null;
 
   return {
     loading,

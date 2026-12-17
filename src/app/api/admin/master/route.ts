@@ -4,7 +4,7 @@ import {
   parseStudentsCsv,
 } from "@/lib/attendance-rules";
 import {
-  assignOrMergeTeacherClass,
+  assignTeacherClass,
   ensureSchoolClass,
 } from "@/lib/server-attendance";
 import { requireAdminUser } from "@/lib/supabase/auth-guard";
@@ -203,7 +203,7 @@ export async function POST(request: Request) {
         );
       }
 
-      const result = await assignOrMergeTeacherClass(supabase, {
+      const result = await assignTeacherClass(supabase, {
         teacherId,
         className: rawClassName,
         gradeLevel,

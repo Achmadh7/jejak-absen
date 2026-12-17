@@ -80,12 +80,13 @@ Sistem menerapkan pemisahan saluran berlapis agar Admin hanya mengakses Portal W
 
 ## 4. Arsitektur Database & Sinkronisasi Kelas (Supabase + RLS)
 
-Skema database didefinisikan melalui 5 migrasi berurutan di [supabase/migrations/](../supabase/migrations):
+Skema database didefinisikan melalui 6 migrasi berurutan di [supabase/migrations/](../supabase/migrations):
 1. `202612150001_absensi_sd_schema.sql`: tabel inti guru, kelas guru, siswa, sesi, dan log absensi + RLS awal.
 2. `202612160001_username_login_security.sql`: penutupan direktori guru anonim + RPC `resolve_login_email`.
 3. `202612160002_clear_dummy_students.sql`: pembersihan data siswa dummy awal.
 4. `202612160003_school_sync_and_admin.sql`: tabel `school_classes`, `admin_users`, `school_class_id`, trigger `trg_sync_teacher_class_school_class`, fungsi `is_school_admin()`, serta kebijakan RLS sinkronisasi kelas.
-5. `202612160004_unify_both_teacher_classes.sql`: penggabungan kelas peran ganda (`BOTH`) & trigger `trg_sync_teacher_role_from_classes`.
+5. `202612160004_unify_both_teacher_classes.sql`: trigger `trg_sync_teacher_role_from_classes` untuk menyinkronkan `teachers.role_type`.
+6. `202612170001_separate_both_teacher_classes.sql`: memisahkan kembali penugasan `HOMEROOM` (Wali Kelas) dan `SUBJECT` (Kelas Bidang) menjadi baris `teacher_classes` terpisah serta memperbarui trigger peran.
 
 ### Diagram Relasi Entitas (ERD)
 
@@ -180,9 +181,9 @@ erDiagram
 2. **Isolasi Absensi Antar Guru**:
    - Tabel `attendance_sessions` dan `attendance_logs` memiliki RLS `SELECT/WRITE` per `teacher_id = auth.uid()`. Guru satu tidak pernah membaca atau mengubah data kehadiran guru lain.
    - Admin Sekolah memperoleh akses baca seluruh `teachers`, `teacher_classes`, `students`, `attendance_sessions`, dan `attendance_logs` melalui fungsi `SECURITY DEFINER` `public.is_school_admin()`.
-3. **Penyatuan Peran Ganda (`BOTH`) vs Guru Bidang Saja (`SUBJECT`)**:
-   - Jika 1 guru menjadi Wali Kelas sekaligus Guru Bidang pada kelas yang sama, datanya digabungkan menjadi satu entri `teacher_classes` (`HOMEROOM` + `subject_name`), sehingga sesi scan/manual terpadu tanpa terpecah. Trigger `trg_sync_teacher_role_from_classes` otomatis menjaga kolom `teachers.role_type` (`HOMEROOM`, `SUBJECT`, atau `BOTH`).
-   - Pada dashboard Admin maupun aplikasi guru peran `BOTH` dengan >1 kelas, tersedia opsi `classId=ALL` melalui helper `resolveTeacherClassScope` di [src/lib/server-attendance.ts](../src/lib/server-attendance.ts). Sebaliknya, guru dengan peran `SUBJECT` saja tetap memiliki pencatatan terpisah per kelas bidang.
+3. **Pemisahan Data Peran Ganda (`BOTH`) & Guru Bidang (`SUBJECT`)**:
+   - Jika 1 guru menjadi Wali Kelas sekaligus Guru Bidang (termasuk pada kelas fisik yang sama), sistem tetap memisahkan entri `teacher_classes` menjadi baris `HOMEROOM` (`Wali: <Kelas>`) dan baris `SUBJECT` (`Bidang <Mapel>: <Kelas>`). Trigger `trg_sync_teacher_role_from_classes` menjaga `teachers.role_type` (`HOMEROOM`, `SUBJECT`, atau `BOTH`) otomatis sinkron.
+   - Baik guru peran ganda (`BOTH`) maupun guru bidang saja (`SUBJECT`) selalu mencatat sesi scan, input manual, histori, dan ekspor Excel/PDF secara terpisah per masing-masing kelas/bidang (`resolveTeacherClassScope` di [src/lib/server-attendance.ts](../src/lib/server-attendance.ts) selalu beroperasi pada satu `teacher_classes.id` spesifik).
 
 ---
 
@@ -196,7 +197,7 @@ erDiagram
 
 ### Endpoint Portal Website Admin (Khusus Browser Admin)
 - `GET /api/admin/overview?date=YYYY-MM-DD&range=7|14|30` — Mengembalikan statistik sekolah, ringkasan 18 guru, daftar seluruh kelas beserta siswa (`schoolClassesOverview`), dan seri data grafik trafik harian (`trafficSeries`) melalui [src/lib/admin-reports.ts](../src/lib/admin-reports.ts).
-- `GET /api/admin/teacher-attendance?teacherId=...&classId=...&date=YYYY-MM-DD` — Mengembalikan detail kehadiran siswa dari hasil scan & input manual guru terpilih (mendukung `classId=ALL`).
+- `GET /api/admin/teacher-attendance?teacherId=...&classId=...&date=YYYY-MM-DD` — Mengembalikan detail kehadiran siswa dari hasil scan & input manual guru terpilih untuk kelas/bidang yang dipilih.
 - `GET /api/admin/master` & `POST /api/admin/master` — Menampilkan master kelas/guru/siswa serta aksi `import_students`, `assign_class`, `remove_assignment`.
 - `GET /api/admin/export/excel?scope=SCHOOL|TEACHER&...` — Mengunduh file `.xlsx` 3 sheet menggunakan `ExcelJS` ([src/lib/excel-export.ts](../src/lib/excel-export.ts)).
 - `GET /api/admin/export/pdf?scope=SCHOOL|TEACHER&...` — Mengunduh file `.pdf` laporan sekolah atau per guru menggunakan `jsPDF` + `autoTable` ([src/lib/pdf-export.ts](../src/lib/pdf-export.ts)).
@@ -233,6 +234,7 @@ Terapkan seluruh file SQL di [supabase/migrations/](../supabase/migrations) seca
 3. `202612160002_clear_dummy_students.sql`
 4. `202612160003_school_sync_and_admin.sql`
 5. `202612160004_unify_both_teacher_classes.sql`
+6. `202612170001_separate_both_teacher_classes.sql`
 
 ### Deployment Web Server (Docker / VPS)
 [next.config.ts](../next.config.ts) memakai `output: "standalone"` dan dipaketkan lewat [Dockerfile](../Dockerfile):

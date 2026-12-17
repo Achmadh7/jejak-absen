@@ -123,9 +123,7 @@ export default function StudentsPage() {
 
   const activeClass = sessionState.selectedClass;
   const writableHomeroomClass =
-    (activeClass &&
-    activeClass.id !== "ALL" &&
-    activeClass.context_type === "HOMEROOM"
+    (activeClass && activeClass.context_type === "HOMEROOM"
       ? activeClass
       : sessionState.classes.find((c) => c.context_type === "HOMEROOM")) ??
     null;
@@ -133,7 +131,7 @@ export default function StudentsPage() {
   async function handleAddStudent(e: React.FormEvent) {
     e.preventDefault();
     const targetClass = writableHomeroomClass ?? activeClass;
-    if (!targetClass || targetClass.id === "ALL") {
+    if (!targetClass) {
       setErrorMsg("Pilih salah satu kelas Wali Kelas untuk menambah siswa.");
       return;
     }
@@ -181,7 +179,7 @@ export default function StudentsPage() {
   async function handleImportCsv(e: React.FormEvent) {
     e.preventDefault();
     const targetClass = writableHomeroomClass ?? activeClass;
-    if (!targetClass || targetClass.id === "ALL") {
+    if (!targetClass) {
       setErrorMsg("Pilih salah satu kelas Wali Kelas untuk impor siswa.");
       return;
     }

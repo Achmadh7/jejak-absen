@@ -66,18 +66,7 @@ export async function GET(request: Request) {
     log: logByStudent.get(student.id) ?? null,
   }));
 
-  const representativeClass = scope.isCombinedAll
-    ? {
-        ...scope.scopedClasses[0],
-        id: "ALL",
-        class_name: "Semua Kelas (Wali + Bidang)",
-        subject_name:
-          scope.scopedClasses
-            .map((c) => c.subject_name)
-            .filter(Boolean)
-            .join(", ") || null,
-      }
-    : scope.scopedClasses[0];
+  const representativeClass = scope.teacherClass;
 
   return NextResponse.json({
     date: dateStr,

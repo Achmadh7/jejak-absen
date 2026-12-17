@@ -1,9 +1,7 @@
 import { NextResponse } from "next/server";
 import {
   fetchAllStudentsForSchoolClass,
-  fetchStudentsForSchoolClasses,
   getOwnedClass,
-  resolveTeacherClassScope,
 } from "@/lib/server-attendance";
 import { requireAuthenticatedTeacher } from "@/lib/supabase/auth-guard";
 import type { BarcodeFormat } from "@/lib/types";
@@ -20,22 +18,13 @@ export async function GET(request: Request) {
 
   if (classId) {
     if (classId === "ALL") {
-      const scope = await resolveTeacherClassScope(supabase, user.id, "ALL");
-      if (!scope.ok) {
-        return NextResponse.json(
-          { error: scope.error },
-          { status: scope.status }
-        );
-      }
-      const { students, error } = await fetchStudentsForSchoolClasses(
-        supabase,
-        scope.scopedClasses.map((c) => c.school_class_id),
-        q
+      return NextResponse.json(
+        {
+          error:
+            "Data Wali Kelas dan Kelas Bidang dipisahkan. Pilih satu kelas atau bidang tertentu.",
+        },
+        { status: 400 }
       );
-      if (error) {
-        return NextResponse.json({ error }, { status: 500 });
-      }
-      return NextResponse.json({ students });
     }
 
     const ownedClass = await getOwnedClass(supabase, user.id, classId);

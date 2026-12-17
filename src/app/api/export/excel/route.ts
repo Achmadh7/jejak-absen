@@ -66,14 +66,7 @@ export async function GET(request: Request) {
     })
   );
 
-  const representativeClass = scope.isCombinedAll
-    ? {
-        class_name: scope.scopedClasses.map((c) => c.class_name).join(", "),
-        grade_level: scope.scopedClasses[0].grade_level,
-        subject_name: "Wali + Bidang Gabungan",
-        context_type: "HOMEROOM" as const,
-      }
-    : scope.scopedClasses[0];
+  const representativeClass = scope.teacherClass;
 
   const buffer = await buildAttendanceWorkbookBuffer({
     teacher: scope.teacher,
@@ -84,11 +77,9 @@ export async function GET(request: Request) {
     logs,
   });
 
-  const safeClass = (
-    scope.isCombinedAll
-      ? "semua-kelas-gabungan"
-      : representativeClass.class_name
-  )
+  const roleTag =
+    representativeClass.context_type === "HOMEROOM" ? "wali" : "bidang";
+  const safeClass = `${representativeClass.class_name}-${roleTag}`
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-");
   const filename = `jejak-hadir-${safeClass}-${year}-${String(month).padStart(2, "0")}.xlsx`;

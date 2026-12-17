@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { assignOrMergeTeacherClass } from "@/lib/server-attendance";
+import { assignTeacherClass } from "@/lib/server-attendance";
 import { requireAuthenticatedTeacher } from "@/lib/supabase/auth-guard";
 import type { SessionContext } from "@/lib/types";
 
@@ -57,7 +57,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const result = await assignOrMergeTeacherClass(supabase, {
+    const result = await assignTeacherClass(supabase, {
       teacherId: user.id,
       className,
       gradeLevel,

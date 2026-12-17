@@ -69,8 +69,8 @@ export async function resolveTeacherClassScope(
   | {
       ok: true;
       teacher: TeacherProfile;
+      teacherClass: TeacherClass;
       scopedClasses: TeacherClass[];
-      isCombinedAll: boolean;
     }
   | { ok: false; status: number; error: string }
 > {
@@ -84,22 +84,12 @@ export async function resolveTeacherClassScope(
   }
 
   if (classIdParam === "ALL") {
-    if (teacher.role_type !== "BOTH") {
-      return {
-        ok: false,
-        status: 403,
-        error:
-          "Mode gabungan hanya berlaku untuk guru Wali Kelas + Guru Bidang. Guru Bidang saja menggunakan data terpisah per kelas.",
-      };
-    }
-    if (classes.length === 0) {
-      return {
-        ok: false,
-        status: 404,
-        error: "Belum ada kelas yang ditugaskan untuk guru ini.",
-      };
-    }
-    return { ok: true, teacher, scopedClasses: classes, isCombinedAll: true };
+    return {
+      ok: false,
+      status: 400,
+      error:
+        "Data Wali Kelas dan Kelas Bidang dipisahkan. Pilih satu kelas atau bidang tertentu.",
+    };
   }
 
   const owned = classes.find((c) => c.id === classIdParam);
@@ -111,10 +101,15 @@ export async function resolveTeacherClassScope(
     };
   }
 
-  return { ok: true, teacher, scopedClasses: [owned], isCombinedAll: false };
+  return {
+    ok: true,
+    teacher,
+    teacherClass: owned,
+    scopedClasses: [owned],
+  };
 }
 
-export async function assignOrMergeTeacherClass(
+export async function assignTeacherClass(
   supabase: SupabaseClient,
   params: {
     teacherId: string;
@@ -126,6 +121,8 @@ export async function assignOrMergeTeacherClass(
 ): Promise<{ teacherClass: TeacherClass | null; error: string | null; status: number }> {
   const canonicalClass = formatCanonicalClassName(params.className);
   const targetKey = normalizeClassKey(canonicalClass);
+  const normalizedSubject =
+    params.contextType === "SUBJECT" ? params.subjectName?.trim() || null : null;
 
   const { data: existingClasses } = await supabase
     .from("teacher_classes")
@@ -133,37 +130,17 @@ export async function assignOrMergeTeacherClass(
     .eq("teacher_id", params.teacherId);
 
   const currentList = (existingClasses as TeacherClass[] | null) ?? [];
-  const sameClassHomeroom = currentList.find(
+  const exactDuplicate = currentList.find(
     (c) =>
-      c.context_type === "HOMEROOM" &&
-      normalizeClassKey(c.class_name) === targetKey
+      c.context_type === params.contextType &&
+      normalizeClassKey(c.class_name) === targetKey &&
+      (c.subject_name?.trim().toLowerCase() ?? "") ===
+        (normalizedSubject?.toLowerCase() ?? "")
   );
 
-  // If teacher already has HOMEROOM in this same class and a SUBJECT is added, merge onto HOMEROOM row!
-  if (params.contextType === "SUBJECT" && sameClassHomeroom) {
-    const newSub = params.subjectName?.trim() ?? "";
-    const curSub = sameClassHomeroom.subject_name?.trim() ?? "";
-    let mergedSub = curSub || newSub || null;
-    if (
-      curSub &&
-      newSub &&
-      !curSub.toLowerCase().includes(newSub.toLowerCase())
-    ) {
-      mergedSub = `${curSub}, ${newSub}`;
-    }
-
-    const { data: updated, error } = await supabase
-      .from("teacher_classes")
-      .update({ subject_name: mergedSub })
-      .eq("id", sameClassHomeroom.id)
-      .select("*")
-      .single();
-
-    if (error) {
-      return { teacherClass: null, error: error.message, status: 400 };
-    }
+  if (exactDuplicate) {
     return {
-      teacherClass: updated as TeacherClass,
+      teacherClass: exactDuplicate,
       error: null,
       status: 200,
     };
@@ -175,7 +152,7 @@ export async function assignOrMergeTeacherClass(
       teacher_id: params.teacherId,
       grade_level: params.gradeLevel,
       class_name: canonicalClass,
-      subject_name: params.subjectName,
+      subject_name: normalizedSubject,
       context_type: params.contextType,
     })
     .select("*")

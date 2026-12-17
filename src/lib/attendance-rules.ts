@@ -363,9 +363,6 @@ export function formatTeacherClassLabel(tc: {
   subject_name: string | null;
   context_type: SessionContext;
 }): string {
-  if (tc.context_type === "HOMEROOM" && tc.subject_name) {
-    return `Wali + ${tc.subject_name}: ${tc.class_name}`;
-  }
   if (tc.context_type === "HOMEROOM") {
     return `Wali: ${tc.class_name}`;
   }

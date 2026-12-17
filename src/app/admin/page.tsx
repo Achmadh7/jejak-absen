@@ -164,16 +164,11 @@ export default function AdminDashboardPage() {
             const exists = json.teachers.find((t) => t.teacher.id === prev);
             const target = exists ?? json.teachers[0];
             setSelectedClassId((prevCls) => {
-              const canAll =
-                target.teacher.role_type === "BOTH" && target.classes.length > 1;
-              if (prevCls === "ALL" && canAll) return "ALL";
               const clsExists = target.classes.find(
                 (c) => c.teacherClass.id === prevCls
               );
               if (clsExists) return clsExists.teacherClass.id;
-              return canAll
-                ? "ALL"
-                : target.classes[0]?.teacherClass.id ?? "";
+              return target.classes[0]?.teacherClass.id ?? "";
             });
             return target.teacher.id;
           });
@@ -316,10 +311,7 @@ export default function AdminDashboardPage() {
     jumpToTeachersTab = false
   ) {
     setSelectedTeacherId(item.teacher.id);
-    const defaultClassId =
-      item.teacher.role_type === "BOTH" && item.classes.length > 1
-        ? "ALL"
-        : item.classes[0]?.teacherClass.id ?? "";
+    const defaultClassId = item.classes[0]?.teacherClass.id ?? "";
     setSelectedClassId(defaultClassId);
     setDetailLoading(true);
     if (jumpToTeachersTab) {
@@ -970,27 +962,8 @@ export default function AdminDashboardPage() {
                       </div>
                     </div>
 
-                    {/* Class Context Tabs (Unified Gabungan for BOTH) */}
+                    {/* Class Context Tabs (Terpisah untuk Wali Kelas & Kelas Bidang) */}
                     <div className="mt-4 flex flex-wrap gap-2">
-                      {selectedTeacherItem.teacher.role_type === "BOTH" &&
-                        selectedTeacherItem.classes.length > 1 && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSelectedClassId("ALL");
-                              setDetailLoading(true);
-                            }}
-                            className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
-                              selectedClassId === "ALL"
-                                ? "bg-[var(--md-primary)] text-[var(--md-on-primary)]"
-                                : "border border-[var(--md-outline-variant)] bg-[var(--md-surface)]"
-                            }`}
-                          >
-                            Semua Kelas (Gabungan · {selectedTeacherItem.totals.recordedCount}/
-                            {selectedTeacherItem.totals.totalStudents})
-                          </button>
-                        )}
-
                       {selectedTeacherItem.classes.map(
                         ({ teacherClass, summary }) => (
                           <button

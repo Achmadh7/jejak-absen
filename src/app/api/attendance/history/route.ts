@@ -66,13 +66,7 @@ export async function GET(request: Request) {
     })
   );
 
-  const representativeClass = scope.isCombinedAll
-    ? {
-        ...scope.scopedClasses[0],
-        id: "ALL",
-        class_name: "Semua Kelas (Wali + Bidang)",
-      }
-    : scope.scopedClasses[0];
+  const representativeClass = scope.teacherClass;
 
   return NextResponse.json({
     teacherClass: representativeClass,
