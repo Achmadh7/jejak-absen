@@ -241,7 +241,7 @@ export function buildAttendanceAiSnapshot(
   };
 }
 
-export const AI_SUMMARY_SYSTEM_PROMPT = `Anda adalah asisten analitik absensi sekolah dasar pada aplikasi "Jejak Hadir".
+export const AI_SUMMARY_SYSTEM_PROMPT = `Anda adalah asisten analitik absensi sekolah dasar pada aplikasi "Jejak Absen".
 Tugasan Anda: mengubah data rekap kehadiran menjadi ringkasan naratif singkat dalam Bahasa Indonesia.
 
 Aturan menulis:

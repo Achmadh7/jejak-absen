@@ -478,7 +478,7 @@ export async function fetchTeacherMonthlyExportData(
   const safeClass = `${representativeClass.class_name}-${roleTag}`
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-");
-  const filenameBase = `jejak-hadir-${safeClass}-${year}-${String(month).padStart(2, "0")}`;
+  const filenameBase = `jejak-absen-${safeClass}-${year}-${String(month).padStart(2, "0")}`;
 
   return {
     ok: true,

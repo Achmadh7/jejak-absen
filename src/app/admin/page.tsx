@@ -436,7 +436,7 @@ export default function AdminDashboardPage() {
                 </div>
                 <div className="min-w-0">
                   <p className="jh-serif truncate text-[16px] leading-none text-white">
-                    Jejak Hadir
+                    Jejak Absen
                   </p>
                   <p className="mt-1 text-[9.5px] font-bold uppercase tracking-[0.18em] text-[#7E9C99]">
                     Portal Admin

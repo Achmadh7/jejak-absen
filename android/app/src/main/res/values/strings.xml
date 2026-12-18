@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Jejak Hadir</string>
-    <string name="title_activity_main">Jejak Hadir</string>
+    <string name="app_name">Jejak Absen</string>
+    <string name="title_activity_main">Jejak Absen</string>
     <string name="package_name">id.sch.sdn1.absensi</string>
     <string name="custom_url_scheme">id.sch.sdn1.absensi</string>
 </resources>

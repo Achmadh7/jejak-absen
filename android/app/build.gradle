@@ -16,7 +16,7 @@ android {
         versionName "2.0.0"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
-        buildConfigField "String", "API_BASE_URL", "\"https://jejak-hadir-app.vercel.app\""
+        buildConfigField "String", "API_BASE_URL", "\"https://jejak-absen.vercel.app\""
         buildConfigField "String", "APP_USER_AGENT", "\"JejakHadirApp/2.0 (Android Native)\""
     }
 

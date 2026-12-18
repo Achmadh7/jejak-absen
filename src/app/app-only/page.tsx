@@ -7,13 +7,13 @@ export default function AppOnlyNoticePage() {
       <main className="max-w-md w-full rounded-3xl bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)] p-6 space-y-4">
         <div className="inline-flex items-center gap-2 rounded-2xl bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)] px-3.5 py-2 text-xs font-bold">
           <Smartphone className="w-4 h-4" />
-          <span>Aplikasi Android Jejak Hadir</span>
+          <span>Aplikasi Android Jejak Absen</span>
         </div>
         <h1 className="text-xl font-bold tracking-tight">
           Halaman Guru Hanya Tersedia di Aplikasi Android
         </h1>
         <p className="text-sm text-[var(--md-on-surface-variant)] leading-relaxed">
-          Website browser ini dikhususkan untuk <strong>Admin Sekolah</strong>. Untuk guru (Wali Kelas maupun Guru Bidang), silakan buka aplikasi Android <strong>Jejak Hadir</strong> di ponsel Anda untuk melakukan scan barcode, input manual, dan ekspor Excel kelas.
+          Website browser ini dikhususkan untuk <strong>Admin Sekolah</strong>. Untuk guru (Wali Kelas maupun Guru Bidang), silakan buka aplikasi Android <strong>Jejak Absen</strong> di ponsel Anda untuk melakukan scan barcode, input manual, dan ekspor Excel kelas.
         </p>
         <Link
           href="/login"

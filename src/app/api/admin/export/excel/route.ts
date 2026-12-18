@@ -36,7 +36,7 @@ export async function GET(request: Request) {
       headers: {
         "Content-Type":
           "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        "Content-Disposition": `attachment; filename="jejak-hadir-rekap-sekolah-${dateStr}.xlsx"`,
+        "Content-Disposition": `attachment; filename="jejak-absen-rekap-sekolah-${dateStr}.xlsx"`,
         "Cache-Control": "no-store",
       },
     });
@@ -119,7 +119,7 @@ export async function GET(request: Request) {
   const safeClass = `${representativeClass.class_name}-${roleTag}`
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-");
-  const filename = `jejak-hadir-${safeTeacher}-${safeClass}-${year}-${String(month).padStart(2, "0")}.xlsx`;
+  const filename = `jejak-absen-${safeTeacher}-${safeClass}-${year}-${String(month).padStart(2, "0")}.xlsx`;
 
   return new NextResponse(new Uint8Array(buffer), {
     status: 200,

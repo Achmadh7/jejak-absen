@@ -77,7 +77,7 @@ class MainActivity : ComponentActivity() {
                             ) {
                                 CircularProgressIndicator(color = JejakColors.Primary)
                                 Text(
-                                    text = "Memuat Jejak Hadir...",
+                                    text = "Memuat Jejak Absen...",
                                     fontSize = 13.sp,
                                     color = JejakColors.OnSurfaceVariant
                                 )

@@ -23,9 +23,9 @@ const sourceSerif = Source_Serif_4({
 });
 
 export const metadata: Metadata = {
-  title: "Jejak Hadir | Sistem Kehadiran Siswa SD",
+  title: "Jejak Absen | Sistem Kehadiran Siswa SD",
   description:
-    "Jejak Hadir adalah aplikasi absensi siswa SD Kelas 1 sampai 6 dengan scan barcode statis, pemantauan admin, dan ekspor Excel.",
+    "Jejak Absen adalah aplikasi absensi siswa SD Kelas 1 sampai 6 dengan scan barcode statis, pemantauan admin, dan ekspor Excel.",
 };
 
 export const viewport: Viewport = {

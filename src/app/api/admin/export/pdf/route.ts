@@ -35,7 +35,7 @@ export async function GET(request: Request) {
       status: 200,
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": `attachment; filename="jejak-hadir-laporan-sekolah-${dateStr}.pdf"`,
+        "Content-Disposition": `attachment; filename="jejak-absen-laporan-sekolah-${dateStr}.pdf"`,
         "Cache-Control": "no-store",
       },
     });
@@ -123,7 +123,7 @@ export async function GET(request: Request) {
     status: 200,
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `attachment; filename="jejak-hadir-${safeTeacher}-${safeClass}-${year}-${String(month).padStart(2, "0")}.pdf"`,
+      "Content-Disposition": `attachment; filename="jejak-absen-${safeTeacher}-${safeClass}-${year}-${String(month).padStart(2, "0")}.pdf"`,
       "Cache-Control": "no-store",
     },
   });

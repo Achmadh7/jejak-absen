@@ -260,7 +260,7 @@ fun LoginScreen(
                     }
                     Column {
                         Text(
-                            text = "JEJAK HADIR GURU",
+                            text = "JEJAK ABSEN GURU",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 1.1.sp,

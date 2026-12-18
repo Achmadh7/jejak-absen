@@ -163,7 +163,7 @@ object BarcodeGenerator {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     put(
                         MediaStore.Images.Media.RELATIVE_PATH,
-                        "${Environment.DIRECTORY_PICTURES}/JejakHadir"
+                        "${Environment.DIRECTORY_PICTURES}/JejakAbsen"
                     )
                 }
             }

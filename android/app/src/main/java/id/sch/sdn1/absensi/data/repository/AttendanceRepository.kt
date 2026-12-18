@@ -253,7 +253,7 @@ class AttendanceRepository(
                 ?.groupValues
                 ?.getOrNull(1)
                 ?.replace(Regex("[^A-Za-z0-9._-]"), "_")
-                ?: "jejak-hadir-$year-${month.toString().padStart(2, '0')}.$ext"
+                ?: "jejak-absen-$year-${month.toString().padStart(2, '0')}.$ext"
 
             if (!outputDir.exists()) outputDir.mkdirs()
             val outFile = File(outputDir, parsedName)

@@ -94,7 +94,7 @@ export function LoginClient({ isAndroidApp }: { isAndroidApp: boolean }) {
             </span>
             <div>
               <strong className="jh-serif block text-[19px] leading-tight text-white">
-                Jejak Hadir
+                Jejak Absen
               </strong>
               <small className="mt-0.5 block text-[9.5px] font-semibold uppercase tracking-[0.2em] text-[#7E9C99]">
                 {isAndroidApp ? "Aplikasi Guru" : "Portal Admin"}
@@ -151,7 +151,7 @@ export function LoginClient({ isAndroidApp }: { isAndroidApp: boolean }) {
             <span>
               {isAndroidApp ? "Aplikasi Guru Android" : "Portal Admin Sekolah"}
             </span>
-            <span>Jejak Hadir</span>
+            <span>Jejak Absen</span>
           </div>
         </section>
 
@@ -287,7 +287,7 @@ export function LoginClient({ isAndroidApp }: { isAndroidApp: boolean }) {
                   <>
                     Guru? Gunakan aplikasi Android{" "}
                     <strong className="font-semibold text-[var(--jh-ink)]">
-                      Jejak Hadir
+                      Jejak Absen
                     </strong>{" "}
                     untuk memindai kartu siswa. Akun guru tidak dapat masuk ke
                     portal ini.

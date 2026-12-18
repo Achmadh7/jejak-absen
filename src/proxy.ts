@@ -15,7 +15,7 @@ export function proxy(request: NextRequest) {
       return NextResponse.json(
         {
           error:
-            "Akses guru hanya tersedia melalui aplikasi Android Jejak Hadir, bukan melalui website browser.",
+            "Akses guru hanya tersedia melalui aplikasi Android Jejak Absen, bukan melalui website browser.",
         },
         { status: 403 }
       );

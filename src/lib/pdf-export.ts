@@ -67,7 +67,7 @@ export function buildTeacherAttendancePdfBuffer(
 
   doc.setFontSize(14);
   doc.setFont("helvetica", "bold");
-  doc.text(`JEJAK HADIR - ${input.teacher.school_name.toUpperCase()}`, 14, 16);
+  doc.text(`JEJAK ABSEN - ${input.teacher.school_name.toUpperCase()}`, 14, 16);
 
   doc.setFontSize(10);
   doc.setFont("helvetica", "normal");
@@ -227,7 +227,7 @@ export function buildSchoolSummaryPdfBuffer(
   doc.setFontSize(14);
   doc.setFont("helvetica", "bold");
   doc.text(
-    `JEJAK HADIR - LAPORAN ADMIN SEKOLAH (${input.schoolName.toUpperCase()})`,
+    `JEJAK ABSEN - LAPORAN ADMIN SEKOLAH (${input.schoolName.toUpperCase()})`,
     14,
     15
   );

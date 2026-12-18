@@ -29,7 +29,7 @@ export async function GET(request: Request) {
 
   if (!isAndroidApp) {
     return NextResponse.json(
-      { error: "Akun Guru hanya dapat diakses melalui aplikasi Android Jejak Hadir." },
+      { error: "Akun Guru hanya dapat diakses melalui aplikasi Android Jejak Absen." },
       { status: 403 }
     );
   }

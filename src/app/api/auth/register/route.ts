@@ -19,7 +19,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         error:
-          "Pendaftaran akun guru hanya tersedia melalui aplikasi Android Jejak Hadir.",
+          "Pendaftaran akun guru hanya tersedia melalui aplikasi Android Jejak Absen.",
       },
       { status: 403 }
     );

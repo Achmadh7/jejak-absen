@@ -87,7 +87,7 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           error:
-            "Akun Guru hanya dapat diakses melalui aplikasi Android Jejak Hadir. Website ini khusus untuk Admin Sekolah.",
+            "Akun Guru hanya dapat diakses melalui aplikasi Android Jejak Absen. Website ini khusus untuk Admin Sekolah.",
         },
         { status: 403 }
       );

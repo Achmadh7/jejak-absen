@@ -7,7 +7,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         error:
-          "Refresh token API hanya tersedia untuk aplikasi Android Jejak Hadir.",
+          "Refresh token API hanya tersedia untuk aplikasi Android Jejak Absen.",
       },
       { status: 403 }
     );
