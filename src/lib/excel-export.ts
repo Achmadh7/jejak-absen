@@ -79,7 +79,9 @@ export async function buildAttendanceWorkbookBuffer(
   for (const log of input.logs) {
     const dayNum = Number.parseInt(log.session_date.split("-")[2] ?? "0", 10);
     if (dayNum >= 1 && dayNum <= daysInMonth) {
-      statusByStudentDay.set(`${log.student_id}:${dayNum}`, log.status);
+      const normalizedStatus: AttendanceStatus =
+        log.status === "T" ? "H" : log.status;
+      statusByStudentDay.set(`${log.student_id}:${dayNum}`, normalizedStatus);
     }
   }
 
@@ -98,7 +100,7 @@ export async function buildAttendanceWorkbookBuffer(
   sheet1.getCell("A1").font = { bold: true, size: 14, color: { argb: "FF0D6E6E" } };
   sheet1.getCell("A2").value = `Guru: ${input.teacher.name} (${input.teacher.email})`;
   sheet1.getCell("A3").value = `Kelas / Sesi: ${classTitle} | Periode: ${monthName} ${input.year}`;
-  sheet1.getCell("A4").value = "Kode: H = Hadir, T = Terlambat, S = Sakit, I = Izin, A = Alpa";
+  sheet1.getCell("A4").value = "Kode: H = Hadir, S = Sakit, I = Izin, A = Alpa";
   sheet1.getCell("A4").font = { italic: true, size: 10, color: { argb: "FF525252" } };
 
   const headerRowIndex = 6;
@@ -106,7 +108,7 @@ export async function buildAttendanceWorkbookBuffer(
   for (let d = 1; d <= daysInMonth; d++) {
     headerValues.push(d);
   }
-  headerValues.push("H", "T", "S", "I", "A", "Persen Hadir");
+  headerValues.push("H", "S", "I", "A", "Persen Hadir");
 
   const headerRow = sheet1.getRow(headerRowIndex);
   headerRow.values = headerValues;
@@ -134,10 +136,10 @@ export async function buildAttendanceWorkbookBuffer(
     sheet1.getColumn(3 + d).width = 4.2;
   }
   const summaryStartCol = 4 + daysInMonth;
-  for (let k = 0; k < 5; k++) {
+  for (let k = 0; k < 4; k++) {
     sheet1.getColumn(summaryStartCol + k).width = 5.5;
   }
-  sheet1.getColumn(summaryStartCol + 5).width = 13;
+  sheet1.getColumn(summaryStartCol + 4).width = 13;
 
   const firstDayLetter = columnIndexToLetter(4);
   const lastDayLetter = columnIndexToLetter(3 + daysInMonth);
@@ -169,7 +171,7 @@ export async function buildAttendanceWorkbookBuffer(
     }
 
     const dayRange = `${firstDayLetter}${rowNum}:${lastDayLetter}${rowNum}`;
-    const statuses: AttendanceStatus[] = ["H", "T", "S", "I", "A"];
+    const statuses: AttendanceStatus[] = ["H", "S", "I", "A"];
     statuses.forEach((code, sIdx) => {
       const sCell = row.getCell(summaryStartCol + sIdx);
       sCell.value = { formula: `COUNTIF(${dayRange},"${code}")` };
@@ -178,11 +180,12 @@ export async function buildAttendanceWorkbookBuffer(
     });
 
     const hCol = columnIndexToLetter(summaryStartCol);
-    const tCol = columnIndexToLetter(summaryStartCol + 1);
-    const aCol = columnIndexToLetter(summaryStartCol + 4);
-    const pctCell = row.getCell(summaryStartCol + 5);
+    const sCol = columnIndexToLetter(summaryStartCol + 1);
+    const iCol = columnIndexToLetter(summaryStartCol + 2);
+    const aCol = columnIndexToLetter(summaryStartCol + 3);
+    const pctCell = row.getCell(summaryStartCol + 4);
     pctCell.value = {
-      formula: `IF((${hCol}${rowNum}+${tCol}${rowNum}+COUNTIF(${dayRange},"S")+COUNTIF(${dayRange},"I")+${aCol}${rowNum})=0,0,(${hCol}${rowNum}+${tCol}${rowNum})/(${hCol}${rowNum}+${tCol}${rowNum}+COUNTIF(${dayRange},"S")+COUNTIF(${dayRange},"I")+${aCol}${rowNum}))`,
+      formula: `IF((${hCol}${rowNum}+${sCol}${rowNum}+${iCol}${rowNum}+${aCol}${rowNum})=0,0,${hCol}${rowNum}/(${hCol}${rowNum}+${sCol}${rowNum}+${iCol}${rowNum}+${aCol}${rowNum}))`,
     };
     pctCell.numFmt = "0%";
     pctCell.alignment = { horizontal: "center", vertical: "middle" };
@@ -239,13 +242,14 @@ export async function buildAttendanceWorkbookBuffer(
       hour12: false,
     }).format(new Date(log.recorded_at));
 
+    const displayCode = log.status === "T" ? "H" : log.status;
     sheet2.addRow({
       date: log.session_date,
       time: timeText,
       nis: stu?.nis ?? "-",
       name: stu?.full_name ?? "Siswa Tidak Ditemukan",
       classTitle,
-      status: `${log.status} (${STATUS_LABELS[log.status]})`,
+      status: `${displayCode} (${STATUS_LABELS[log.status]})`,
       method: log.input_method === "BARCODE_SCAN" ? "Scan Barcode" : "Input Manual",
       note: log.note ?? "-",
       wa: log.wa_status,
@@ -307,7 +311,6 @@ export interface BuildSchoolExcelInput {
     classesLabel: string;
     totalStudents: number;
     hadir: number;
-    terlambat: number;
     sakit: number;
     izin: number;
     alpa: number;
@@ -351,7 +354,6 @@ export async function buildSchoolWorkbookBuffer(
     { header: "Kelas / Bidang", key: "classesLabel", width: 32 },
     { header: "Total Siswa", key: "totalStudents", width: 12 },
     { header: "Hadir", key: "hadir", width: 10 },
-    { header: "Terlambat", key: "terlambat", width: 11 },
     { header: "Sakit", key: "sakit", width: 10 },
     { header: "Izin", key: "izin", width: 10 },
     { header: "Alpa", key: "alpa", width: 10 },

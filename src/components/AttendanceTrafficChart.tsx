@@ -70,9 +70,9 @@ export function AttendanceTrafficChart({
   const labelStride = trafficSeries.length > 15 ? 4 : trafficSeries.length > 10 ? 2 : 1;
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(290px,1fr)]">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(290px,1fr)]">
       {/* Daily Stacked Bar + Presence Rate Trend SVG */}
-      <div className="md3-card flex flex-col justify-between p-4 sm:p-5">
+      <div className="md3-card flex min-w-0 flex-col justify-between p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="text-base font-bold tracking-tight">
@@ -109,10 +109,10 @@ export function AttendanceTrafficChart({
         </div>
 
         {/* Active Point Detail Bar (no clipping, accessible readout) */}
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 py-2 text-xs">
+        <div className="mt-3 flex flex-col items-start justify-between gap-2 rounded-2xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 py-2.5 text-xs sm:flex-row sm:flex-wrap sm:items-center">
           {activePoint ? (
             <>
-              <div className="flex items-center gap-2 font-semibold">
+              <div className="flex flex-wrap items-center gap-2 font-semibold">
                 <span className="rounded-lg bg-[var(--md-primary-container)] px-2 py-0.5 text-[var(--md-on-primary-container)]">
                   {activePoint.label} ({activePoint.date})
                 </span>
@@ -120,20 +120,17 @@ export function AttendanceTrafficChart({
                   Total Log: <strong className="text-[var(--md-on-surface)]">{activePoint.totalLogs}</strong>
                 </span>
               </div>
-              <div className="flex flex-wrap items-center gap-2.5 tabular-nums">
-                <span className="text-emerald-700 dark:text-emerald-300">
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 tabular-nums">
+                <span className="text-emerald-700">
                   Hadir: <strong>{activePoint.hadir}</strong>
                 </span>
-                <span className="text-amber-700 dark:text-amber-300">
-                  Telat: <strong>{activePoint.terlambat}</strong>
-                </span>
-                <span className="text-sky-700 dark:text-sky-300">
+                <span className="text-sky-700">
                   Sakit: <strong>{activePoint.sakit}</strong>
                 </span>
-                <span className="text-teal-700 dark:text-teal-300">
+                <span className="text-teal-700">
                   Izin: <strong>{activePoint.izin}</strong>
                 </span>
-                <span className="text-rose-700 dark:text-rose-300">
+                <span className="text-rose-700">
                   Alpa: <strong>{activePoint.alpa}</strong>
                 </span>
                 <span className="rounded-full bg-[var(--md-secondary-container)] px-2 py-0.5 font-bold text-[var(--md-on-secondary-container)]">
@@ -149,10 +146,10 @@ export function AttendanceTrafficChart({
         </div>
 
         {/* Responsive SVG Chart */}
-        <div className="relative mt-3 w-full">
+        <div className="relative mt-3 w-full overflow-x-auto pb-1">
           <svg
             viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
-            className="h-56 w-full select-none overflow-visible"
+            className="aspect-[760/240] w-full min-w-[460px] select-none sm:min-w-0"
             role="img"
             aria-label={`Diagram batang trafik kehadiran siswa ${rangeDays} hari terakhir`}
           >
@@ -202,7 +199,6 @@ export function AttendanceTrafficChart({
 
               const segments: Array<{ count: number; color: string }> = [
                 { count: pt.hadir, color: "#12746A" },
-                { count: pt.terlambat, color: "#C08A2E" },
                 { count: pt.sakit, color: "#2F7FA8" },
                 { count: pt.izin, color: "#6C5CB0" },
                 { count: pt.alpa, color: "#B03A4A" },
@@ -332,9 +328,6 @@ export function AttendanceTrafficChart({
             <span className="h-2.5 w-2.5 rounded-sm bg-[#12746A]" /> Hadir
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-sm bg-[#C08A2E]" /> Terlambat
-          </span>
-          <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-sm bg-[#2F7FA8]" /> Sakit
           </span>
           <span className="inline-flex items-center gap-1.5">
@@ -350,17 +343,17 @@ export function AttendanceTrafficChart({
       </div>
 
       {/* Per-Class Today Occupancy Comparison */}
-      <div className="md3-card flex flex-col p-4 sm:p-5">
+      <div className="md3-card flex min-w-0 flex-col p-4 sm:p-5">
         <div className="flex items-center justify-between gap-2">
           <div>
             <h2 className="text-base font-bold tracking-tight">
               Kehadiran Per Kelas
             </h2>
             <p className="mt-0.5 text-xs text-[var(--md-on-surface-variant)]">
-              Rasio siswa hadir/terlambat per rombel pada tanggal aktif.
+              Rasio siswa hadir per rombel pada tanggal aktif.
             </p>
           </div>
-          <span className="rounded-full bg-[var(--md-surface)] px-2.5 py-1 text-[11px] font-semibold text-[var(--md-on-surface-variant)]">
+          <span className="shrink-0 rounded-full bg-[var(--md-surface)] px-2.5 py-1 text-[11px] font-semibold text-[var(--md-on-surface-variant)]">
             {schoolClassesOverview.length} Kelas
           </span>
         </div>

@@ -20,7 +20,7 @@ import type {
 const ROLE_LABEL: Record<TeacherRole, string> = {
   HOMEROOM: "Wali Kelas",
   SUBJECT: "Guru Bidang",
-  BOTH: "Wali + Bidang",
+  BOTH: "Wali Kelas & Bidang",
 };
 
 export function buildTrailingDateKeys(endDateStr: string, days: number): string[] {
@@ -188,8 +188,7 @@ export async function buildSchoolReportSnapshot(
     if (!dKey) continue;
     const b = trafficBucket.get(dKey);
     if (!b) continue;
-    if (log.status === "H") b.h++;
-    else if (log.status === "T") b.t++;
+    if (log.status === "H" || log.status === "T") b.h++;
     else if (log.status === "S") b.s++;
     else if (log.status === "I") b.i++;
     else if (log.status === "A") b.a++;
@@ -319,7 +318,6 @@ export async function buildSchoolReportSnapshot(
       .join(" | "),
     totalStudents: item.totals.totalStudents,
     hadir: item.totals.hadirCount,
-    terlambat: item.totals.terlambatCount,
     sakit: item.totals.sakitCount,
     izin: item.totals.izinCount,
     alpa: item.totals.alpaCount,

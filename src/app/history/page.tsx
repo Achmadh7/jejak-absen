@@ -81,9 +81,10 @@ export default function HistoryAndExportPage() {
   const studentRecap = useMemo(() => {
     return students.map((stu) => {
       const stuLogs = logs.filter((l) => l.student_id === stu.id);
-      const counts = { H: 0, T: 0, S: 0, I: 0, A: 0 };
+      const counts = { H: 0, S: 0, I: 0, A: 0 };
       for (const l of stuLogs) {
-        counts[l.status]++;
+        const key = l.status === "T" ? "H" : l.status;
+        counts[key]++;
       }
       return { student: stu, counts, total: stuLogs.length };
     });
@@ -104,7 +105,7 @@ export default function HistoryAndExportPage() {
 
   const statusBadgeClass: Record<string, string> = {
     H: "jh-badge jh-badge-ok",
-    T: "jh-badge jh-badge-warn",
+    T: "jh-badge jh-badge-ok",
     S: "jh-badge jh-badge-info",
     I: "jh-badge jh-badge-violet",
     A: "jh-badge jh-badge-danger",
@@ -193,7 +194,6 @@ export default function HistoryAndExportPage() {
                   <th className="px-4 py-2.5 font-bold sm:px-5">Nama Siswa</th>
                   <th className="px-3 py-2.5 font-bold">NIS</th>
                   <th className="px-3 py-2.5 font-bold text-center">H</th>
-                  <th className="px-3 py-2.5 font-bold text-center">T</th>
                   <th className="px-3 py-2.5 font-bold text-center">S</th>
                   <th className="px-3 py-2.5 font-bold text-center">I</th>
                   <th className="px-3 py-2.5 pr-4 font-bold text-center sm:pr-5">A</th>
@@ -203,7 +203,7 @@ export default function HistoryAndExportPage() {
                 {studentRecap.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={7}
+                      colSpan={6}
                       className="p-6 text-center text-[var(--md-on-surface-variant)]"
                     >
                       Belum ada siswa pada kelas ini.
@@ -220,9 +220,6 @@ export default function HistoryAndExportPage() {
                       </td>
                       <td className="px-3 py-2.5 text-center tabular-nums font-bold text-[var(--jh-ok)]">
                         {counts.H}
-                      </td>
-                      <td className="px-3 py-2.5 text-center tabular-nums font-bold text-[var(--jh-late)]">
-                        {counts.T}
                       </td>
                       <td className="px-3 py-2.5 text-center tabular-nums font-bold text-[var(--jh-sick)]">
                         {counts.S}

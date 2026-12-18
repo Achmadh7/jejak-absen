@@ -3,18 +3,9 @@ import {
   normalizeClassKey,
   parseStudentsCsv,
 } from "@/lib/attendance-rules";
-import {
-  assignTeacherClass,
-  ensureSchoolClass,
-} from "@/lib/server-attendance";
+import { ensureSchoolClass } from "@/lib/server-attendance";
 import { requireAdminUser } from "@/lib/supabase/auth-guard";
-import type {
-  SchoolClass,
-  SessionContext,
-  StudentRecord,
-  TeacherClass,
-  TeacherProfile,
-} from "@/lib/types";
+import type { SchoolClass, StudentRecord } from "@/lib/types";
 import { normalizeIndonesianPhone } from "@/lib/whatsapp";
 
 export async function GET(request: Request) {
@@ -25,33 +16,21 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const schoolClassId = searchParams.get("schoolClassId")?.trim() ?? "";
 
-  const [
-    { data: schoolClassesData },
-    { data: teachersData },
-    { data: teacherClassesData },
-    { data: allStudentsData },
-  ] = await Promise.all([
-    supabase
-      .from("school_classes")
-      .select("*")
-      .order("grade_level", { ascending: true })
-      .order("class_name", { ascending: true }),
-    supabase.from("teachers").select("*").order("name", { ascending: true }),
-    supabase
-      .from("teacher_classes")
-      .select("*")
-      .order("context_type", { ascending: true })
-      .order("class_name", { ascending: true }),
-    supabase
-      .from("students")
-      .select("*")
-      .eq("is_active", true)
-      .order("full_name", { ascending: true }),
-  ]);
+  const [{ data: schoolClassesData }, { data: allStudentsData }] =
+    await Promise.all([
+      supabase
+        .from("school_classes")
+        .select("*")
+        .order("grade_level", { ascending: true })
+        .order("class_name", { ascending: true }),
+      supabase
+        .from("students")
+        .select("*")
+        .eq("is_active", true)
+        .order("full_name", { ascending: true }),
+    ]);
 
   const schoolClasses = (schoolClassesData as SchoolClass[] | null) ?? [];
-  const teachers = (teachersData as TeacherProfile[] | null) ?? [];
-  const teacherClasses = (teacherClassesData as TeacherClass[] | null) ?? [];
   const allStudents = (allStudentsData as StudentRecord[] | null) ?? [];
 
   const countByClass = new Map<string, number>();
@@ -72,10 +51,6 @@ export async function GET(request: Request) {
       ...sc,
       studentCount: countByClass.get(sc.id) ?? 0,
     })),
-    teachers: teachers.map((t) => ({
-      ...t,
-      classes: teacherClasses.filter((tc) => tc.teacher_id === t.id),
-    })),
     students: filteredStudents,
     totalStudents: allStudents.length,
   });
@@ -89,16 +64,10 @@ export async function POST(request: Request) {
 
   try {
     const body = (await request.json()) as {
-      action?: "import_students" | "assign_class" | "remove_assignment";
+      action?: "import_students";
       defaultClassName?: string;
       defaultGrade?: number;
       csvText?: string;
-      teacherId?: string;
-      className?: string;
-      gradeLevel?: number;
-      subjectName?: string | null;
-      contextType?: SessionContext;
-      assignmentId?: string;
     };
 
     if (body.action === "import_students") {
@@ -114,13 +83,13 @@ export async function POST(request: Request) {
         );
       }
 
-      // Resolve unique school classes for all CSV rows
       const classCache = new Map<string, SchoolClass>();
       const preparedRows = [];
       const extraErrors = [...parsed.errors];
 
       for (const row of parsed.rows) {
-        const rawCls = row.class_name || defaultClassName || `Kelas ${row.grade_level}A`;
+        const rawCls =
+          row.class_name || defaultClassName || `Kelas ${row.grade_level}A`;
         const key = normalizeClassKey(rawCls);
         let sc = classCache.get(key);
         if (!sc) {
@@ -175,83 +144,13 @@ export async function POST(request: Request) {
       });
     }
 
-    if (body.action === "assign_class") {
-      const teacherId = body.teacherId?.trim() ?? "";
-      const rawClassName = body.className?.trim() ?? "";
-      const gradeLevel = Number(body.gradeLevel ?? 1);
-      const contextType: SessionContext =
-        body.contextType === "SUBJECT" ? "SUBJECT" : "HOMEROOM";
-      const subjectName =
-        contextType === "SUBJECT" ? body.subjectName?.trim() || null : null;
-
-      if (
-        !teacherId ||
-        !rawClassName ||
-        !Number.isInteger(gradeLevel) ||
-        gradeLevel < 1 ||
-        gradeLevel > 6
-      ) {
-        return NextResponse.json(
-          { error: "Guru, nama kelas, dan tingkat (1 sampai 6) wajib diisi." },
-          { status: 400 }
-        );
-      }
-      if (contextType === "SUBJECT" && !subjectName) {
-        return NextResponse.json(
-          { error: "Nama mata pelajaran wajib diisi untuk Guru Bidang." },
-          { status: 400 }
-        );
-      }
-
-      const result = await assignTeacherClass(supabase, {
-        teacherId,
-        className: rawClassName,
-        gradeLevel,
-        subjectName,
-        contextType,
-      });
-
-      if (result.error || !result.teacherClass) {
-        return NextResponse.json(
-          { error: result.error ?? "Gagal menugaskan kelas." },
-          { status: result.status }
-        );
-      }
-
-      return NextResponse.json(
-        { teacherClass: result.teacherClass },
-        { status: result.status }
-      );
-    }
-
-    if (body.action === "remove_assignment") {
-      const assignmentId = body.assignmentId?.trim() ?? "";
-      if (!assignmentId) {
-        return NextResponse.json(
-          { error: "ID penugasan wajib diisi." },
-          { status: 400 }
-        );
-      }
-
-      const { error } = await supabase
-        .from("teacher_classes")
-        .delete()
-        .eq("id", assignmentId);
-
-      if (error) {
-        return NextResponse.json({ error: error.message }, { status: 400 });
-      }
-
-      return NextResponse.json({ ok: true });
-    }
-
     return NextResponse.json(
       { error: "Aksi tidak dikenal." },
       { status: 400 }
     );
   } catch {
     return NextResponse.json(
-      { error: "Gagal memproses manajemen master sekolah." },
+      { error: "Gagal memproses master siswa." },
       { status: 500 }
     );
   }

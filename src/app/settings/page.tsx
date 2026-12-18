@@ -22,7 +22,6 @@ function TeacherSettingsForm({
 }) {
   const [name, setName] = useState(teacher.name);
   const [schoolName, setSchoolName] = useState(teacher.school_name);
-  const [lateCutoff, setLateCutoff] = useState(teacher.late_cutoff_time);
   const [waMode, setWaMode] = useState<WaMode>(teacher.wa_mode);
   const [waGatewayUrl, setWaGatewayUrl] = useState(initialGatewayUrl);
   const [waGatewayToken, setWaGatewayToken] = useState("");
@@ -41,7 +40,6 @@ function TeacherSettingsForm({
         body: JSON.stringify({
           name,
           school_name: schoolName,
-          late_cutoff_time: lateCutoff,
           wa_mode: waMode,
           wa_gateway_url: waGatewayUrl,
           wa_gateway_token: waGatewayToken,
@@ -91,37 +89,23 @@ function TeacherSettingsForm({
         </div>
       </div>
 
-      <div className="grid sm:grid-cols-2 gap-3">
-        <div>
-          <label className="mb-1.5 block text-[11px] font-semibold tracking-wide text-[var(--md-on-surface)]">
-            Batas Jam Terlambat (Wali Kelas)
-          </label>
-          <input
-            type="time"
-            required
-            value={lateCutoff}
-            onChange={(e) => setLateCutoff(e.target.value)}
-            className="jh-input text-[13px]"
-          />
-        </div>
-        <div>
-          <label className="mb-1.5 block text-[11px] font-semibold tracking-wide text-[var(--md-on-surface)]">
-            Mode Kirim Pesan Orang Tua
-          </label>
-          <select
-            value={waMode}
-            onChange={(e) => setWaMode(e.target.value as WaMode)}
-            className="jh-input text-[13px]"
-          >
-            <option value="WA_LINK">
-              Gratis via Link WhatsApp (Klik Buka WA)
-            </option>
-            <option value="GATEWAY">
-              Otomatis via WA Gateway HTTPS Sekolah
-            </option>
-            <option value="OFF">Nonaktif</option>
-          </select>
-        </div>
+      <div>
+        <label className="mb-1.5 block text-[11px] font-semibold tracking-wide text-[var(--md-on-surface)]">
+          Mode Kirim Pesan Orang Tua
+        </label>
+        <select
+          value={waMode}
+          onChange={(e) => setWaMode(e.target.value as WaMode)}
+          className="jh-input text-[13px]"
+        >
+          <option value="WA_LINK">
+            Gratis via Link WhatsApp (Klik Buka WA)
+          </option>
+          <option value="GATEWAY">
+            Otomatis via WA Gateway HTTPS Sekolah
+          </option>
+          <option value="OFF">Nonaktif</option>
+        </select>
       </div>
 
       {waMode === "GATEWAY" && (

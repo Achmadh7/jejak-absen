@@ -89,37 +89,35 @@ export function buildTeacherAttendancePdfBuffer(
 
   const countsByStudent = new Map<
     string,
-    { H: number; T: number; S: number; I: number; A: number }
+    { H: number; S: number; I: number; A: number }
   >();
   for (const log of input.logs) {
     const cur = countsByStudent.get(log.student_id) ?? {
       H: 0,
-      T: 0,
       S: 0,
       I: 0,
       A: 0,
     };
-    cur[log.status]++;
+    const key = log.status === "T" ? "H" : log.status;
+    cur[key]++;
     countsByStudent.set(log.student_id, cur);
   }
 
   const recapRows = sortedStudents.map((stu, idx) => {
     const c = countsByStudent.get(stu.id) ?? {
       H: 0,
-      T: 0,
       S: 0,
       I: 0,
       A: 0,
     };
-    const total = c.H + c.T + c.S + c.I + c.A;
-    const pct = total > 0 ? `${Math.round(((c.H + c.T) / total) * 100)}%` : "0%";
+    const total = c.H + c.S + c.I + c.A;
+    const pct = total > 0 ? `${Math.round((c.H / total) * 100)}%` : "0%";
     return [
       String(idx + 1),
       stu.nis,
       stu.full_name,
       `Kls ${stu.grade_level}`,
       String(c.H),
-      String(c.T),
       String(c.S),
       String(c.I),
       String(c.A),
@@ -133,11 +131,11 @@ export function buildTeacherAttendancePdfBuffer(
 
   autoTable(doc, {
     startY: 44,
-    head: [["No", "NIS", "Nama Siswa", "Tingkat", "H", "T", "S", "I", "A", "% Hadir"]],
+    head: [["No", "NIS", "Nama Siswa", "Tingkat", "H", "S", "I", "A", "% Hadir"]],
     body:
       recapRows.length > 0
         ? recapRows
-        : [["-", "-", "Belum ada siswa terdaftar", "-", "0", "0", "0", "0", "0", "0%"]],
+        : [["-", "-", "Belum ada siswa terdaftar", "-", "0", "0", "0", "0", "0%"]],
     styles: { fontSize: 8, cellPadding: 2 },
     headStyles: { fillColor: [13, 110, 110], textColor: 255 },
   });
@@ -193,7 +191,6 @@ export interface BuildSchoolPdfInput {
     classesLabel: string;
     totalStudents: number;
     hadir: number;
-    terlambat: number;
     sakit: number;
     izin: number;
     alpa: number;
@@ -257,7 +254,6 @@ export function buildSchoolSummaryPdfBuffer(
         "Kelas / Bidang",
         "Siswa",
         "H",
-        "T",
         "S",
         "I",
         "A",
@@ -271,7 +267,6 @@ export function buildSchoolSummaryPdfBuffer(
       t.classesLabel || "-",
       String(t.totalStudents),
       String(t.hadir),
-      String(t.terlambat),
       String(t.sakit),
       String(t.izin),
       String(t.alpa),

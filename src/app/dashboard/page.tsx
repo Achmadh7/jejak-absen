@@ -3,7 +3,6 @@
 import {
   CheckCircle2,
   ClipboardEdit,
-  Clock,
   MessageCircle,
   RefreshCw,
 } from "lucide-react";
@@ -31,7 +30,7 @@ import {
 
 const BADGE_CLASSES: Record<AttendanceStatus, string> = {
   H: "jh-badge jh-badge-ok",
-  T: "jh-badge jh-badge-warn",
+  T: "jh-badge jh-badge-ok",
   S: "jh-badge jh-badge-info",
   I: "jh-badge jh-badge-violet",
   A: "jh-badge jh-badge-danger",
@@ -47,7 +46,6 @@ function initialsOf(name: string) {
 
 const TILE_TONES = {
   hadir: "var(--jh-ok)",
-  terlambat: "var(--jh-late)",
   sakit: "var(--jh-sick)",
   izin: "var(--jh-permit)",
   alpa: "var(--jh-absent)",
@@ -214,12 +212,6 @@ export default function DashboardPage() {
                     onChange={(e) => setDateStr(e.target.value)}
                     className="rounded-lg border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-2 py-1 text-[11px] font-semibold text-[var(--md-on-surface)]"
                   />
-                  {activeClass?.context_type === "HOMEROOM" && (
-                    <span className="inline-flex items-center gap-1">
-                      <Clock className="w-3.5 h-3.5" />
-                      Batas tepat waktu {sessionState.teacher.late_cutoff_time}
-                    </span>
-                  )}
                 </div>
               </div>
             </div>
@@ -255,18 +247,19 @@ export default function DashboardPage() {
             {summary.recordedCount}/{summary.totalStudents} siswa sudah tercatat
           </p>
 
-          <div className="mt-2.5 grid grid-cols-3 gap-2 sm:grid-cols-6">
+          <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-5">
             {[
               { label: "Hadir", val: summary.hadirCount, tone: TILE_TONES.hadir },
-              { label: "Terlambat", val: summary.terlambatCount, tone: TILE_TONES.terlambat },
               { label: "Sakit", val: summary.sakitCount, tone: TILE_TONES.sakit },
               { label: "Izin", val: summary.izinCount, tone: TILE_TONES.izin },
               { label: "Alpa", val: summary.alpaCount, tone: TILE_TONES.alpa },
               { label: "Belum", val: summary.unrecordedCount, tone: TILE_TONES.belum },
-            ].map((item) => (
+            ].map((item, idx) => (
               <div
                 key={item.label}
-                className="relative overflow-hidden rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-2.5 py-2"
+                className={`relative overflow-hidden rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-2.5 py-2 ${
+                  idx === 4 ? "col-span-2 sm:col-span-1" : ""
+                }`}
               >
                 <span
                   aria-hidden="true"

@@ -35,7 +35,7 @@ export async function POST(request: Request) {
       !classId ||
       !studentId ||
       !status ||
-      !["H", "T", "S", "I", "A"].includes(status)
+      !["H", "S", "I", "A"].includes(status)
     ) {
       return NextResponse.json(
         { error: "Data siswa, kelas, dan status kehadiran wajib valid." },

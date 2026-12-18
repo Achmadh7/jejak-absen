@@ -129,7 +129,7 @@ export default function ScannerPage() {
 
   const statusBadgeClass: Record<string, string> = {
     H: "jh-badge jh-badge-ok",
-    T: "jh-badge jh-badge-warn",
+    T: "jh-badge jh-badge-ok",
     S: "jh-badge jh-badge-info",
     I: "jh-badge jh-badge-violet",
     A: "jh-badge jh-badge-danger",

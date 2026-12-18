@@ -9,7 +9,7 @@ import type {
 
 export const STATUS_LABELS: Record<AttendanceStatus, string> = {
   H: "Hadir",
-  T: "Terlambat",
+  T: "Hadir",
   S: "Sakit",
   I: "Izin",
   A: "Alpa",
@@ -65,19 +65,17 @@ export function parseCutoffMinutes(cutoffTime: string): number {
 }
 
 /**
- * Determines attendance status from current local minutes and teacher context.
- * Homeroom teachers use cutoff (Hadir vs Terlambat). Subject teachers always record Hadir.
+ * Determines attendance status from barcode scan. All valid scans record Hadir (H).
  */
 export function determineScanStatusFromMinutes(
-  currentMinutes: number,
-  lateCutoffTime: string,
-  contextType: SessionContext
-): "H" | "T" {
-  if (contextType === "SUBJECT") {
-    return "H";
-  }
-  const cutoff = parseCutoffMinutes(lateCutoffTime);
-  return currentMinutes <= cutoff ? "H" : "T";
+  _currentMinutes: number,
+  _lateCutoffTime: string,
+  _contextType: SessionContext
+): "H" {
+  void _currentMinutes;
+  void _lateCutoffTime;
+  void _contextType;
+  return "H";
 }
 
 /**
@@ -124,7 +122,7 @@ export function determineScanStatus(
   lateCutoffTime: string,
   contextType: SessionContext,
   timeZone = "Asia/Jakarta"
-): "H" | "T" {
+): "H" {
   const minutes = getMinutesInTimeZone(now, timeZone);
   return determineScanStatusFromMinutes(minutes, lateCutoffTime, contextType);
 }
@@ -143,14 +141,13 @@ export function calculateClassSummary(
   }
 
   let hadirCount = 0;
-  let terlambatCount = 0;
+  const terlambatCount = 0;
   let sakitCount = 0;
   let izinCount = 0;
   let alpaCount = 0;
 
   for (const status of latestByStudent.values()) {
-    if (status === "H") hadirCount++;
-    else if (status === "T") terlambatCount++;
+    if (status === "H" || status === "T") hadirCount++;
     else if (status === "S") sakitCount++;
     else if (status === "I") izinCount++;
     else if (status === "A") alpaCount++;
@@ -161,7 +158,7 @@ export function calculateClassSummary(
   const unrecordedCount = Math.max(0, totalStudents - recordedCount);
   const presentPercentage =
     totalStudents > 0
-      ? Math.round(((hadirCount + terlambatCount) / totalStudents) * 100)
+      ? Math.round((hadirCount / totalStudents) * 100)
       : 0;
 
   return {

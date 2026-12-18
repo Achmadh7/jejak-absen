@@ -1,35 +1,19 @@
 "use client";
 
-import {
-  ArrowLeft,
-  Plus,
-  Trash2,
-  Upload,
-  Users,
-} from "lucide-react";
+import { ArrowLeft, Upload, Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import React, { useCallback, useEffect, useState } from "react";
-import { useLegadoTheme } from "@/components/LegadoThemeProvider";
-import type {
-  SchoolClass,
-  SessionContext,
-  StudentRecord,
-  TeacherClass,
-  TeacherProfile,
-} from "@/lib/types";
+import type { SchoolClass, StudentRecord } from "@/lib/types";
 
 interface MasterPayload {
   schoolClasses: Array<SchoolClass & { studentCount: number }>;
-  teachers: Array<TeacherProfile & { classes: TeacherClass[] }>;
   students: StudentRecord[];
   totalStudents: number;
 }
 
 export default function AdminMasterPage() {
   const router = useRouter();
-  const { presetId, surfaceMode } = useLegadoTheme();
-  const corporateTheme = presetId === "sora" && surfaceMode === "light";
   const [refreshTick, setRefreshTick] = useState(0);
   const [selectedSchoolClassId, setSelectedSchoolClassId] = useState("");
   const [data, setData] = useState<MasterPayload | null>(null);
@@ -41,15 +25,9 @@ export default function AdminMasterPage() {
   const [csvText, setCsvText] = useState(
     "nis,full_name,class_name,grade_level,parent_name,parent_wa_number,barcode_format\n"
   );
+  const [defaultClassName, setDefaultClassName] = useState("Kelas 1A");
+  const [defaultGradeLevel, setDefaultGradeLevel] = useState(1);
   const [importing, setImporting] = useState(false);
-
-  // Assign teacher class form
-  const [teacherId, setTeacherId] = useState("");
-  const [contextType, setContextType] = useState<SessionContext>("SUBJECT");
-  const [className, setClassName] = useState("Kelas 1A");
-  const [gradeLevel, setGradeLevel] = useState(1);
-  const [subjectName, setSubjectName] = useState("PJOK");
-  const [assigning, setAssigning] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -71,14 +49,11 @@ export default function AdminMasterPage() {
         const json = (await res.json()) as MasterPayload & { error?: string };
         if (!active) return;
         if (!res.ok) {
-          setErr(json.error ?? "Gagal memuat master sekolah.");
+          setErr(json.error ?? "Gagal memuat master siswa.");
           return;
         }
         setErr(null);
         setData(json);
-        if (json.teachers.length > 0) {
-          setTeacherId((prev) => prev || json.teachers[0].id);
-        }
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -105,8 +80,8 @@ export default function AdminMasterPage() {
         body: JSON.stringify({
           action: "import_students",
           csvText,
-          defaultGrade: gradeLevel,
-          defaultClassName: className,
+          defaultGrade: defaultGradeLevel,
+          defaultClassName,
         }),
       });
       const json = (await res.json()) as {
@@ -118,7 +93,7 @@ export default function AdminMasterPage() {
         return;
       }
       setMsg(
-        `Berhasil mengimpor ${json.importedCount ?? 0} siswa ke master sekolah dan otomatis tersinkron ke Wali Kelas serta Guru Bidang.`
+        `Berhasil mengimpor ${json.importedCount ?? 0} siswa ke master sekolah dan otomatis tersinkron ke kelas terkait.`
       );
       triggerRefresh();
     } catch {
@@ -128,81 +103,30 @@ export default function AdminMasterPage() {
     }
   }
 
-  async function handleAssignClass(e: React.FormEvent) {
-    e.preventDefault();
-    setAssigning(true);
-    setMsg(null);
-    setErr(null);
-    try {
-      const res = await fetch("/api/admin/master", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "assign_class",
-          teacherId,
-          contextType,
-          className,
-          gradeLevel,
-          subjectName: contextType === "SUBJECT" ? subjectName : null,
-        }),
-      });
-      const json = (await res.json()) as { error?: string };
-      if (!res.ok) {
-        setErr(json.error ?? "Gagal menugaskan kelas.");
-        return;
-      }
-      setMsg("Penugasan kelas guru berhasil ditambahkan dan tersinkron.");
-      triggerRefresh();
-    } catch {
-      setErr("Gagal menghubungi server.");
-    } finally {
-      setAssigning(false);
-    }
-  }
-
-  async function handleRemoveAssignment(assignmentId: string) {
-    const res = await fetch("/api/admin/master", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        action: "remove_assignment",
-        assignmentId,
-      }),
-    });
-    if (res.ok) {
-      setMsg("Penugasan kelas dihapus.");
-      triggerRefresh();
-    }
-  }
-
   if (loading && !data) {
     return (
-      <div className="min-h-screen flex items-center justify-center text-sm">
-        Memuat Manajemen Master Sekolah...
+      <div className="jh-admin min-h-screen flex items-center justify-center p-4 text-sm">
+        Memuat Manajemen Master Siswa...
       </div>
     );
   }
 
   return (
-    <div
-      className={`${
-        corporateTheme ? "jh-admin " : ""
-      }min-h-screen bg-[var(--md-surface)] text-[var(--md-on-surface)] p-4 sm:p-6`}
-    >
-      <div className="max-w-7xl mx-auto space-y-5">
-        <div className="flex flex-wrap items-end justify-between gap-3 pb-4 border-b border-[var(--md-outline-variant)]">
-          <div>
+    <div className="jh-admin min-h-screen overflow-x-hidden bg-[var(--md-surface)] p-3 text-[var(--md-on-surface)] sm:p-6">
+      <div className="mx-auto max-w-6xl space-y-5">
+        <div className="flex flex-col gap-3 border-b border-[var(--md-outline-variant)] pb-4 sm:flex-row sm:items-end sm:justify-between">
+          <div className="min-w-0">
             <span className="jh-eyebrow">Master Data</span>
-            <h1 className="jh-serif mt-1.5 text-[26px] leading-tight sm:text-[30px]">
-              Kelola Master Siswa &amp; Penugasan Guru
+            <h1 className="jh-serif mt-1.5 text-[24px] leading-tight sm:text-[30px]">
+              Kelola Master Siswa
             </h1>
             <p className="mt-1 max-w-[70ch] text-xs leading-relaxed text-[var(--md-on-surface-variant)]">
-              Siswa dikelompokkan berdasarkan kelas; semua Wali Kelas dan Guru Bidang kelas yang sama otomatis sinkron melihat siswa &amp; barcode statis tersebut.
+              Siswa dikelompokkan berdasarkan kelas dan otomatis sinkron dengan barcode statis untuk seluruh guru kelas terkait.
             </p>
           </div>
           <Link
             href="/admin"
-            className="jh-btn jh-btn-ghost text-xs"
+            className="jh-btn jh-btn-ghost w-full shrink-0 text-xs sm:w-auto"
           >
             <ArrowLeft className="w-4 h-4" />
             Kembali ke Dashboard Admin
@@ -220,181 +144,86 @@ export default function AdminMasterPage() {
           </div>
         )}
 
-        <div className="grid lg:grid-cols-12 gap-5 items-start">
-          {/* Import Multi-Class Master Students */}
-          <section className="md3-card lg:col-span-6 p-4 sm:p-5 space-y-3">
-            <h2 className="text-[15px] font-semibold flex items-center gap-2">
-              <Upload className="w-4 h-4 text-[var(--md-primary)]" />
-              <span>Impor CSV Master Siswa (Multi-Kelas)</span>
-            </h2>
-            <p className="text-xs text-[var(--md-on-surface-variant)]">
-              Sertakan kolom <code>class_name</code> (misal <code>Kelas 1A</code>, <code>Kelas 4B</code>) agar siswa otomatis masuk ke kelas masing-masing dan sinkron ke Wali Kelas serta Guru Bidang terkait.
-            </p>
-            <input
-              type="file"
-              accept=".csv,text/csv"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (!file) return;
-                void file.text().then((txt) => setCsvText(txt));
-              }}
-              className="block w-full text-xs"
-            />
-            <form onSubmit={handleImportCsv} className="space-y-3">
-              <textarea
-                rows={7}
-                value={csvText}
-                onChange={(e) => setCsvText(e.target.value)}
-                placeholder="nis,full_name,class_name,grade_level,parent_name,parent_wa_number,barcode_format&#10;20260101,Nama Siswa,Kelas 1A,1,Nama Wali,081234567890,QR_CODE"
-                className="jh-input min-h-[150px] py-2.5 font-mono-code text-xs leading-relaxed"
-              />
-              <button
-                type="submit"
-                disabled={importing}
-                className="jh-btn jh-btn-primary text-xs"
-              >
-                {importing ? "Mengimpor..." : "Impor ke Master Sekolah"}
-              </button>
-            </form>
-          </section>
+        {/* Import Multi-Class Master Students */}
+        <section className="md3-card min-w-0 space-y-3.5 p-4 sm:p-5">
+          <h2 className="flex items-center gap-2 text-[15px] font-semibold">
+            <Upload className="w-4 h-4 shrink-0 text-[var(--md-primary)]" />
+            <span>Impor CSV Master Siswa (Multi-Kelas)</span>
+          </h2>
+          <p className="text-xs leading-relaxed text-[var(--md-on-surface-variant)]">
+            Sertakan kolom <code>class_name</code> (misal <code>Kelas 1A</code>,{" "}
+            <code>Kelas 4B</code>) agar siswa otomatis masuk ke kelas masing-masing.
+          </p>
 
-          {/* Assign Homeroom / Subject Classes to Teachers */}
-          <section className="md3-card lg:col-span-6 p-4 sm:p-5 space-y-4">
-            <h2 className="text-[15px] font-semibold flex items-center gap-2">
-              <Plus className="w-4 h-4 text-[var(--md-primary)]" />
-              <span>Tugaskan Kelas ke Guru (Wali / Bidang)</span>
-            </h2>
-            <form onSubmit={handleAssignClass} className="space-y-3">
-              <div className="grid sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold mb-1">
-                    Pilih Guru
-                  </label>
-                  <select
-                    value={teacherId}
-                    onChange={(e) => setTeacherId(e.target.value)}
-                    className="jh-input text-xs font-semibold"
-                  >
-                    {(data?.teachers ?? []).map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.name} (@{t.email_prefix})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold mb-1">
-                    Peran pada Kelas Ini
-                  </label>
-                  <select
-                    value={contextType}
-                    onChange={(e) =>
-                      setContextType(e.target.value as SessionContext)
-                    }
-                    className="jh-input text-xs font-semibold"
-                  >
-                    <option value="HOMEROOM">Wali Kelas</option>
-                    <option value="SUBJECT">Guru Bidang / Mapel</option>
-                  </select>
-                </div>
+          <form onSubmit={handleImportCsv} className="space-y-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div>
+                <label className="mb-1 block text-xs font-semibold">
+                  File CSV (Opsional)
+                </label>
+                <input
+                  type="file"
+                  accept=".csv,text/csv"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    void file.text().then((txt) => setCsvText(txt));
+                  }}
+                  className="jh-input flex items-center py-2 text-xs file:mr-3 file:rounded-md file:border-0 file:bg-[var(--md-primary-container)] file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-[var(--md-on-primary-container)]"
+                />
               </div>
-
-              <div className="grid sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold mb-1">
-                    Nama Kelas
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={className}
-                    onChange={(e) => setClassName(e.target.value)}
-                    placeholder="Contoh: Kelas 1A"
-                    className="jh-input text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold mb-1">
-                    Tingkat SD
-                  </label>
-                  <select
-                    value={gradeLevel}
-                    onChange={(e) => setGradeLevel(Number(e.target.value))}
-                    className="jh-input text-xs"
-                  >
-                    {[1, 2, 3, 4, 5, 6].map((g) => (
-                      <option key={g} value={g}>
-                        Kelas {g}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                {contextType === "SUBJECT" && (
-                  <div>
-                    <label className="block text-xs font-semibold mb-1">
-                      Mata Pelajaran
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={subjectName}
-                      onChange={(e) => setSubjectName(e.target.value)}
-                      placeholder="Contoh: PJOK"
-                      className="jh-input text-xs"
-                    />
-                  </div>
-                )}
+              <div>
+                <label className="mb-1 block text-xs font-semibold">
+                  Kelas Default (jika kosong di CSV)
+                </label>
+                <input
+                  type="text"
+                  value={defaultClassName}
+                  onChange={(e) => setDefaultClassName(e.target.value)}
+                  placeholder="Contoh: Kelas 1A"
+                  className="jh-input text-xs"
+                />
               </div>
-
-              <button
-                type="submit"
-                disabled={assigning}
-                className="jh-btn jh-btn-primary text-xs"
-              >
-                {assigning ? "Menyimpan..." : "Tambahkan Penugasan Kelas"}
-              </button>
-            </form>
-
-            <div className="pt-2 space-y-2">
-              <div className="text-xs font-bold">
-                Penugasan Aktif Guru Terpilih
-              </div>
-              <div className="max-h-44 overflow-y-auto divide-y divide-[var(--md-outline-variant)] rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)]">
-                {(
-                  data?.teachers.find((t) => t.id === teacherId)?.classes ?? []
-                ).map((cls) => (
-                  <div
-                    key={cls.id}
-                    className="px-3 py-2 flex items-center justify-between text-xs"
-                  >
-                    <span>
-                      <strong>
-                        {cls.context_type === "HOMEROOM"
-                          ? "Wali Kelas"
-                          : `Guru Bidang (${cls.subject_name})`}
-                      </strong>{" "}
-                      - {cls.class_name}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => void handleRemoveAssignment(cls.id)}
-                      aria-label={`Hapus penugasan ${cls.class_name}`}
-                      className="min-h-[34px] min-w-[34px] inline-flex items-center justify-center rounded-lg hover:bg-[var(--md-error-container)]"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                ))}
+              <div>
+                <label className="mb-1 block text-xs font-semibold">
+                  Tingkat Default SD
+                </label>
+                <select
+                  value={defaultGradeLevel}
+                  onChange={(e) => setDefaultGradeLevel(Number(e.target.value))}
+                  className="jh-input text-xs"
+                >
+                  {[1, 2, 3, 4, 5, 6].map((g) => (
+                    <option key={g} value={g}>
+                      Kelas {g}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
-          </section>
-        </div>
+
+            <textarea
+              rows={7}
+              value={csvText}
+              onChange={(e) => setCsvText(e.target.value)}
+              placeholder="nis,full_name,class_name,grade_level,parent_name,parent_wa_number,barcode_format&#10;20260101,Nama Siswa,Kelas 1A,1,Nama Wali,081234567890,QR_CODE"
+              className="jh-input min-h-[150px] py-2.5 font-mono-code text-xs leading-relaxed"
+            />
+            <button
+              type="submit"
+              disabled={importing}
+              className="jh-btn jh-btn-primary w-full text-xs sm:w-auto"
+            >
+              {importing ? "Mengimpor..." : "Impor ke Master Sekolah"}
+            </button>
+          </form>
+        </section>
 
         {/* School Classes & Roster Preview */}
-        <section className="md3-card p-4 sm:p-5 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-[15px] font-semibold flex items-center gap-2">
-              <Users className="w-4 h-4 text-[var(--md-primary)]" />
+        <section className="md3-card min-w-0 space-y-3 p-4 sm:p-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <h2 className="flex items-center gap-2 text-[15px] font-semibold">
+              <Users className="w-4 h-4 shrink-0 text-[var(--md-primary)]" />
               <span>
                 Master Siswa per Kelas ({data?.totalStudents ?? 0} Total Siswa)
               </span>
@@ -403,7 +232,7 @@ export default function AdminMasterPage() {
               aria-label="Filter berdasarkan kelas sekolah"
               value={selectedSchoolClassId}
               onChange={(e) => setSelectedSchoolClassId(e.target.value)}
-              className="jh-input min-h-[38px] w-auto text-xs font-semibold"
+              className="jh-input min-h-[40px] w-full max-w-full text-xs font-semibold sm:w-auto"
             >
               <option value="">Semua Kelas (maks. 100 teratas)</option>
               {(data?.schoolClasses ?? []).map((sc) => (
@@ -415,14 +244,14 @@ export default function AdminMasterPage() {
           </div>
 
           <div className="overflow-x-auto rounded-xl border border-[var(--md-outline-variant)]">
-            <table className="w-full text-left border-collapse text-xs">
+            <table className="w-full min-w-[600px] border-collapse text-left text-xs">
               <thead>
                 <tr className="border-b border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[10px] uppercase tracking-[0.1em] text-[var(--md-on-surface-variant)]">
                   <th className="p-3 font-bold">NIS</th>
                   <th className="p-3 font-bold">Nama Siswa</th>
                   <th className="p-3 font-bold">Tingkat</th>
                   <th className="p-3 font-bold">Barcode Statis</th>
-                  <th className="p-3 font-bold">Wali Murid & WA</th>
+                  <th className="p-3 font-bold">Wali Murid &amp; WA</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--md-outline-variant)]">

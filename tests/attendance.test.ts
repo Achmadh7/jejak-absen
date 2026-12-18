@@ -99,13 +99,13 @@ describe("attendance-rules", () => {
     ).toBe("Bidang Matematika: Kelas 4B");
   });
 
-  it("applies late cutoff strictly for HOMEROOM and always Hadir for SUBJECT", () => {
+  it("always records Hadir for barcode scans regardless of time or role", () => {
     expect(determineScanStatusFromMinutes(7 * 60 + 15, "07:15", "HOMEROOM")).toBe("H");
-    expect(determineScanStatusFromMinutes(7 * 60 + 16, "07:15", "HOMEROOM")).toBe("T");
+    expect(determineScanStatusFromMinutes(7 * 60 + 16, "07:15", "HOMEROOM")).toBe("H");
     expect(determineScanStatusFromMinutes(10 * 60 + 30, "07:15", "SUBJECT")).toBe("H");
   });
 
-  it("calculates summary totals and unrecorded count accurately", () => {
+  it("calculates summary totals and folds legacy T logs into hadirCount", () => {
     const students: Pick<StudentRecord, "id" | "is_active">[] = [
       { id: "s1", is_active: true },
       { id: "s2", is_active: true },
@@ -123,8 +123,8 @@ describe("attendance-rules", () => {
     expect(summary.totalStudents).toBe(4);
     expect(summary.recordedCount).toBe(3);
     expect(summary.unrecordedCount).toBe(1);
-    expect(summary.hadirCount).toBe(1);
-    expect(summary.terlambatCount).toBe(1);
+    expect(summary.hadirCount).toBe(2);
+    expect(summary.terlambatCount).toBe(0);
     expect(summary.sakitCount).toBe(1);
     expect(summary.presentPercentage).toBe(50);
   });
@@ -306,7 +306,6 @@ describe("Excel 3-sheet export", () => {
           classesLabel: "Kelas 1A",
           totalStudents: 1,
           hadir: 1,
-          terlambat: 0,
           sakit: 0,
           izin: 0,
           alpa: 0,
@@ -430,7 +429,6 @@ describe("PDF export and traffic date helpers", () => {
           classesLabel: "1A",
           totalStudents: 1,
           hadir: 1,
-          terlambat: 0,
           sakit: 0,
           izin: 0,
           alpa: 0,

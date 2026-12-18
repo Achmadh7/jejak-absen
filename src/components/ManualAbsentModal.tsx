@@ -26,7 +26,6 @@ const STATUS_OPTIONS: Array<{
   { code: "I", label: "Izin", desc: "Izin keperluan keluarga / acara" },
   { code: "A", label: "Alpa", desc: "Tidak hadir tanpa keterangan" },
   { code: "H", label: "Hadir Manual", desc: "Barcode tertinggal / rusak" },
-  { code: "T", label: "Terlambat", desc: "Hadir melewati batas jam masuk" },
 ];
 
 function ManualAbsentInner({
