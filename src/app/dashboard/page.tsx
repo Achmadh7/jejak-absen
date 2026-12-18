@@ -21,8 +21,10 @@ import type {
   AttendanceLog,
   AttendanceStatus,
   ClassAttendanceSummary,
+  HistoricalStudentRecord,
   StudentRecord,
 } from "@/lib/types";
+import { useAutoSync } from "@/hooks/useAutoSyncTick";
 import {
   buildParentWhatsAppMessage,
   buildWhatsAppDeepLink,
@@ -58,6 +60,9 @@ export default function DashboardPage() {
   const [loadingData, setLoadingData] = useState(false);
   const [dataError, setDataError] = useState<string | null>(null);
   const [students, setStudents] = useState<StudentRecord[]>([]);
+  const [historicalStudents, setHistoricalStudents] = useState<
+    HistoricalStudentRecord[]
+  >([]);
   const [logs, setLogs] = useState<AttendanceLog[]>([]);
   const [summary, setSummary] = useState<ClassAttendanceSummary>({
     totalStudents: 0,
@@ -89,6 +94,7 @@ export default function DashboardPage() {
         const json = (await res.json()) as {
           error?: string;
           students?: StudentRecord[];
+          historicalStudents?: HistoricalStudentRecord[];
           logs?: AttendanceLog[];
           summary?: ClassAttendanceSummary;
         };
@@ -99,6 +105,7 @@ export default function DashboardPage() {
         }
         setDataError(null);
         setStudents(json.students ?? []);
+        setHistoricalStudents(json.historicalStudents ?? []);
         setLogs(json.logs ?? []);
         if (json.summary) setSummary(json.summary);
       })
@@ -119,6 +126,15 @@ export default function DashboardPage() {
     setRefreshTick((t) => t + 1);
   }, []);
 
+  const silentSync = useCallback(() => {
+    setRefreshTick((t) => t + 1);
+  }, []);
+
+  useAutoSync({
+    enabled: Boolean(sessionState.selectedClassId) && !manualOpen && !pwModalOpen,
+    onSync: silentSync,
+  });
+
   const logByStudentId = useMemo(() => {
     const map = new Map<string, AttendanceLog>();
     for (const log of logs) {
@@ -133,14 +149,22 @@ export default function DashboardPage() {
   );
 
   const recordedEntries = useMemo(() => {
-    const studentMap = new Map(students.map((s) => [s.id, s]));
+    const studentMap = new Map<
+      string,
+      StudentRecord & { mutation_tag?: HistoricalStudentRecord["mutation_tag"] }
+    >(students.map((s) => [s.id, s]));
+    for (const hs of historicalStudents) {
+      if (!studentMap.has(hs.id)) {
+        studentMap.set(hs.id, hs);
+      }
+    }
     return logs
       .map((log) => ({
         log,
         student: studentMap.get(log.student_id),
       }))
       .filter((entry) => Boolean(entry.student));
-  }, [logs, students]);
+  }, [logs, students, historicalStudents]);
 
   if (sessionState.loading) {
     return (
@@ -417,6 +441,11 @@ export default function DashboardPage() {
                         <span className="text-sm font-semibold">
                           {student.full_name}
                         </span>
+                        {student.mutation_tag && (
+                          <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                            {student.mutation_tag}
+                          </span>
+                        )}
                         <span className={BADGE_CLASSES[log.status]}>
                           {STATUS_LABELS[log.status]}
                         </span>
@@ -430,29 +459,31 @@ export default function DashboardPage() {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0">
-                      {waLink && (
-                        <a
-                          href={waLink}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full bg-[var(--md-primary)] px-3 text-[11.5px] font-semibold text-[var(--md-on-primary)] transition hover:opacity-90"
+                    {!student.mutation_tag && (
+                      <div className="flex items-center gap-2 shrink-0">
+                        {waLink && (
+                          <a
+                            href={waLink}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full bg-[var(--md-primary)] px-3 text-[11.5px] font-semibold text-[var(--md-on-primary)] transition hover:opacity-90"
+                          >
+                            <MessageCircle className="w-3.5 h-3.5" />
+                            WA Wali
+                          </a>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setManualStudent(student);
+                            setManualOpen(true);
+                          }}
+                          className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3 text-[11.5px] font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)]"
                         >
-                          <MessageCircle className="w-3.5 h-3.5" />
-                          WA Wali
-                        </a>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setManualStudent(student);
-                          setManualOpen(true);
-                        }}
-                        className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3 text-[11.5px] font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)]"
-                      >
-                        Ubah
-                      </button>
-                    </div>
+                          Ubah
+                        </button>
+                      </div>
+                    )}
                   </div>
                 );
               })}

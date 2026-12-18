@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { useAutoSync } from "@/hooks/useAutoSyncTick";
 import type { TeacherClass, TeacherProfile } from "@/lib/types";
 
 const CLASS_STORAGE_KEY = "absensi_selected_class_id";
@@ -100,6 +101,17 @@ export function useTeacherSession(): TeacherSessionState {
     setError(null);
     setRefreshTick((t) => t + 1);
   }, []);
+
+  const silentRefreshProfile = useCallback(() => {
+    setRefreshTick((t) => t + 1);
+  }, []);
+
+  useAutoSync({
+    enabled: Boolean(teacher),
+    intervalMs: 60000,
+    minGapMs: 5000,
+    onSync: silentRefreshProfile,
+  });
 
   const setSelectedClassId = useCallback((id: string) => {
     setSelectedClassIdState(id);

@@ -3,9 +3,11 @@ import {
   formatCanonicalClassName,
   normalizeClassKey,
 } from "@/lib/attendance-rules";
+import { toHistoricalStudents } from "@/lib/student-admin";
 import type {
   AttendanceLog,
   AttendanceSession,
+  HistoricalStudentRecord,
   SchoolClass,
   SessionContext,
   StudentRecord,
@@ -364,4 +366,126 @@ export function isSafeGatewayUrl(rawUrl: string): boolean {
   } catch {
     return false;
   }
+}
+
+export async function fetchHistoricalStudentsForLogs(
+  supabase: SupabaseClient,
+  activeStudents: StudentRecord[],
+  logs: Array<{ student_id: string }>,
+  currentSchoolClassIds: string[]
+): Promise<HistoricalStudentRecord[]> {
+  const activeIds = new Set(activeStudents.map((s) => s.id));
+  const missingIds = [
+    ...new Set(
+      logs.map((l) => l.student_id).filter((id) => !activeIds.has(id))
+    ),
+  ];
+  if (missingIds.length === 0) return [];
+
+  const { data } = await supabase
+    .from("students")
+    .select("*")
+    .in("id", missingIds);
+
+  return toHistoricalStudents(
+    (data as StudentRecord[] | null) ?? [],
+    currentSchoolClassIds
+  );
+}
+
+export async function fetchTeacherMonthlyExportData(
+  supabase: SupabaseClient,
+  teacherId: string,
+  classId: string,
+  month: number,
+  year: number
+): Promise<
+  | { ok: false; status: number; error: string }
+  | {
+      ok: true;
+      teacher: TeacherProfile;
+      teacherClass: TeacherClass;
+      students: StudentRecord[];
+      logs: Array<AttendanceLog & { session_date: string }>;
+      filenameBase: string;
+    }
+> {
+  if (!classId || !Number.isInteger(month) || month < 1 || month > 12 || !Number.isInteger(year) || year < 2020 || year > 2100) {
+    return {
+      ok: false,
+      status: 400,
+      error: "Parameter classId, month, dan year wajib valid.",
+    };
+  }
+
+  const scope = await resolveTeacherClassScope(supabase, teacherId, classId);
+  if (!scope.ok) {
+    return scope;
+  }
+
+  const classIds = scope.scopedClasses.map((c) => c.id);
+  const schoolClassIds = scope.scopedClasses.map((c) => c.school_class_id);
+
+  const startDate = `${year}-${String(month).padStart(2, "0")}-01`;
+  const lastDay = new Date(year, month, 0).getDate();
+  const endDate = `${year}-${String(month).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`;
+
+  const [{ data: sessions }, studentResult] = await Promise.all([
+    supabase
+      .from("attendance_sessions")
+      .select("id, session_date")
+      .eq("teacher_id", teacherId)
+      .in("class_id", classIds)
+      .gte("session_date", startDate)
+      .lte("session_date", endDate),
+    fetchStudentsForSchoolClasses(supabase, schoolClassIds),
+  ]);
+
+  const sessionMap = new Map(
+    (sessions ?? []).map((s) => [s.id as string, s.session_date as string])
+  );
+  const sessionIds = [...sessionMap.keys()];
+  const rawLogs = await fetchAllAttendanceLogsForSessions(
+    supabase,
+    teacherId,
+    sessionIds
+  );
+
+  const logs: Array<AttendanceLog & { session_date: string }> = rawLogs.map(
+    (l) => ({
+      ...l,
+      session_date: sessionMap.get(l.session_id) ?? "",
+    })
+  );
+
+  const historicalStudents = await fetchHistoricalStudentsForLogs(
+    supabase,
+    studentResult.students,
+    logs,
+    schoolClassIds
+  );
+  const exportStudents: StudentRecord[] = [
+    ...studentResult.students,
+    ...historicalStudents.map((hs) => ({
+      ...hs,
+      full_name: `${hs.full_name} (${hs.mutation_tag})`,
+    })),
+  ];
+
+  const representativeClass = scope.teacherClass;
+  const roleTag =
+    representativeClass.context_type === "HOMEROOM" ? "wali" : "bidang";
+  const safeClass = `${representativeClass.class_name}-${roleTag}`
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-");
+  const filenameBase = `jejak-hadir-${safeClass}-${year}-${String(month).padStart(2, "0")}`;
+
+  return {
+    ok: true,
+    teacher: scope.teacher,
+    teacherClass: representativeClass,
+    students: exportStudents,
+    logs,
+    filenameBase,
+  };
 }

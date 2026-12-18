@@ -1,6 +1,6 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 
-const DEFAULT_CAPACITOR_SERVER_URL = "https://jejak-hadir-amber.vercel.app";
+const DEFAULT_CAPACITOR_SERVER_URL = "https://jejak-hadir-app.vercel.app";
 const serverUrl =
   process.env.CAPACITOR_SERVER_URL?.trim() || DEFAULT_CAPACITOR_SERVER_URL;
 

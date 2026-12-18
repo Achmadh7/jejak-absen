@@ -26,6 +26,13 @@ import {
   isAndroidAppUserAgent,
   isTeacherOnlyPath,
 } from "@/lib/platform-guard";
+import {
+  buildAdminStudentInsertPayload,
+  buildAdminStudentUpdatePatch,
+  formatStudentConstraintError,
+  getStudentMutationTag,
+  toHistoricalStudents,
+} from "@/lib/student-admin";
 import type { AttendanceLog, StudentRecord } from "@/lib/types";
 import {
   buildParentWhatsAppMessage,
@@ -458,5 +465,92 @@ describe("PDF export and traffic date helpers", () => {
       ],
     });
     expect(schoolPdf.subarray(0, 5).toString("ascii")).toBe("%PDF-");
+  });
+});
+
+describe("Admin student lifecycle helpers (edit, transfer, exit, historical tags)", () => {
+  it("builds normalized insert and transfer/deactivation update payloads", () => {
+    const insertResult = buildAdminStudentInsertPayload(
+      {
+        nis: "20260401",
+        full_name: "  Budi Santoso  ",
+        parent_wa_number: "0812-0000-1111",
+        barcode_format: "CODE_128",
+      },
+      { id: "sc-4a", grade_level: 4 }
+    );
+
+    expect(insertResult.ok).toBe(true);
+    if (insertResult.ok) {
+      expect(insertResult.payload.school_class_id).toBe("sc-4a");
+      expect(insertResult.payload.grade_level).toBe(4);
+      expect(insertResult.payload.barcode_value).toBe("STD:20260401");
+      expect(insertResult.payload.parent_wa_number).toBe("6281200001111");
+      expect(insertResult.payload.is_active).toBe(true);
+    }
+
+    const transferPatch = buildAdminStudentUpdatePatch(
+      { target_school_class_id: "sc-4b" },
+      { id: "sc-4b", grade_level: 4 }
+    );
+    expect(transferPatch.ok).toBe(true);
+    if (transferPatch.ok) {
+      expect(transferPatch.patch).toEqual({
+        school_class_id: "sc-4b",
+        grade_level: 4,
+        class_id: null,
+      });
+    }
+
+    const exitPatch = buildAdminStudentUpdatePatch({ is_active: false });
+    expect(exitPatch.ok).toBe(true);
+    if (exitPatch.ok) {
+      expect(exitPatch.patch).toEqual({ is_active: false });
+    }
+
+    expect(
+      formatStudentConstraintError("duplicate uq_students_barcode_value", "1001")
+    ).toContain("STD:1001");
+  });
+
+  it("tags exited and transferred students for historical attendance logs", () => {
+    const baseStudent: StudentRecord = {
+      id: "s-1",
+      teacher_id: null,
+      class_id: null,
+      school_class_id: "sc-4a",
+      grade_level: 4,
+      nis: "1001",
+      full_name: "Budi",
+      barcode_value: "STD:1001",
+      barcode_format: "QR_CODE",
+      parent_name: null,
+      parent_wa_number: null,
+      is_active: true,
+      created_at: "2026-12-01T00:00:00Z",
+    };
+
+    expect(getStudentMutationTag(baseStudent, ["sc-4a"])).toBeNull();
+    expect(
+      getStudentMutationTag({ ...baseStudent, is_active: false }, ["sc-4a"])
+    ).toBe("Keluar");
+    expect(
+      getStudentMutationTag(
+        { ...baseStudent, school_class_id: "sc-4b" },
+        ["sc-4a"]
+      )
+    ).toBe("Pindah Kelas");
+
+    const historical = toHistoricalStudents(
+      [
+        { ...baseStudent, id: "s-2", full_name: "Zaki", school_class_id: "sc-4b" },
+        { ...baseStudent, id: "s-3", full_name: "Ani", is_active: false },
+      ],
+      ["sc-4a"]
+    );
+    expect(historical.map((h) => [h.full_name, h.mutation_tag])).toEqual([
+      ["Ani", "Keluar"],
+      ["Zaki", "Pindah Kelas"],
+    ]);
   });
 });

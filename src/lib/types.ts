@@ -76,6 +76,12 @@ export interface StudentRecord {
   created_at: string;
 }
 
+export type StudentMutationTag = "Keluar" | "Pindah Kelas";
+
+export interface HistoricalStudentRecord extends StudentRecord {
+  mutation_tag: StudentMutationTag;
+}
+
 export interface AttendanceSession {
   id: string;
   teacher_id: string;
@@ -139,5 +145,6 @@ export interface SchoolClassOverviewItem {
     subjectName: string | null;
   }>;
   students: StudentRecord[];
+  inactiveStudents?: StudentRecord[];
   todaySummary: ClassAttendanceSummary;
 }

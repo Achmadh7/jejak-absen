@@ -98,7 +98,6 @@ export async function buildSchoolReportSnapshot(
     supabase
       .from("students")
       .select("*")
-      .eq("is_active", true)
       .order("grade_level", { ascending: true })
       .order("full_name", { ascending: true }),
     supabase
@@ -122,7 +121,9 @@ export async function buildSchoolReportSnapshot(
   const teachers = (teachersData as TeacherProfile[] | null) ?? [];
   const allClasses = (classesData as TeacherClass[] | null) ?? [];
   const schoolClasses = (schoolClassesData as SchoolClass[] | null) ?? [];
-  const allStudents = (studentsData as StudentRecord[] | null) ?? [];
+  const allStudentsRaw = (studentsData as StudentRecord[] | null) ?? [];
+  const allStudents = allStudentsRaw.filter((s) => s.is_active);
+  const allInactiveStudents = allStudentsRaw.filter((s) => !s.is_active);
   const allRangeSessions = (sessionsData as AttendanceSession[] | null) ?? [];
 
   const allRangeLogs = await fetchPaginatedLogsBySessions(
@@ -149,9 +150,16 @@ export async function buildSchoolReportSnapshot(
     studentsBySchoolClass.set(stu.school_class_id, arr);
   }
 
+  const inactiveBySchoolClass = new Map<string, StudentRecord[]>();
+  for (const stu of allInactiveStudents) {
+    const arr = inactiveBySchoolClass.get(stu.school_class_id) ?? [];
+    arr.push(stu);
+    inactiveBySchoolClass.set(stu.school_class_id, arr);
+  }
+
   const teacherById = new Map(teachers.map((t) => [t.id, t]));
   const teacherClassById = new Map(allClasses.map((tc) => [tc.id, tc]));
-  const studentById = new Map(allStudents.map((s) => [s.id, s]));
+  const studentById = new Map(allStudentsRaw.map((s) => [s.id, s]));
 
   const sessionsByTeacherClassToday = new Map<string, string[]>();
   for (const ses of todaySessions) {
@@ -296,6 +304,7 @@ export async function buildSchoolReportSnapshot(
         schoolClass: sc,
         assignedTeachers,
         students: classStudents,
+        inactiveStudents: inactiveBySchoolClass.get(sc.id) ?? [],
         todaySummary,
       };
     }

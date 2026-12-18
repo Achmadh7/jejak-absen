@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import {
   fetchAllAttendanceLogsForSessions,
+  fetchHistoricalStudentsForLogs,
   fetchStudentsForSchoolClasses,
   resolveTeacherClassScope,
 } from "@/lib/server-attendance";
@@ -66,6 +67,13 @@ export async function GET(request: Request) {
     })
   );
 
+  const historicalStudents = await fetchHistoricalStudentsForLogs(
+    supabase,
+    studentResult.students,
+    logs,
+    schoolClassIds
+  );
+
   const representativeClass = scope.teacherClass;
 
   return NextResponse.json({
@@ -73,6 +81,7 @@ export async function GET(request: Request) {
     month,
     year,
     students: studentResult.students,
+    historicalStudents,
     logs,
   });
 }

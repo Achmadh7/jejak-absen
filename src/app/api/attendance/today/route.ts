@@ -5,6 +5,7 @@ import {
 } from "@/lib/attendance-rules";
 import {
   fetchAllAttendanceLogsForSessions,
+  fetchHistoricalStudentsForLogs,
   fetchStudentsForSchoolClasses,
   resolveTeacherClassScope,
 } from "@/lib/server-attendance";
@@ -58,6 +59,12 @@ export async function GET(request: Request) {
   );
 
   const students = studentResult.students;
+  const historicalStudents = await fetchHistoricalStudentsForLogs(
+    supabase,
+    students,
+    logs,
+    schoolClassIds
+  );
   const summary = calculateClassSummary(students, logs);
 
   const representativeClass = scope.teacherClass;
@@ -67,6 +74,7 @@ export async function GET(request: Request) {
     teacherClass: representativeClass,
     session: sessionsData?.[0] ?? null,
     students,
+    historicalStudents,
     logs,
     summary,
   });

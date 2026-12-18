@@ -1,11 +1,16 @@
 "use client";
 
-import { Download, FileSpreadsheet, RefreshCw } from "lucide-react";
+import { Download, FileSpreadsheet, FileText, RefreshCw } from "lucide-react";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { AppShell } from "@/components/AppShell";
+import { useAutoSync } from "@/hooks/useAutoSyncTick";
 import { useTeacherSession } from "@/hooks/useTeacherSession";
 import { STATUS_LABELS } from "@/lib/attendance-rules";
-import type { AttendanceLog, StudentRecord } from "@/lib/types";
+import type {
+  AttendanceLog,
+  HistoricalStudentRecord,
+  StudentRecord,
+} from "@/lib/types";
 
 const MONTHS = [
   "Januari",
@@ -29,6 +34,9 @@ export default function HistoryAndExportPage() {
   const [year, setYear] = useState(now.getFullYear());
   const [loading, setLoading] = useState(false);
   const [students, setStudents] = useState<StudentRecord[]>([]);
+  const [historicalStudents, setHistoricalStudents] = useState<
+    HistoricalStudentRecord[]
+  >([]);
   const [logs, setLogs] = useState<Array<AttendanceLog & { session_date: string }>>([]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -44,6 +52,7 @@ export default function HistoryAndExportPage() {
       .then(async (res) => {
         const json = (await res.json()) as {
           students?: StudentRecord[];
+          historicalStudents?: HistoricalStudentRecord[];
           logs?: Array<AttendanceLog & { session_date: string }>;
           error?: string;
         };
@@ -54,6 +63,7 @@ export default function HistoryAndExportPage() {
         }
         setErrorMsg(null);
         setStudents(json.students ?? []);
+        setHistoricalStudents(json.historicalStudents ?? []);
         setLogs(json.logs ?? []);
       })
       .catch(() => {
@@ -73,13 +83,38 @@ export default function HistoryAndExportPage() {
     setRefreshTick((t) => t + 1);
   }, []);
 
-  const studentMap = useMemo(
-    () => new Map(students.map((s) => [s.id, s])),
-    [students]
-  );
+  const silentSync = useCallback(() => {
+    setRefreshTick((t) => t + 1);
+  }, []);
+
+  useAutoSync({
+    enabled: Boolean(sessionState.selectedClassId),
+    onSync: silentSync,
+  });
+
+  const studentMap = useMemo(() => {
+    const map = new Map<
+      string,
+      StudentRecord & { mutation_tag?: HistoricalStudentRecord["mutation_tag"] }
+    >(students.map((s) => [s.id, s]));
+    for (const hs of historicalStudents) {
+      if (!map.has(hs.id)) map.set(hs.id, hs);
+    }
+    return map;
+  }, [students, historicalStudents]);
 
   const studentRecap = useMemo(() => {
-    return students.map((stu) => {
+    const combined: Array<
+      StudentRecord & { mutation_tag?: HistoricalStudentRecord["mutation_tag"] }
+    > = [...students];
+    const seen = new Set(students.map((s) => s.id));
+    for (const hs of historicalStudents) {
+      if (!seen.has(hs.id)) {
+        seen.add(hs.id);
+        combined.push(hs);
+      }
+    }
+    return combined.map((stu) => {
       const stuLogs = logs.filter((l) => l.student_id === stu.id);
       const counts = { H: 0, S: 0, I: 0, A: 0 };
       for (const l of stuLogs) {
@@ -88,7 +123,7 @@ export default function HistoryAndExportPage() {
       }
       return { student: stu, counts, total: stuLogs.length };
     });
-  }, [students, logs]);
+  }, [students, historicalStudents, logs]);
 
   if (sessionState.loading) {
     return (
@@ -99,9 +134,11 @@ export default function HistoryAndExportPage() {
   }
   if (!sessionState.teacher) return null;
 
-  const exportUrl = sessionState.selectedClassId
-    ? `/api/export/excel?classId=${encodeURIComponent(sessionState.selectedClassId)}&month=${month}&year=${year}`
-    : "#";
+  const exportQuery = sessionState.selectedClassId
+    ? `classId=${encodeURIComponent(sessionState.selectedClassId)}&month=${month}&year=${year}`
+    : "";
+  const exportExcelUrl = exportQuery ? `/api/export/excel?${exportQuery}` : "#";
+  const exportPdfUrl = exportQuery ? `/api/export/pdf?${exportQuery}` : "#";
 
   const statusBadgeClass: Record<string, string> = {
     H: "jh-badge jh-badge-ok",
@@ -124,19 +161,38 @@ export default function HistoryAndExportPage() {
             <div>
               <span className="jh-eyebrow">Rekap &amp; Laporan</span>
               <h1 className="jh-serif mt-1.5 text-[24px] leading-tight">
-                Rekap Bulanan &amp; Ekspor Excel
+                Rekap Bulanan &amp; Ekspor
               </h1>
               <p className="mt-1 max-w-[62ch] text-xs leading-relaxed text-[var(--md-on-surface-variant)]">
-                Unduh laporan Excel 3 sheet (Rekap Bulanan dengan rumus COUNTIF, Log Keterangan, Data Barcode Siswa) khusus data milik Anda.
+                Unduh laporan bulanan dalam format Excel 3 sheet (.xlsx) atau dokumen cetak PDF (.pdf) khusus data kelas milik Anda.
               </p>
             </div>
-            <a
-              href={exportUrl}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[var(--md-primary)] px-4 py-1.5 text-xs font-semibold text-[var(--md-on-primary)] transition hover:opacity-90"
+            <div
+              role="group"
+              aria-label="Ekspor laporan bulanan"
+              className="inline-flex flex-wrap items-center gap-1 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] p-1"
             >
-              <Download className="w-4 h-4" />
-              Ekspor Excel (.xlsx)
-            </a>
+              <a
+                href={exportExcelUrl}
+                aria-disabled={!exportQuery}
+                className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full bg-[var(--md-primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--md-on-primary)] transition hover:opacity-90 ${
+                  !exportQuery ? "pointer-events-none opacity-50" : ""
+                }`}
+              >
+                <Download className="w-3.5 h-3.5" />
+                Excel (.xlsx)
+              </a>
+              <a
+                href={exportPdfUrl}
+                aria-disabled={!exportQuery}
+                className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-3.5 py-1.5 text-xs font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)] hover:text-[var(--md-primary)] ${
+                  !exportQuery ? "pointer-events-none opacity-50" : ""
+                }`}
+              >
+                <FileText className="w-3.5 h-3.5" />
+                PDF (.pdf)
+              </a>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -216,7 +272,14 @@ export default function HistoryAndExportPage() {
                   studentRecap.map(({ student, counts }) => (
                     <tr key={student.id} className="hover:bg-[var(--md-surface)]">
                       <td className="px-4 py-2.5 font-semibold sm:px-5">
-                        {student.full_name}
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span>{student.full_name}</span>
+                          {student.mutation_tag && (
+                            <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                              {student.mutation_tag}
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td className="px-3 py-2.5 font-mono-code text-[11px] text-[var(--md-on-surface-variant)]">
                         {student.nis}
@@ -263,8 +326,13 @@ export default function HistoryAndExportPage() {
                     className="px-3.5 py-3 flex flex-wrap items-center justify-between gap-2 text-xs"
                   >
                     <div className="min-w-0">
-                      <div className="text-[13px] font-semibold">
-                        {stu?.full_name ?? "Siswa"}{" "}
+                      <div className="text-[13px] font-semibold flex flex-wrap items-center gap-1.5">
+                        <span>{stu?.full_name ?? "Siswa Mutasi"}</span>
+                        {stu?.mutation_tag && (
+                          <span className="rounded-full border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+                            {stu.mutation_tag}
+                          </span>
+                        )}
                         <span className="font-normal text-[11px] text-[var(--md-on-surface-variant)]">
                           · {log.session_date}
                         </span>

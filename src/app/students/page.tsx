@@ -17,6 +17,7 @@ import {
   downloadStudentBarcodePng,
   StudentBarcodeVisual,
 } from "@/components/StudentBarcodeVisual";
+import { useAutoSync } from "@/hooks/useAutoSyncTick";
 import { useTeacherSession } from "@/hooks/useTeacherSession";
 import type { BarcodeFormat, SessionContext, StudentRecord } from "@/lib/types";
 import { buildWhatsAppDeepLink } from "@/lib/whatsapp";
@@ -89,6 +90,15 @@ export default function StudentsPage() {
     setLoading(true);
     setRefreshTick((t) => t + 1);
   }, []);
+
+  const silentSync = useCallback(() => {
+    setRefreshTick((t) => t + 1);
+  }, []);
+
+  useAutoSync({
+    enabled: Boolean(sessionState.selectedClassId) && !addOpen && !classModalOpen,
+    onSync: silentSync,
+  });
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
