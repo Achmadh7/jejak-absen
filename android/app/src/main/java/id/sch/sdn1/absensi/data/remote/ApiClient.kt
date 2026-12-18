@@ -45,7 +45,9 @@ class AuthHeaderInterceptor(
 
         val token = tokenStorage.getAccessTokenSync()
         val path = original.url.encodedPath
-        val skipAuth = path.endsWith("/api/auth/login") || path.endsWith("/api/auth/refresh")
+        val skipAuth = path.endsWith("/api/auth/login") ||
+            path.endsWith("/api/auth/register") ||
+            path.endsWith("/api/auth/refresh")
 
         if (!skipAuth && !token.isNullOrBlank() && original.header("Authorization") == null) {
             builder.header("Authorization", "Bearer $token")
@@ -72,7 +74,10 @@ class TokenRefreshAuthenticator(
 
     override fun authenticate(route: Route?, response: Response): Request? {
         val path = response.request.url.encodedPath
-        if (path.endsWith("/api/auth/login") || path.endsWith("/api/auth/refresh")) {
+        if (path.endsWith("/api/auth/login") ||
+            path.endsWith("/api/auth/register") ||
+            path.endsWith("/api/auth/refresh")
+        ) {
             return null
         }
 

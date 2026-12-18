@@ -13,6 +13,7 @@ import id.sch.sdn1.absensi.data.model.ManualAttendanceResponse
 import id.sch.sdn1.absensi.data.model.MeResponse
 import id.sch.sdn1.absensi.data.model.RefreshRequest
 import id.sch.sdn1.absensi.data.model.RefreshResponse
+import id.sch.sdn1.absensi.data.model.RegisterRequest
 import id.sch.sdn1.absensi.data.model.ScanRequest
 import id.sch.sdn1.absensi.data.model.ScanResponse
 import id.sch.sdn1.absensi.data.model.SimpleOkResponse
@@ -36,6 +37,9 @@ interface JejakHadirApi {
 
     @POST("api/auth/login")
     suspend fun login(@Body request: LoginRequest): Response<LoginResponse>
+
+    @POST("api/auth/register")
+    suspend fun register(@Body request: RegisterRequest): Response<LoginResponse>
 
     @POST("api/auth/refresh")
     suspend fun refresh(@Body request: RefreshRequest): Response<RefreshResponse>

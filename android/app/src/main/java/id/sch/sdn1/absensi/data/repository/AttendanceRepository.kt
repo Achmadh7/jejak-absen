@@ -10,6 +10,7 @@ import id.sch.sdn1.absensi.data.model.LoginResponse
 import id.sch.sdn1.absensi.data.model.ManualAttendanceRequest
 import id.sch.sdn1.absensi.data.model.ManualAttendanceResponse
 import id.sch.sdn1.absensi.data.model.MeResponse
+import id.sch.sdn1.absensi.data.model.RegisterRequest
 import id.sch.sdn1.absensi.data.model.ScanRequest
 import id.sch.sdn1.absensi.data.model.ScanResponse
 import id.sch.sdn1.absensi.data.model.StudentRecord
@@ -53,6 +54,23 @@ class AttendanceRepository(
             val session = body.session
             if (session == null || session.accessToken.isBlank()) {
                 return@safeCall RepoResult.Error("Token sesi tidak diterima dari server.")
+            }
+            tokenStorage.saveTokens(session)
+            RepoResult.Success(body)
+        }
+    }
+
+    suspend fun registerTeacher(request: RegisterRequest): RepoResult<LoginResponse> {
+        return safeCall("Gagal mendaftarkan akun guru.") {
+            val res = api.register(request)
+            val body = res.body()
+            if (!res.isSuccessful || body == null) {
+                val msg = parseErrorMessage(res.errorBody()?.string(), "Pendaftaran akun gagal.")
+                return@safeCall RepoResult.Error(msg, res.code())
+            }
+            val session = body.session
+            if (session == null || session.accessToken.isBlank()) {
+                return@safeCall RepoResult.Error("Akun dibuat tetapi token sesi belum diterima.")
             }
             tokenStorage.saveTokens(session)
             RepoResult.Success(body)

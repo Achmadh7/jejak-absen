@@ -3,6 +3,8 @@ package id.sch.sdn1.absensi
 import id.sch.sdn1.absensi.data.local.TokenStorage
 import id.sch.sdn1.absensi.data.model.AuthSessionTokens
 import id.sch.sdn1.absensi.data.model.LoginResponse
+import id.sch.sdn1.absensi.data.model.RegisterClassInput
+import id.sch.sdn1.absensi.data.model.RegisterRequest
 import id.sch.sdn1.absensi.data.remote.ApiClientFactory
 import id.sch.sdn1.absensi.data.remote.AppJson
 import id.sch.sdn1.absensi.util.AttendanceLabels
@@ -108,6 +110,54 @@ class NetworkAndHelpersTest {
         assertEquals("4A (Wali Kelas)", parsed.classes.first().displayLabel())
         assertEquals("acc-123", parsed.session?.accessToken)
         assertEquals("ref-456", parsed.session?.refreshToken)
+    }
+
+    @Test
+    fun serializesRegisterRequestAndCallsRegisterEndpoint() = runBlocking {
+        val server = MockWebServer()
+        server.start()
+        try {
+            server.enqueue(
+                MockResponse().setResponseCode(201).setBody(
+                    """
+                    {
+                      "accountType": "TEACHER",
+                      "teacher": {"id": "t-9", "name": "Rina", "email_prefix": "rina"},
+                      "classes": [{"id": "c-9", "class_name": "Kelas 4A", "context_type": "SUBJECT", "subject_name": "PJOK"}],
+                      "session": {"accessToken": "tok-9", "refreshToken": "ref-9", "expiresAt": 999999}
+                    }
+                    """.trimIndent()
+                )
+            )
+            val storage = InMemoryTokenStorage()
+            val api = ApiClientFactory.create(
+                baseUrl = server.url("/").toString(),
+                userAgent = "JejakHadirApp/2.0 (Test)",
+                tokenStorage = storage,
+                onSessionExpired = {}
+            )
+
+            val req = RegisterRequest(
+                name = "Rina",
+                email = "rina@sekolah.sch.id",
+                username = "Ibu Rina PJOK",
+                password = "Password123",
+                roleCategory = "SUBJECT",
+                registrationCode = "SDN1",
+                subjectClasses = listOf(RegisterClassInput(className = "4A", gradeLevel = 4, subjectName = "PJOK"))
+            )
+            val res = api.register(req)
+            assertTrue(res.isSuccessful)
+            assertEquals("Rina", res.body()?.teacher?.name)
+            assertEquals("Kelas 4A · PJOK", res.body()?.classes?.first()?.displayLabel())
+
+            val sent = server.takeRequest()
+            assertEquals("/api/auth/register", sent.path)
+            assertNull(sent.getHeader("Authorization"))
+            assertTrue(sent.body.readUtf8().contains("\"roleCategory\":\"SUBJECT\""))
+        } finally {
+            server.shutdown()
+        }
     }
 
     @Test

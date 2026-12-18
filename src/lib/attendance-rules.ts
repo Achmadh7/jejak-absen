@@ -373,8 +373,8 @@ export function parseLoginIdentifier(rawInput: string): {
   kind: "email" | "username" | "invalid";
   normalized: string;
 } {
-  const cleaned = rawInput.trim().toLowerCase();
-  if (!cleaned || /\s/.test(cleaned)) {
+  const cleaned = rawInput.trim().replace(/\s+/g, " ").toLowerCase();
+  if (!cleaned || /[\r\n\t]/.test(rawInput)) {
     return { valid: false, kind: "invalid", normalized: "" };
   }
 
@@ -385,7 +385,7 @@ export function parseLoginIdentifier(rawInput: string): {
       : { valid: false, kind: "invalid", normalized: "" };
   }
 
-  if (/^[a-z0-9._-]{2,64}$/.test(cleaned)) {
+  if (cleaned.length >= 2 && cleaned.length <= 64) {
     return { valid: true, kind: "username", normalized: cleaned };
   }
 

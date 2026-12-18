@@ -118,6 +118,25 @@ data class LoginRequest(
 )
 
 @Serializable
+data class RegisterClassInput(
+    val className: String,
+    val gradeLevel: Int? = null,
+    val subjectName: String? = null
+)
+
+@Serializable
+data class RegisterRequest(
+    val name: String,
+    val email: String,
+    val username: String,
+    val password: String,
+    val roleCategory: String,
+    val registrationCode: String,
+    val homeroomClass: RegisterClassInput? = null,
+    val subjectClasses: List<RegisterClassInput> = emptyList()
+)
+
+@Serializable
 data class LoginResponse(
     val accountType: String = "TEACHER",
     val teacher: TeacherProfile? = null,

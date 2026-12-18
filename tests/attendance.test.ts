@@ -33,6 +33,10 @@ import {
   getStudentMutationTag,
   toHistoricalStudents,
 } from "@/lib/student-admin";
+import {
+  validateTeacherRegistrationInput,
+  verifyRegistrationCode,
+} from "@/lib/registration";
 import type { AttendanceLog, StudentRecord } from "@/lib/types";
 import {
   buildParentWhatsAppMessage,
@@ -69,7 +73,17 @@ describe("attendance-rules", () => {
       kind: "email",
       normalized: "ahmad.fauzi@sdn1.sch.id",
     });
-    expect(parseLoginIdentifier("invalid user")).toEqual({
+    expect(parseLoginIdentifier("  Pak  Budi 4A ")).toEqual({
+      valid: true,
+      kind: "username",
+      normalized: "pak budi 4a",
+    });
+    expect(parseLoginIdentifier("bad@user")).toEqual({
+      valid: false,
+      kind: "invalid",
+      normalized: "",
+    });
+    expect(parseLoginIdentifier("a")).toEqual({
       valid: false,
       kind: "invalid",
       normalized: "",
@@ -553,5 +567,86 @@ describe("Admin student lifecycle helpers (edit, transfer, exit, historical tags
       ["Ani", "Keluar"],
       ["Zaki", "Pindah Kelas"],
     ]);
+  });
+});
+
+describe("Teacher self-registration validation and security checks", () => {
+  it("validates school registration code fail-closed", () => {
+    const missingConfig = verifyRegistrationCode("ABC123", undefined);
+    expect(missingConfig.ok).toBe(false);
+    if (!missingConfig.ok) expect(missingConfig.status).toBe(503);
+
+    const wrongCode = verifyRegistrationCode("SALAH", "KODE-SDN1");
+    expect(wrongCode.ok).toBe(false);
+    if (!wrongCode.ok) expect(wrongCode.status).toBe(403);
+
+    expect(verifyRegistrationCode(" KODE-SDN1 ", "KODE-SDN1").ok).toBe(true);
+  });
+
+  it("validates homeroom, subject, and both manual class assignments with >=12 char free-form username", () => {
+    const shortUsername = validateTeacherRegistrationInput({
+      name: "Budi Santoso",
+      email: "budi@sekolah.sch.id",
+      username: "guru.budi", // < 12 chars
+      password: "Password123",
+      roleCategory: "HOMEROOM",
+      homeroomClass: { className: "4a" },
+    });
+    expect(shortUsername.ok).toBe(false);
+
+    const atUsername = validateTeacherRegistrationInput({
+      name: "Budi Santoso",
+      email: "budi@sekolah.sch.id",
+      username: "pak budi @ 4a",
+      password: "Password123",
+      roleCategory: "HOMEROOM",
+      homeroomClass: { className: "4a" },
+    });
+    expect(atUsername.ok).toBe(false);
+
+    const homeroom = validateTeacherRegistrationInput({
+      name: "Budi Santoso",
+      email: "Budi@Sekolah.sch.id",
+      username: "Pak  Budi SDN1",
+      password: "Password123",
+      roleCategory: "HOMEROOM",
+      homeroomClass: { className: "4a" },
+    });
+    expect(homeroom.ok).toBe(true);
+    if (homeroom.ok) {
+      expect(homeroom.data.email).toBe("budi@sekolah.sch.id");
+      expect(homeroom.data.username).toBe("pak budi sdn1");
+      expect(homeroom.data.homeroomClassName).toBe("Kelas 4A");
+      expect(homeroom.data.homeroomGrade).toBe(4);
+      expect(homeroom.data.assignments).toHaveLength(1);
+    }
+
+    const both = validateTeacherRegistrationInput({
+      name: "Ani",
+      email: "ani@sekolah.sch.id",
+      username: "Ibu Ani Guru",
+      password: "Password123",
+      roleCategory: "BOTH",
+      homeroomClass: { className: "5B", gradeLevel: 5 },
+      subjectClasses: [
+        { className: "4a", subjectName: "PJOK" },
+        { className: "4A", subjectName: "pjok" }, // duplicate should dedupe
+        { className: "5b", subjectName: "PJOK" },
+      ],
+    });
+    expect(both.ok).toBe(true);
+    if (both.ok) {
+      expect(both.data.assignments).toHaveLength(3);
+    }
+
+    const missingSubject = validateTeacherRegistrationInput({
+      name: "Dina",
+      email: "dina@sekolah.sch.id",
+      username: "Ibu Dina Guru",
+      password: "Password123",
+      roleCategory: "SUBJECT",
+      subjectClasses: [{ className: "3A", subjectName: "" }],
+    });
+    expect(missingSubject.ok).toBe(false);
   });
 });
