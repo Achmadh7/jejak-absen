@@ -18,13 +18,15 @@ import type {
 
 export async function getTeacherProfileAndClasses(
   supabase: SupabaseClient,
-  teacherId: string
+  teacherId: string,
+  options?: { includePrivateSettings?: boolean }
 ): Promise<{
   teacher: TeacherProfile | null;
   classes: TeacherClass[];
   privateSettings: TeacherPrivateSettings | null;
 }> {
-  const [{ data: teacher }, { data: classes }, { data: privateSettings }] =
+  const includePrivate = options?.includePrivateSettings ?? true;
+  const [{ data: teacher }, { data: classes }, privateSettingsRes] =
     await Promise.all([
       supabase.from("teachers").select("*").eq("id", teacherId).maybeSingle(),
       supabase
@@ -34,17 +36,20 @@ export async function getTeacherProfileAndClasses(
         .order("context_type", { ascending: true })
         .order("grade_level", { ascending: true })
         .order("class_name", { ascending: true }),
-      supabase
-        .from("teacher_private_settings")
-        .select("*")
-        .eq("teacher_id", teacherId)
-        .maybeSingle(),
+      includePrivate
+        ? supabase
+            .from("teacher_private_settings")
+            .select("*")
+            .eq("teacher_id", teacherId)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
     ]);
 
   return {
     teacher: (teacher as TeacherProfile | null) ?? null,
     classes: (classes as TeacherClass[] | null) ?? [],
-    privateSettings: (privateSettings as TeacherPrivateSettings | null) ?? null,
+    privateSettings:
+      (privateSettingsRes.data as TeacherPrivateSettings | null) ?? null,
   };
 }
 
@@ -78,7 +83,8 @@ export async function resolveTeacherClassScope(
 > {
   const { teacher, classes } = await getTeacherProfileAndClasses(
     supabase,
-    teacherId
+    teacherId,
+    { includePrivateSettings: false }
   );
 
   if (!teacher) {

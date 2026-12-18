@@ -43,6 +43,22 @@ body {
   outline-offset: 2px;
 }
 
+@keyframes jh-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.jh-skeleton {
+  background: linear-gradient(90deg, #ece8de 25%, #f5f2ea 50%, #ece8de 75%);
+  background-size: 200% 100%;
+  animation: jh-shimmer 1.4s ease-in-out infinite;
+  border-radius: 0.75rem;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -25,6 +25,12 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { AccountDropdownMenu } from "@/components/AccountDropdownMenu";
 import { AdminMobileBottomNav } from "@/components/AdminMobileBottomNav";
 import {
+  AdminOverviewSkeleton,
+  AdminTableSkeleton,
+  AdminTeacherDetailSkeleton,
+  AdminTeacherListSkeleton,
+} from "@/components/AdminSkeletons";
+import {
   AdminStudentModal,
   type AdminStudentModalMode,
 } from "@/components/AdminStudentModal";
@@ -163,16 +169,17 @@ export default function AdminDashboardPage() {
 
   useAutoSync({
     enabled: Boolean(overview),
-    intervalMs: 10000,
+    intervalMs: 25000,
     minGapMs: 2500,
     onSync: silentRefresh,
   });
 
   useEffect(() => {
+    const controller = new AbortController();
     let active = true;
     fetch(
       `/api/admin/overview?date=${encodeURIComponent(dateStr)}&range=${rangeDays}`,
-      { cache: "no-store" }
+      { cache: "no-store", signal: controller.signal }
     )
       .then(async (res) => {
         if (!active) return;
@@ -236,7 +243,7 @@ export default function AdminDashboardPage() {
         }
       })
       .catch(() => {
-        if (active) {
+        if (active && !controller.signal.aborted) {
           setErrorMsg("Koneksi terputus saat memuat dashboard admin.");
         }
       })
@@ -246,15 +253,19 @@ export default function AdminDashboardPage() {
 
     return () => {
       active = false;
+      controller.abort();
     };
   }, [dateStr, rangeDays, refreshTick, router]);
 
   useEffect(() => {
-    if (!selectedTeacherId || !selectedClassId) return;
+    if (activeTab !== "teachers" || !selectedTeacherId || !selectedClassId) {
+      return;
+    }
+    const controller = new AbortController();
     let active = true;
     fetch(
       `/api/admin/teacher-attendance?teacherId=${encodeURIComponent(selectedTeacherId)}&classId=${encodeURIComponent(selectedClassId)}&date=${encodeURIComponent(dateStr)}`,
-      { cache: "no-store" }
+      { cache: "no-store", signal: controller.signal }
     )
       .then(async (res) => {
         const json = (await res.json()) as TeacherAttendanceDetail & {
@@ -265,14 +276,18 @@ export default function AdminDashboardPage() {
           setDetail(json);
         }
       })
+      .catch(() => {
+        // Aborted or transient network issue during tab switch/auto-sync
+      })
       .finally(() => {
         if (active) setDetailLoading(false);
       });
 
     return () => {
       active = false;
+      controller.abort();
     };
-  }, [selectedTeacherId, selectedClassId, dateStr, refreshTick]);
+  }, [activeTab, selectedTeacherId, selectedClassId, dateStr, refreshTick]);
 
   const filteredTeachers = useMemo(() => {
     if (!overview) return [];
@@ -462,234 +477,179 @@ export default function AdminDashboardPage() {
       : null;
 
   return (
-    <div className="jh-admin min-h-screen overflow-x-hidden bg-[var(--md-surface)] pb-[calc(76px+env(safe-area-inset-bottom))] text-[var(--md-on-surface)] md:pb-0">
-      <div className="mx-auto flex w-full max-w-[1440px] flex-col md:flex-row">
-        {/* Tablet & Laptop Left Sidebar / Mobile Top Brand Bar */}
-        <aside className="border-b border-[#1C3A3F] bg-[#0C2328] text-[#DCE7E5] md:sticky md:top-0 md:flex md:h-screen md:w-[228px] md:shrink-0 md:flex-col md:border-b-0 md:border-r lg:w-[246px]">
-          <div className="p-3.5 sm:p-4 md:p-5">
-            <div className="flex items-center justify-between gap-2.5">
-              <div className="flex min-w-0 items-center gap-2.5 px-1">
-                <div className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[9px] border border-white/15 bg-[#0D6E6E]/60 text-[#BFE6E1]">
-                  <ShieldCheck className="h-[18px] w-[18px]" />
-                </div>
-                <div className="min-w-0">
-                  <p className="jh-serif truncate text-[16px] leading-none text-white">
-                    Jejak Absen
-                  </p>
-                  <p className="mt-1 text-[9.5px] font-bold uppercase tracking-[0.18em] text-[#7E9C99]">
-                    Portal Admin
-                  </p>
-                </div>
-              </div>
-
-              {/* Mobile top-right account/login pill dropdown */}
-              <div className="md:hidden">
-                <AccountDropdownMenu
-                  usernameLabel={
-                    overview?.admin.username
-                      ? `@${overview.admin.username}`
-                      : "Admin"
-                  }
-                  fullName={overview?.admin.full_name ?? "Admin Sekolah"}
-                  roleLabel="Admin"
-                  schoolName={overview?.admin.school_name ?? "SD Negeri Nusantara"}
-                  variant="dark"
-                  onOpenChangePassword={() => setPwOpen(true)}
-                  onLogout={handleLogout}
-                />
-              </div>
+    <div className="jh-admin min-h-screen overflow-x-clip bg-[var(--md-surface)] pb-[calc(92px+env(safe-area-inset-bottom))] text-[var(--md-on-surface)] md:pb-10">
+      {/* Floating Navbar (Mobile brand+account pill / Tablet & Laptop full floating pill dock) */}
+      <div className="sticky top-0 z-40 mx-auto w-full max-w-[1380px] px-3 pt-2.5 sm:px-6 md:pt-3 lg:px-8">
+        <header className="flex h-[58px] items-center justify-between gap-2 rounded-full border border-[#E4E0D6]/90 bg-white/88 px-3 shadow-[0_10px_30px_-12px_rgba(11,32,39,0.14),0_2px_6px_-2px_rgba(11,32,39,0.06)] backdrop-blur-xl md:px-4">
+          {/* Brand */}
+          <div className="flex min-w-0 items-center gap-2.5">
+            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#0D6E6E] text-white shadow-sm">
+              <ShieldCheck className="h-[18px] w-[18px]" />
             </div>
-
-            {/* Primary Navigation (Tablet & Laptop sidebar; mobile uses bottom navbar) */}
-            <p className="mt-6 hidden px-1 text-[9.5px] font-bold uppercase tracking-[0.16em] text-[#6B8A87] md:block">
-              Menu Utama
-            </p>
-            <nav
-              className="mt-2 hidden gap-0.5 md:grid md:grid-cols-1"
-              aria-label="Menu Dashboard Admin"
-            >
-              <button
-                type="button"
-                onClick={() => setActiveTab("overview")}
-                className={`relative flex items-center justify-start gap-2.5 rounded-lg px-2.5 py-2.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-[#7FD1C8] ${
-                  activeTab === "overview"
-                    ? "bg-[#143A3E] text-white"
-                    : "text-[#B4C8C6] hover:bg-white/5 hover:text-white"
-                }`}
-              >
-                {activeTab === "overview" && (
-                  <span className="absolute bottom-2 left-0 top-2 w-[2px] rounded-full bg-[#7FD1C8]" />
-                )}
-                <BarChart3 className="h-4 w-4 shrink-0" />
-                <span className="truncate">Ringkasan</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab("teachers")}
-                className={`relative flex items-center justify-start gap-2.5 rounded-lg px-2.5 py-2.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-[#7FD1C8] ${
-                  activeTab === "teachers"
-                    ? "bg-[#143A3E] text-white"
-                    : "text-[#B4C8C6] hover:bg-white/5 hover:text-white"
-                }`}
-              >
-                {activeTab === "teachers" && (
-                  <span className="absolute bottom-2 left-0 top-2 w-[2px] rounded-full bg-[#7FD1C8]" />
-                )}
-                <Users className="h-4 w-4 shrink-0" />
-                <span className="truncate">Monitoring Guru</span>
-                <span className="ml-auto rounded-full bg-white/10 px-1.5 text-[10px] font-semibold text-[#CFE0DE]">
-                  {overview?.teachers.length ?? 0}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab("classes")}
-                className={`relative flex items-center justify-start gap-2.5 rounded-lg px-2.5 py-2.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-[#7FD1C8] ${
-                  activeTab === "classes"
-                    ? "bg-[#143A3E] text-white"
-                    : "text-[#B4C8C6] hover:bg-white/5 hover:text-white"
-                }`}
-              >
-                {activeTab === "classes" && (
-                  <span className="absolute bottom-2 left-0 top-2 w-[2px] rounded-full bg-[#7FD1C8]" />
-                )}
-                <GraduationCap className="h-4 w-4 shrink-0" />
-                <span className="truncate">Kelas &amp; Siswa</span>
-                <span className="ml-auto rounded-full bg-white/10 px-1.5 text-[10px] font-semibold text-[#CFE0DE]">
-                  {overview?.schoolClassesOverview.length ?? 0}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab("export")}
-                className={`relative flex items-center justify-start gap-2.5 rounded-lg px-2.5 py-2.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-[#7FD1C8] ${
-                  activeTab === "export"
-                    ? "bg-[#143A3E] text-white"
-                    : "text-[#B4C8C6] hover:bg-white/5 hover:text-white"
-                }`}
-              >
-                {activeTab === "export" && (
-                  <span className="absolute bottom-2 left-0 top-2 w-[2px] rounded-full bg-[#7FD1C8]" />
-                )}
-                <Download className="h-4 w-4 shrink-0" />
-                <span className="truncate">Ekspor</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab("accounts")}
-                className={`relative flex items-center justify-start gap-2.5 rounded-lg px-2.5 py-2.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-[#7FD1C8] ${
-                  activeTab === "accounts"
-                    ? "bg-[#143A3E] text-white"
-                    : "text-[#B4C8C6] hover:bg-white/5 hover:text-white"
-                }`}
-              >
-                {activeTab === "accounts" && (
-                  <span className="absolute bottom-2 left-0 top-2 w-[2px] rounded-full bg-[#7FD1C8]" />
-                )}
-                <KeyRound className="h-4 w-4 shrink-0" />
-                <span className="truncate">Akun Guru</span>
-                <span className="ml-auto rounded-full bg-white/10 px-1.5 text-[10px] font-semibold text-[#CFE0DE]">
-                  {overview?.teachers.length ?? 0}
-                </span>
-              </button>
-            </nav>
+            <div className="min-w-0">
+              <p className="jh-serif truncate text-[15px] leading-none text-[var(--md-on-surface)]">
+                Jejak Absen
+              </p>
+              <p className="mt-0.5 text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--md-on-surface-variant)] md:hidden xl:block">
+                Portal Admin
+              </p>
+            </div>
           </div>
-        </aside>
 
-        {/* Main Workspace */}
-        <main className="min-w-0 flex-1">
-          {/* Top Utility Bar (Uniform across HP, Tablet & Laptop) */}
-          <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-3.5 py-2.5 md:px-6 lg:px-8">
-            <div className="hidden items-center gap-2 text-[11.5px] text-[var(--md-on-surface-variant)] xl:flex">
-              <span>Portal Admin</span>
-              <span className="opacity-40">/</span>
-              <strong className="font-semibold text-[var(--md-on-surface)]">
-                {activeTab === "overview" && "Ringkasan"}
+          {/* Primary Navigation Pill Rail (Tablet & Laptop; mobile uses floating bottom dock) */}
+          <nav
+            className="hidden items-center gap-0.5 rounded-full bg-[#F1EEE6]/85 p-1 md:flex"
+            aria-label="Menu Dashboard Admin"
+          >
+            {(
+              [
+                {
+                  key: "overview" as const,
+                  labelShort: "Ringkasan",
+                  labelFull: "Ringkasan",
+                  icon: BarChart3,
+                  count: null as number | null,
+                },
+                {
+                  key: "teachers" as const,
+                  labelShort: "Guru",
+                  labelFull: "Monitoring Guru",
+                  icon: Users,
+                  count: overview?.teachers.length ?? 0,
+                },
+                {
+                  key: "classes" as const,
+                  labelShort: "Kelas",
+                  labelFull: "Kelas & Siswa",
+                  icon: GraduationCap,
+                  count: overview?.schoolClassesOverview.length ?? 0,
+                },
+                {
+                  key: "export" as const,
+                  labelShort: "Ekspor",
+                  labelFull: "Ekspor",
+                  icon: Download,
+                  count: null as number | null,
+                },
+                {
+                  key: "accounts" as const,
+                  labelShort: "Akun",
+                  labelFull: "Akun Guru",
+                  icon: KeyRound,
+                  count: overview?.teachers.length ?? 0,
+                },
+              ] as const
+            ).map((item) => {
+              const active = activeTab === item.key;
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => setActiveTab(item.key)}
+                  aria-current={active ? "page" : undefined}
+                  className={`flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-semibold whitespace-nowrap transition-all duration-150 focus-visible:outline-2 focus-visible:outline-[#0D6E6E] xl:px-3.5 ${
+                    active
+                      ? "bg-[#0D6E6E] text-white shadow-sm"
+                      : "text-[var(--md-on-surface-variant)] hover:bg-white/80 hover:text-[var(--md-on-surface)]"
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5 shrink-0" />
+                  <span className="xl:hidden">{item.labelShort}</span>
+                  <span className="hidden xl:inline">{item.labelFull}</span>
+                  {item.count !== null && (
+                    <span
+                      className={`hidden rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none xl:inline-flex ${
+                        active
+                          ? "bg-white/20 text-white"
+                          : "bg-white text-[var(--md-on-surface-variant)]"
+                      }`}
+                    >
+                      {item.count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* Right Account Dropdown (All Viewports) */}
+          <div className="shrink-0">
+            <AccountDropdownMenu
+              usernameLabel={
+                overview?.admin.username
+                  ? `@${overview.admin.username}`
+                  : "Admin"
+              }
+              fullName={overview?.admin.full_name ?? "Admin Sekolah"}
+              roleLabel="Admin"
+              schoolName={overview?.admin.school_name ?? "SD Negeri Nusantara"}
+              variant="light"
+              onOpenChangePassword={() => setPwOpen(true)}
+              onLogout={handleLogout}
+            />
+          </div>
+        </header>
+      </div>
+
+      {/* Main Workspace */}
+      <main className="mx-auto w-full max-w-[1380px]">
+        <div className="px-3.5 py-4 sm:px-6 sm:py-5 lg:px-8 lg:py-6">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <span className="jh-eyebrow">
+                {activeTab === "overview" && `Semester Ganjil · ${dateStr}`}
                 {activeTab === "teachers" && "Monitoring Guru"}
                 {activeTab === "classes" && "Kelas & Siswa"}
-                {activeTab === "export" && "Ekspor Laporan"}
+                {activeTab === "export" && `Ekspor Laporan · ${dateStr}`}
                 {activeTab === "accounts" && "Akun Guru"}
-              </strong>
+              </span>
+              <h2 className="jh-serif mt-1.5 text-[26px] leading-tight sm:text-[30px]">
+                {activeTab === "overview" && "Kehadiran sekolah hari ini"}
+                {activeTab === "teachers" && "Data absen dari setiap guru"}
+                {activeTab === "classes" && "Semua kelas beserta nama siswa"}
+                {activeTab === "export" && "Unduh laporan Excel & PDF"}
+                {activeTab === "accounts" && "Kelola akun & kata sandi guru"}
+              </h2>
+              <p className="mt-1 max-w-[68ch] text-xs leading-relaxed text-[var(--md-on-surface-variant)]">
+                {activeTab === "overview" &&
+                  "Pantau capaian presensi seluruh rombel, aktivitas guru, dan siswa yang belum tercatat."}
+                {activeTab === "teachers" &&
+                  "Rekaman scan barcode & input manual dari aplikasi Android, terisolasi per guru."}
+                {activeTab === "classes" &&
+                  "Direktori rombel, wali kelas, guru bidang, dan daftar siswa dengan barcode statis."}
+                {activeTab === "export" &&
+                  "Pilih grup laporan sekolah atau laporan bulanan per guru untuk diunduh dalam format Excel maupun PDF."}
+                {activeTab === "accounts" &&
+                  "Daftar akun guru terbaru dari aplikasi Android. Ubah username atau reset sandi bila guru lupa."}
+              </p>
             </div>
 
-            <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:justify-end xl:ml-auto xl:w-auto">
-              <div className="flex flex-wrap items-center gap-2">
-                <label className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3 py-1 text-xs font-semibold">
-                  <Calendar className="h-3.5 w-3.5 shrink-0 text-[var(--md-primary)]" />
-                  <span className="sr-only">Pilih tanggal rekap</span>
-                  <input
-                    type="date"
-                    value={dateStr}
-                    onChange={(e) => handleDateChange(e.target.value)}
-                    className="bg-transparent text-xs font-semibold outline-none"
-                  />
-                </label>
-
-                <button
-                  type="button"
-                  onClick={handleRefresh}
-                  disabled={loading}
-                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)] disabled:opacity-55"
-                >
-                  <RefreshCw
-                    className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
-                  />
-                  <span className="hidden sm:inline">Muat Ulang</span>
-                </button>
-              </div>
-
-              {/* Tablet & Laptop top-right account/login pill dropdown */}
-              <div className="hidden md:block">
-                <AccountDropdownMenu
-                  usernameLabel={
-                    overview?.admin.username
-                      ? `@${overview.admin.username}`
-                      : "Admin"
-                  }
-                  fullName={overview?.admin.full_name ?? "Admin Sekolah"}
-                  roleLabel="Admin"
-                  schoolName={
-                    overview?.admin.school_name ?? "SD Negeri Nusantara"
-                  }
-                  variant="light"
-                  onOpenChangePassword={() => setPwOpen(true)}
-                  onLogout={handleLogout}
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-3.5 py-1 text-xs font-semibold shadow-sm">
+                <Calendar className="h-3.5 w-3.5 shrink-0 text-[var(--md-primary)]" />
+                <span className="sr-only">Pilih tanggal rekap</span>
+                <input
+                  type="date"
+                  value={dateStr}
+                  onChange={(e) => handleDateChange(e.target.value)}
+                  className="bg-transparent text-xs font-semibold outline-none"
                 />
-              </div>
-            </div>
-          </header>
+              </label>
 
-          <div className="px-3.5 py-4 sm:px-6 sm:py-5 lg:px-8 lg:py-6">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <span className="jh-eyebrow">
-                  {activeTab === "overview" && `Semester Ganjil · ${dateStr}`}
-                  {activeTab === "teachers" && "Monitoring Guru"}
-                  {activeTab === "classes" && "Kelas & Siswa"}
-                  {activeTab === "export" && `Ekspor Laporan · ${dateStr}`}
-                </span>
-                <h2 className="jh-serif mt-1.5 text-[26px] leading-tight sm:text-[30px]">
-                  {activeTab === "overview" && "Kehadiran sekolah hari ini"}
-                  {activeTab === "teachers" && "Data absen dari setiap guru"}
-                  {activeTab === "classes" && "Semua kelas beserta nama siswa"}
-                  {activeTab === "export" && "Unduh laporan Excel & PDF"}
-                </h2>
-                <p className="mt-1 max-w-[68ch] text-xs leading-relaxed text-[var(--md-on-surface-variant)]">
-                  {activeTab === "overview" &&
-                    "Pantau capaian presensi seluruh rombel, aktivitas guru, dan siswa yang belum tercatat."}
-                  {activeTab === "teachers" &&
-                    "Rekaman scan barcode & input manual dari aplikasi Android, terisolasi per guru."}
-                  {activeTab === "classes" &&
-                    "Direktori rombel, wali kelas, guru bidang, dan daftar siswa dengan barcode statis."}
-                  {activeTab === "export" &&
-                    "Pilih grup laporan sekolah atau laporan bulanan per guru untuk diunduh dalam format Excel maupun PDF."}
-                </p>
-              </div>
+              <button
+                type="button"
+                onClick={handleRefresh}
+                disabled={loading}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-3.5 py-1.5 text-xs font-semibold text-[var(--md-on-surface)] shadow-sm transition hover:border-[var(--md-primary)] disabled:opacity-55"
+              >
+                <RefreshCw
+                  className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
+                />
+                <span>Muat Ulang</span>
+              </button>
             </div>
+          </div>
 
             {notice && (
               <div className="mt-4 rounded-xl border border-[#C2E0D6] bg-[#E3F1EC] px-4 py-3 text-sm text-[#0C5C50]">
@@ -704,7 +664,9 @@ export default function AdminDashboardPage() {
             )}
 
             {/* SECTION 1: OVERVIEW & TRAFFIC CHART */}
-            {activeTab === "overview" && (
+            {activeTab === "overview" && loading && !overview ? (
+              <AdminOverviewSkeleton />
+            ) : activeTab === "overview" && (
               <div className="mt-5 space-y-5">
               {/* 5 KPI Cards */}
               <section className="grid grid-cols-2 gap-3 sm:grid-cols-6 sm:gap-3.5 md:grid-cols-2 lg:grid-cols-6 xl:grid-cols-5">
@@ -952,10 +914,8 @@ export default function AdminDashboardPage() {
                 </div>
 
                 <div className="mt-3 max-h-[280px] space-y-2 overflow-y-auto pr-1 lg:max-h-[640px]">
-                  {loading ? (
-                    <p className="py-8 text-center text-xs text-[var(--md-on-surface-variant)]">
-                      Memuat daftar guru...
-                    </p>
+                  {loading && !overview ? (
+                    <AdminTeacherListSkeleton />
                   ) : filteredTeachers.length === 0 ? (
                     <p className="py-8 text-center text-xs text-[var(--md-on-surface-variant)]">
                       Tidak ada guru yang cocok dengan filter.
@@ -1074,9 +1034,7 @@ export default function AdminDashboardPage() {
                     </div>
 
                     {detailLoading || !detail ? (
-                      <p className="py-10 text-center text-sm text-[var(--md-on-surface-variant)]">
-                        Memuat log absensi siswa dari aplikasi guru...
-                      </p>
+                      <AdminTeacherDetailSkeleton />
                     ) : (
                       <>
                         {/* Summary Chips */}
@@ -1269,7 +1227,9 @@ export default function AdminDashboardPage() {
 
               {/* Active Class Detail + Student Table */}
               <div className="md3-card min-w-0 p-4 sm:p-5">
-                {!activeSchoolClass ? (
+                {loading && !overview ? (
+                  <AdminTableSkeleton rows={6} cols={5} />
+                ) : !activeSchoolClass ? (
                   <p className="py-12 text-center text-sm text-[var(--md-on-surface-variant)]">
                     Belum ada kelas yang dipilih.
                   </p>
@@ -1718,6 +1678,9 @@ export default function AdminDashboardPage() {
                 </div>
               </div>
 
+              {loading && !overview ? (
+                <AdminTableSkeleton rows={5} cols={7} />
+              ) : (
               <div className="overflow-x-auto rounded-2xl border border-[var(--md-outline-variant)]">
                 <table className="w-full min-w-[760px] text-left text-xs">
                   <thead className="bg-[var(--md-surface)] text-[11px] uppercase text-[var(--md-on-surface-variant)]">
@@ -1835,11 +1798,11 @@ export default function AdminDashboardPage() {
                   </tbody>
                 </table>
               </div>
+              )}
             </section>
           )}
           </div>
         </main>
-      </div>
 
       {editingAccountTeacher && (
         <AdminTeacherAccountModal

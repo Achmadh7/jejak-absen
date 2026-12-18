@@ -7,6 +7,8 @@ import id.sch.sdn1.absensi.data.model.RegisterClassInput
 import id.sch.sdn1.absensi.data.model.RegisterRequest
 import id.sch.sdn1.absensi.data.remote.ApiClientFactory
 import id.sch.sdn1.absensi.data.remote.AppJson
+import id.sch.sdn1.absensi.data.repository.AttendanceRepository
+import id.sch.sdn1.absensi.data.repository.RepoResult
 import id.sch.sdn1.absensi.util.AttendanceLabels
 import id.sch.sdn1.absensi.util.WhatsAppHelper
 import kotlinx.coroutines.flow.Flow
@@ -205,6 +207,62 @@ class NetworkAndHelpersTest {
 
             val retryReq = server.takeRequest()
             assertEquals("Bearer new-acc", retryReq.getHeader("Authorization"))
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    @Test
+    fun cachesTodayAndStudentsAndInvalidatesOnWriteAndLogout() = runBlocking {
+        val server = MockWebServer()
+        server.start()
+        try {
+            server.enqueue(
+                MockResponse().setResponseCode(200).setBody(
+                    """{"date":"2026-12-19","students":[{"id":"s-1","nis":"101","full_name":"Ani"}],"logs":[],"summary":{"totalStudents":1,"recordedCount":0,"unrecordedCount":1,"hadirCount":0,"terlambatCount":0,"sakitCount":0,"izinCount":0,"alpaCount":0}}"""
+                )
+            )
+            server.enqueue(
+                MockResponse().setResponseCode(200).setBody(
+                    """{"students":[{"id":"s-1","nis":"101","full_name":"Ani"}]}"""
+                )
+            )
+            server.enqueue(
+                MockResponse().setResponseCode(200).setBody(
+                    """{"message":"ok"}"""
+                )
+            )
+            server.enqueue(
+                MockResponse().setResponseCode(200).setBody(
+                    """{"ok":true}"""
+                )
+            )
+
+            val storage = InMemoryTokenStorage("tok-1", "ref-1")
+            val api = ApiClientFactory.create(
+                baseUrl = server.url("/").toString(),
+                userAgent = "JejakHadirApp/2.0 (Test)",
+                tokenStorage = storage,
+                onSessionExpired = {}
+            )
+            val repo = AttendanceRepository(api, storage)
+
+            val todayRes = repo.fetchToday("c-1", "2026-12-19")
+            assertTrue(todayRes is RepoResult.Success)
+            assertEquals("Ani", repo.getCachedToday("c-1", "2026-12-19")?.students?.first()?.fullName)
+
+            val stuRes = repo.fetchStudents("c-1", "")
+            assertTrue(stuRes is RepoResult.Success)
+            assertEquals(1, repo.getCachedStudents("c-1")?.size)
+
+            // Scan invalidates today/history caches for c-1 but keeps students cache
+            repo.scanBarcode("c-1", "STD:101")
+            assertNull(repo.getCachedToday("c-1", "2026-12-19"))
+            assertEquals(1, repo.getCachedStudents("c-1")?.size)
+
+            // Logout clears all caches
+            repo.logout()
+            assertNull(repo.getCachedStudents("c-1"))
         } finally {
             server.shutdown()
         }

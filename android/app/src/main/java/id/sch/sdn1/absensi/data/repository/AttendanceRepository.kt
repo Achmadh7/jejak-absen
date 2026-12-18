@@ -24,6 +24,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
+import java.util.concurrent.ConcurrentHashMap
 
 sealed class RepoResult<out T> {
     data class Success<T>(val data: T) : RepoResult<T>()
@@ -34,6 +35,31 @@ class AttendanceRepository(
     private val api: JejakHadirApi,
     private val tokenStorage: TokenStorage
 ) {
+
+    private val todayCache = ConcurrentHashMap<String, TodayAttendanceResponse>()
+    private val studentsCache = ConcurrentHashMap<String, List<StudentRecord>>()
+    private val historyCache = ConcurrentHashMap<String, HistoryResponse>()
+
+    fun getCachedToday(classId: String, dateStr: String): TodayAttendanceResponse? =
+        todayCache["$classId:$dateStr"]
+
+    fun getCachedStudents(classId: String): List<StudentRecord>? =
+        studentsCache[classId]
+
+    fun getCachedHistory(classId: String, month: Int, year: Int): HistoryResponse? =
+        historyCache["$classId:$month:$year"]
+
+    private fun invalidateAttendanceCaches(classId: String) {
+        val prefix = "$classId:"
+        todayCache.keys.removeAll { it.startsWith(prefix) }
+        historyCache.keys.removeAll { it.startsWith(prefix) }
+    }
+
+    private fun clearAllCaches() {
+        todayCache.clear()
+        studentsCache.clear()
+        historyCache.clear()
+    }
 
     fun hasSavedToken(): Boolean = !tokenStorage.getAccessTokenSync().isNullOrBlank()
 
@@ -90,6 +116,7 @@ class AttendanceRepository(
 
     suspend fun logout() {
         runCatching { api.logout() }
+        clearAllCaches()
         tokenStorage.clearTokens()
     }
 
@@ -112,6 +139,7 @@ class AttendanceRepository(
                 val msg = parseErrorMessage(res.errorBody()?.string(), "Gagal memuat data hari ini.")
                 return@safeCall RepoResult.Error(msg, res.code())
             }
+            todayCache["$classId:$dateStr"] = body
             RepoResult.Success(body)
         }
 
@@ -123,6 +151,7 @@ class AttendanceRepository(
                 val msg = parseErrorMessage(res.errorBody()?.string(), "Barcode tidak dikenali di kelas ini.")
                 return@safeCall RepoResult.Error(msg, res.code())
             }
+            invalidateAttendanceCaches(classId)
             RepoResult.Success(body)
         }
 
@@ -148,6 +177,7 @@ class AttendanceRepository(
                 val msg = parseErrorMessage(res.errorBody()?.string(), "Gagal menyimpan catatan absensi.")
                 return@safeCall RepoResult.Error(msg, res.code())
             }
+            invalidateAttendanceCaches(classId)
             RepoResult.Success(body)
         }
 
@@ -160,6 +190,9 @@ class AttendanceRepository(
                 val msg = parseErrorMessage(res.errorBody()?.string(), "Gagal memuat daftar siswa.")
                 return@safeCall RepoResult.Error(msg, res.code())
             }
+            if (q == null) {
+                studentsCache[classId] = body.students
+            }
             RepoResult.Success(body.students)
         }
 
@@ -171,6 +204,8 @@ class AttendanceRepository(
                 val msg = parseErrorMessage(res.errorBody()?.string(), "Gagal menambah siswa baru.")
                 return@safeCall RepoResult.Error(msg, res.code())
             }
+            studentsCache.remove(request.classId)
+            invalidateAttendanceCaches(request.classId)
             RepoResult.Success(body.student)
         }
 
@@ -181,6 +216,7 @@ class AttendanceRepository(
                 val msg = parseErrorMessage(res.errorBody()?.string(), "Hanya Wali Kelas yang dapat menonaktifkan siswa.")
                 return@safeCall RepoResult.Error(msg, res.code())
             }
+            clearAllCaches()
             RepoResult.Success(Unit)
         }
 
@@ -215,6 +251,7 @@ class AttendanceRepository(
                 val msg = parseErrorMessage(res.errorBody()?.string(), "Gagal memuat riwayat bulanan.")
                 return@safeCall RepoResult.Error(msg, res.code())
             }
+            historyCache["$classId:$month:$year"] = body
             RepoResult.Success(body)
         }
 

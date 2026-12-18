@@ -19,6 +19,7 @@ import android.print.PrintDocumentAdapter
 import android.print.PrintDocumentInfo
 import android.print.PrintManager
 import android.provider.MediaStore
+import android.util.LruCache
 import androidx.core.content.FileProvider
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.MultiFormatWriter
@@ -122,6 +123,8 @@ object WhatsAppHelper {
 }
 
 object BarcodeGenerator {
+    private val bitmapCache = LruCache<String, Bitmap>(64)
+
     fun generateBitmap(
         value: String,
         formatStr: String,
@@ -129,6 +132,8 @@ object BarcodeGenerator {
         height: Int = 360
     ): Bitmap? {
         if (value.isBlank()) return null
+        val cacheKey = "$formatStr|$width|$height|$value"
+        bitmapCache.get(cacheKey)?.let { return it }
         return runCatching {
             val isCode128 = formatStr == "CODE_128"
             val format = if (isCode128) BarcodeFormat.CODE_128 else BarcodeFormat.QR_CODE
@@ -145,6 +150,7 @@ object BarcodeGenerator {
             }
             Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).apply {
                 setPixels(pixels, 0, w, 0, 0, w, h)
+                bitmapCache.put(cacheKey, this)
             }
         }.getOrNull()
     }

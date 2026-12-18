@@ -43,6 +43,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -64,12 +65,15 @@ import id.sch.sdn1.absensi.data.model.TeacherClass
 import id.sch.sdn1.absensi.data.model.TeacherProfile
 import id.sch.sdn1.absensi.data.repository.AttendanceRepository
 import id.sch.sdn1.absensi.data.repository.RepoResult
+import id.sch.sdn1.absensi.ui.components.StudentsSkeleton
 import id.sch.sdn1.absensi.ui.theme.JejakColors
 import id.sch.sdn1.absensi.util.BarcodeGenerator
 import id.sch.sdn1.absensi.util.CardPrintHelper
 import id.sch.sdn1.absensi.util.WhatsAppHelper
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun StudentsScreen(
@@ -93,6 +97,8 @@ fun StudentsScreen(
     var refreshTick by remember { mutableIntStateOf(0) }
 
     val classId = selectedClass?.id.orEmpty()
+    var loading by remember { mutableStateOf(false) }
+    var hasLoaded by remember(classId) { mutableStateOf(false) }
     val writableHomeroom = remember(selectedClass, classes) {
         if (selectedClass?.contextType == "HOMEROOM") selectedClass
         else classes.firstOrNull { it.contextType == "HOMEROOM" }
@@ -100,6 +106,17 @@ fun StudentsScreen(
 
     LaunchedEffect(classId, search, refreshTick) {
         if (classId.isEmpty()) return@LaunchedEffect
+        val cached = if (search.isBlank()) repository.getCachedStudents(classId) else null
+        if (cached != null) {
+            students = cached
+            hasLoaded = true
+            loading = false
+        } else {
+            loading = true
+        }
+        if (search.isNotBlank()) {
+            delay(250L)
+        }
         when (val res = repository.fetchStudents(classId, search)) {
             is RepoResult.Success -> {
                 errorMsg = null
@@ -109,6 +126,8 @@ fun StudentsScreen(
                 errorMsg = res.message
             }
         }
+        loading = false
+        hasLoaded = true
     }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
@@ -268,7 +287,11 @@ fun StudentsScreen(
             }
         }
 
-        if (students.isEmpty()) {
+        if ((loading || !hasLoaded) && students.isEmpty() && classId.isNotEmpty()) {
+            item {
+                StudentsSkeleton()
+            }
+        } else if (students.isEmpty()) {
             item {
                 Surface(
                     modifier = Modifier
@@ -287,8 +310,14 @@ fun StudentsScreen(
             }
         } else {
             items(students, key = { it.id }) { stu ->
-                val barcodeBitmap = remember(stu.barcodeValue, stu.barcodeFormat) {
-                    BarcodeGenerator.generateBitmap(stu.barcodeValue, stu.barcodeFormat, 220, 220)
+                val barcodeBitmap by produceState<android.graphics.Bitmap?>(
+                    initialValue = null,
+                    stu.barcodeValue,
+                    stu.barcodeFormat
+                ) {
+                    value = withContext(Dispatchers.Default) {
+                        BarcodeGenerator.generateBitmap(stu.barcodeValue, stu.barcodeFormat, 220, 220)
+                    }
                 }
                 val waCardLink = WhatsAppHelper.buildDeepLink(
                     stu.parentWaNumber,
@@ -342,9 +371,9 @@ fun StudentsScreen(
                                     )
                                 }
                             }
-                            if (barcodeBitmap != null) {
+                            barcodeBitmap?.let { bmp ->
                                 Image(
-                                    bitmap = barcodeBitmap.asImageBitmap(),
+                                    bitmap = bmp.asImageBitmap(),
                                     contentDescription = stu.barcodeValue,
                                     modifier = Modifier
                                         .size(if (stu.barcodeFormat == "CODE_128") 92.dp else 72.dp)

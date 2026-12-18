@@ -55,6 +55,7 @@ import id.sch.sdn1.absensi.data.model.TeacherClass
 import id.sch.sdn1.absensi.data.repository.AttendanceRepository
 import id.sch.sdn1.absensi.data.repository.ExportType
 import id.sch.sdn1.absensi.data.repository.RepoResult
+import id.sch.sdn1.absensi.ui.components.HistorySkeleton
 import id.sch.sdn1.absensi.ui.theme.JejakColors
 import id.sch.sdn1.absensi.util.AttendanceLabels
 import id.sch.sdn1.absensi.util.ExportFileHelper
@@ -89,9 +90,21 @@ fun HistoryScreen(
     var refreshTick by remember { mutableIntStateOf(0) }
 
     val classId = selectedClass?.id.orEmpty()
+    var loading by remember { mutableStateOf(false) }
+    var hasLoaded by remember(classId, month, year) { mutableStateOf(false) }
 
     LaunchedEffect(classId, month, year, refreshTick) {
         if (classId.isEmpty()) return@LaunchedEffect
+        val cached = repository.getCachedHistory(classId, month, year)
+        if (cached != null) {
+            students = cached.students
+            historicalStudents = cached.historicalStudents
+            logs = cached.logs
+            loading = false
+            hasLoaded = true
+        } else {
+            loading = true
+        }
         when (val res = repository.fetchHistory(classId, month, year)) {
             is RepoResult.Success -> {
                 errorMsg = null
@@ -103,6 +116,8 @@ fun HistoryScreen(
                 errorMsg = res.message
             }
         }
+        loading = false
+        hasLoaded = true
     }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
@@ -344,6 +359,11 @@ fun HistoryScreen(
             }
         }
 
+        if ((loading || !hasLoaded) && students.isEmpty() && logs.isEmpty() && classId.isNotEmpty()) {
+            item {
+                HistorySkeleton()
+            }
+        } else {
         item {
             Text(
                 text = "Ringkasan ${TimeUtils.MONTHS_ID.getOrElse(month - 1) { "" }} $year (${recapRows.size} siswa)",
@@ -478,6 +498,7 @@ fun HistoryScreen(
                     AttendanceStatusBadge(log.status)
                 }
             }
+        }
         }
     }
 }

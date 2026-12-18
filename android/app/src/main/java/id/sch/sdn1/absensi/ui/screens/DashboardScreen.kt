@@ -68,6 +68,7 @@ import id.sch.sdn1.absensi.data.model.TeacherClass
 import id.sch.sdn1.absensi.data.model.TeacherProfile
 import id.sch.sdn1.absensi.data.repository.AttendanceRepository
 import id.sch.sdn1.absensi.data.repository.RepoResult
+import id.sch.sdn1.absensi.ui.components.DashboardSkeleton
 import id.sch.sdn1.absensi.ui.theme.JejakColors
 import id.sch.sdn1.absensi.util.AttendanceLabels
 import id.sch.sdn1.absensi.util.TimeUtils
@@ -107,6 +108,16 @@ fun DashboardScreen(
 
     LaunchedEffect(classId, dateStr, refreshTick) {
         if (classId.isEmpty()) return@LaunchedEffect
+        val cached = repository.getCachedToday(classId, dateStr)
+        if (cached != null) {
+            students = cached.students
+            historicalStudents = cached.historicalStudents
+            logs = cached.logs
+            summary = cached.summary
+            loading = false
+        } else {
+            loading = true
+        }
         when (val res = repository.fetchToday(classId, dateStr)) {
             is RepoResult.Success -> {
                 errorMsg = null
@@ -201,6 +212,11 @@ fun DashboardScreen(
         }
 
         // Hero Summary Card
+        if (loading && students.isEmpty() && logs.isEmpty()) {
+            item {
+                DashboardSkeleton()
+            }
+        } else {
         item {
             Surface(
                 modifier = Modifier
@@ -571,6 +587,7 @@ fun DashboardScreen(
                     }
                 }
             }
+        }
         }
     }
 
