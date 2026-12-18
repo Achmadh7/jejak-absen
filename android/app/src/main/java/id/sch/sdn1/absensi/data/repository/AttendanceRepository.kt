@@ -1,0 +1,268 @@
+package id.sch.sdn1.absensi.data.repository
+
+import id.sch.sdn1.absensi.data.local.TokenStorage
+import id.sch.sdn1.absensi.data.model.ChangePasswordRequest
+import id.sch.sdn1.absensi.data.model.CreateClassRequest
+import id.sch.sdn1.absensi.data.model.CreateStudentRequest
+import id.sch.sdn1.absensi.data.model.HistoryResponse
+import id.sch.sdn1.absensi.data.model.LoginRequest
+import id.sch.sdn1.absensi.data.model.LoginResponse
+import id.sch.sdn1.absensi.data.model.ManualAttendanceRequest
+import id.sch.sdn1.absensi.data.model.ManualAttendanceResponse
+import id.sch.sdn1.absensi.data.model.MeResponse
+import id.sch.sdn1.absensi.data.model.ScanRequest
+import id.sch.sdn1.absensi.data.model.ScanResponse
+import id.sch.sdn1.absensi.data.model.StudentRecord
+import id.sch.sdn1.absensi.data.model.TeacherClass
+import id.sch.sdn1.absensi.data.model.TeacherProfile
+import id.sch.sdn1.absensi.data.model.TodayAttendanceResponse
+import id.sch.sdn1.absensi.data.model.UpdateSettingsRequest
+import id.sch.sdn1.absensi.data.remote.JejakHadirApi
+import id.sch.sdn1.absensi.data.remote.parseErrorMessage
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.FileOutputStream
+
+sealed class RepoResult<out T> {
+    data class Success<T>(val data: T) : RepoResult<T>()
+    data class Error(val message: String, val code: Int? = null) : RepoResult<Nothing>()
+}
+
+class AttendanceRepository(
+    private val api: JejakHadirApi,
+    private val tokenStorage: TokenStorage
+) {
+
+    fun hasSavedToken(): Boolean = !tokenStorage.getAccessTokenSync().isNullOrBlank()
+
+    suspend fun getSavedClassId(): String? = tokenStorage.getSelectedClassId()
+
+    suspend fun saveSelectedClassId(classId: String) {
+        tokenStorage.setSelectedClassId(classId)
+    }
+
+    suspend fun login(username: String, password: String): RepoResult<LoginResponse> {
+        return safeCall("Username atau kata sandi salah.") {
+            val res = api.login(LoginRequest(username = username.trim(), password = password))
+            val body = res.body()
+            if (!res.isSuccessful || body == null) {
+                val msg = parseErrorMessage(res.errorBody()?.string(), "Login gagal.")
+                return@safeCall RepoResult.Error(msg, res.code())
+            }
+            val session = body.session
+            if (session == null || session.accessToken.isBlank()) {
+                return@safeCall RepoResult.Error("Token sesi tidak diterima dari server.")
+            }
+            tokenStorage.saveTokens(session)
+            RepoResult.Success(body)
+        }
+    }
+
+    suspend fun fetchMe(): RepoResult<MeResponse> =
+        safeCall("Gagal memuat profil guru.") {
+            val res = api.getMe()
+            val body = res.body()
+            if (!res.isSuccessful || body == null) {
+                val msg = parseErrorMessage(res.errorBody()?.string(), "Sesi guru tidak valid.")
+                return@safeCall RepoResult.Error(msg, res.code())
+            }
+            RepoResult.Success(body)
+        }
+
+    suspend fun logout() {
+        runCatching { api.logout() }
+        tokenStorage.clearTokens()
+    }
+
+    suspend fun changePassword(currentPassword: String, newPassword: String): RepoResult<String> =
+        safeCall("Gagal mengubah kata sandi.") {
+            val res = api.changePassword(ChangePasswordRequest(currentPassword, newPassword))
+            val body = res.body()
+            if (!res.isSuccessful || body == null) {
+                val msg = parseErrorMessage(res.errorBody()?.string(), "Gagal memperbarui kata sandi.")
+                return@safeCall RepoResult.Error(msg, res.code())
+            }
+            RepoResult.Success(body.message ?: "Kata sandi berhasil diperbarui.")
+        }
+
+    suspend fun fetchToday(classId: String, dateStr: String): RepoResult<TodayAttendanceResponse> =
+        safeCall("Koneksi terputus saat mengambil absensi.") {
+            val res = api.getTodayAttendance(classId = classId, date = dateStr)
+            val body = res.body()
+            if (!res.isSuccessful || body == null) {
+                val msg = parseErrorMessage(res.errorBody()?.string(), "Gagal memuat data hari ini.")
+                return@safeCall RepoResult.Error(msg, res.code())
+            }
+            RepoResult.Success(body)
+        }
+
+    suspend fun scanBarcode(classId: String, rawBarcode: String): RepoResult<ScanResponse> =
+        safeCall("Gagal mengirim hasil scan barcode ke server.") {
+            val res = api.scanBarcode(ScanRequest(classId = classId, rawBarcode = rawBarcode))
+            val body = res.body()
+            if (!res.isSuccessful || body == null) {
+                val msg = parseErrorMessage(res.errorBody()?.string(), "Barcode tidak dikenali di kelas ini.")
+                return@safeCall RepoResult.Error(msg, res.code())
+            }
+            RepoResult.Success(body)
+        }
+
+    suspend fun saveManual(
+        classId: String,
+        studentId: String,
+        status: String,
+        note: String,
+        sessionDate: String
+    ): RepoResult<ManualAttendanceResponse> =
+        safeCall("Gagal menyimpan status manual.") {
+            val res = api.saveManualAttendance(
+                ManualAttendanceRequest(
+                    classId = classId,
+                    studentId = studentId,
+                    status = status,
+                    note = note,
+                    sessionDate = sessionDate
+                )
+            )
+            val body = res.body()
+            if (!res.isSuccessful || body == null) {
+                val msg = parseErrorMessage(res.errorBody()?.string(), "Gagal menyimpan catatan absensi.")
+                return@safeCall RepoResult.Error(msg, res.code())
+            }
+            RepoResult.Success(body)
+        }
+
+    suspend fun fetchStudents(classId: String, query: String?): RepoResult<List<StudentRecord>> =
+        safeCall("Koneksi gagal saat memuat siswa.") {
+            val q = query?.trim()?.takeIf { it.isNotEmpty() }
+            val res = api.getStudents(classId = classId, query = q)
+            val body = res.body()
+            if (!res.isSuccessful || body == null) {
+                val msg = parseErrorMessage(res.errorBody()?.string(), "Gagal memuat daftar siswa.")
+                return@safeCall RepoResult.Error(msg, res.code())
+            }
+            RepoResult.Success(body.students)
+        }
+
+    suspend fun createStudent(request: CreateStudentRequest): RepoResult<StudentRecord> =
+        safeCall("Terjadi kesalahan jaringan saat menambah siswa.") {
+            val res = api.createStudent(request)
+            val body = res.body()
+            if (!res.isSuccessful || body?.student == null) {
+                val msg = parseErrorMessage(res.errorBody()?.string(), "Gagal menambah siswa baru.")
+                return@safeCall RepoResult.Error(msg, res.code())
+            }
+            RepoResult.Success(body.student)
+        }
+
+    suspend fun deactivateStudent(studentId: String): RepoResult<Unit> =
+        safeCall("Gagal menonaktifkan siswa.") {
+            val res = api.deactivateStudent(studentId)
+            if (!res.isSuccessful) {
+                val msg = parseErrorMessage(res.errorBody()?.string(), "Hanya Wali Kelas yang dapat menonaktifkan siswa.")
+                return@safeCall RepoResult.Error(msg, res.code())
+            }
+            RepoResult.Success(Unit)
+        }
+
+    suspend fun createClass(
+        className: String,
+        gradeLevel: Int,
+        subjectName: String?,
+        contextType: String
+    ): RepoResult<TeacherClass> =
+        safeCall("Koneksi bermasalah saat menambah kelas.") {
+            val res = api.createClass(
+                CreateClassRequest(
+                    className = className,
+                    gradeLevel = gradeLevel,
+                    subjectName = subjectName,
+                    contextType = contextType
+                )
+            )
+            val body = res.body()
+            if (!res.isSuccessful || body?.teacherClass == null) {
+                val msg = parseErrorMessage(res.errorBody()?.string(), "Gagal menambah kelas baru.")
+                return@safeCall RepoResult.Error(msg, res.code())
+            }
+            RepoResult.Success(body.teacherClass)
+        }
+
+    suspend fun fetchHistory(classId: String, month: Int, year: Int): RepoResult<HistoryResponse> =
+        safeCall("Koneksi gagal saat mengambil riwayat bulanan.") {
+            val res = api.getHistory(classId = classId, month = month, year = year)
+            val body = res.body()
+            if (!res.isSuccessful || body == null) {
+                val msg = parseErrorMessage(res.errorBody()?.string(), "Gagal memuat riwayat bulanan.")
+                return@safeCall RepoResult.Error(msg, res.code())
+            }
+            RepoResult.Success(body)
+        }
+
+    suspend fun updateSettings(request: UpdateSettingsRequest): RepoResult<TeacherProfile> =
+        safeCall("Gagal menghubungi server saat menyimpan pengaturan.") {
+            val res = api.updateSettings(request)
+            val body = res.body()
+            if (!res.isSuccessful || body?.teacher == null) {
+                val msg = parseErrorMessage(res.errorBody()?.string(), "Gagal menyimpan pengaturan guru.")
+                return@safeCall RepoResult.Error(msg, res.code())
+            }
+            RepoResult.Success(body.teacher)
+        }
+
+    suspend fun downloadExportFile(
+        type: ExportType,
+        classId: String,
+        month: Int,
+        year: Int,
+        outputDir: File
+    ): RepoResult<File> = withContext(Dispatchers.IO) {
+        try {
+            val res = when (type) {
+                ExportType.EXCEL -> api.downloadExcel(classId, month, year)
+                ExportType.PDF -> api.downloadPdf(classId, month, year)
+            }
+            if (!res.isSuccessful) {
+                val msg = parseErrorMessage(res.errorBody()?.string(), "Gagal mengunduh laporan.")
+                return@withContext RepoResult.Error(msg, res.code())
+            }
+            val body = res.body() ?: return@withContext RepoResult.Error("File laporan kosong.")
+            val disposition = res.headers()["Content-Disposition"].orEmpty()
+            val ext = if (type == ExportType.EXCEL) "xlsx" else "pdf"
+            val parsedName = Regex("filename=\"?([^\";]+)\"?")
+                .find(disposition)
+                ?.groupValues
+                ?.getOrNull(1)
+                ?.replace(Regex("[^A-Za-z0-9._-]"), "_")
+                ?: "jejak-hadir-$year-${month.toString().padStart(2, '0')}.$ext"
+
+            if (!outputDir.exists()) outputDir.mkdirs()
+            val outFile = File(outputDir, parsedName)
+            body.byteStream().use { input ->
+                FileOutputStream(outFile).use { output ->
+                    input.copyTo(output)
+                }
+            }
+            RepoResult.Success(outFile)
+        } catch (e: Exception) {
+            RepoResult.Error(e.localizedMessage ?: "Gagal mengunduh file laporan.")
+        }
+    }
+
+    private suspend inline fun <T> safeCall(
+        networkFallback: String,
+        crossinline block: suspend () -> RepoResult<T>
+    ): RepoResult<T> {
+        return try {
+            block()
+        } catch (e: Exception) {
+            RepoResult.Error(networkFallback)
+        }
+    }
+}
+
+enum class ExportType {
+    EXCEL,
+    PDF
+}

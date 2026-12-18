@@ -26,6 +26,7 @@ const TEACHER_ONLY_PREFIXES = [
   "/api/classes",
   "/api/export",
   "/api/settings",
+  "/api/ai",
 ];
 
 const ADMIN_ONLY_PREFIXES = ["/admin", "/api/admin"];

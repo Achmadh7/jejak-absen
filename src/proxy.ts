@@ -54,5 +54,6 @@ export const config = {
     "/api/classes/:path*",
     "/api/export/:path*",
     "/api/settings/:path*",
+    "/api/ai/:path*",
   ],
 };

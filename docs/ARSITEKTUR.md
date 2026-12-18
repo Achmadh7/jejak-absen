@@ -210,12 +210,14 @@ erDiagram
 - `POST /api/attendance/manual` — Mencatat status manual (`H`, `T`, `S`, `I`, `A`) beserta keterangan teks.
 - `GET/PATCH /api/settings` — Mengatur `late_cutoff_time`, `wa_mode` (`OFF`/`WA_LINK`/`GATEWAY`), dan `teacher_private_settings`.
 - `GET /api/export/excel` — Ekspor Excel 3 sheet untuk kelas guru bersangkutan.
+- `POST /api/ai/summary` — Ringkasan naratif kehadiran bulanan via **MaikaVerse AI Gateway** (OpenAI-compatible). Body: `{ classId, month, year }`; memakai `fetchTeacherMonthlyExportData` lalu mengirim snapshot teragregasi ke `/chat/completions` ([src/lib/server-ai.ts](../src/lib/server-ai.ts)).
 
 ### Peta Modul Penting (`src/`)
 - `src/components/AppShell.tsx` — Tata letak mobile-first untuk seluruh halaman Aplikasi Guru.
 - `src/components/AttendanceTrafficChart.tsx` — Diagram SVG batang bertumpuk harian + garis tren `% Hadir` + bar perbandingan per kelas untuk Dashboard Admin.
 - `src/components/LegadoThemeProvider.tsx` & `src/lib/md3-theme.ts` — Provider & generator token warna MD3 (`Sora`, `GR`, `Teal`, `Lemon`, `WH`, `Custom`) dengan mode permukaan `light`, `dark`, dan `amoled`.
 - `src/lib/whatsapp.ts` & `src/lib/server-wa.ts` — Normalisasi nomor WA (`62...`), penyusunan template pesan orang tua (`WA_LINK`), dan pengiriman webhook `GATEWAY`.
+- `src/lib/server-ai.ts` — Klien **MaikaVerse AI Gateway** (OpenAI-compatible): baca konfigurasi `MAIKAVERSE_*` dari env server, panggil `/chat/completions`, dan susun snapshot absensi bulanan untuk prompt ringkasan AI.
 
 ---
 
@@ -226,6 +228,7 @@ Salin dari [.env.example](../.env.example):
 - `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_ANON_KEY`: koneksi ke Supabase PostgreSQL.
 - `NEXT_PUBLIC_APP_NAME`: `Jejak Hadir`.
 - `CAPACITOR_SERVER_URL`: URL server produksi saat membuild APK Capacitor (opsional).
+- `MAIKAVERSE_BASE_URL`, `MAIKAVERSE_API_KEY`, `MAIKAVERSE_MODEL`: integrasi **MaikaVerse AI Gateway** untuk fitur ringkasan AI (opsional; server-side only, jangan memakai prefix `NEXT_PUBLIC_` agar API key tidak bocor ke browser).
 
 ### Urutan Migrasi Database Supabase
 Terapkan seluruh file SQL di [supabase/migrations/](../supabase/migrations) secara berurutan:
@@ -247,6 +250,16 @@ docker build `
   -t jejak-hadir:latest .
 
 docker run -d -p 3000:3000 --name jejak-hadir jejak-hadir:latest
+```
+
+Variabel AI bersifat runtime (server-side), cukup diteruskan saat `docker run` tanpa perlu rebuild image:
+
+```powershell
+docker run -d -p 3000:3000 `
+  -e MAIKAVERSE_BASE_URL="https://maikaverse.cv/v1" `
+  -e MAIKAVERSE_API_KEY="sk-mka-..." `
+  -e MAIKAVERSE_MODEL="brna/deepseek-v4.1-flash" `
+  --name jejak-hadir jejak-hadir:latest
 ```
 
 ### Build APK Android Guru (Capacitor 9, Android 8.0+ / `minSdk 26`)

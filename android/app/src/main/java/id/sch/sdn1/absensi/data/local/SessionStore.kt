@@ -1,0 +1,85 @@
+package id.sch.sdn1.absensi.data.local
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import id.sch.sdn1.absensi.data.model.AuthSessionTokens
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.runBlocking
+
+private val Context.sessionDataStore: DataStore<Preferences> by preferencesDataStore(
+    name = "jejak_hadir_session"
+)
+
+interface TokenStorage {
+    fun getAccessTokenSync(): String?
+    fun getRefreshTokenSync(): String?
+    suspend fun saveTokens(tokens: AuthSessionTokens)
+    suspend fun clearTokens()
+    fun observeHasToken(): Flow<Boolean>
+    suspend fun getSelectedClassId(): String?
+    suspend fun setSelectedClassId(classId: String)
+}
+
+class SessionPreferences(private val context: Context) : TokenStorage {
+
+    private object Keys {
+        val ACCESS_TOKEN = stringPreferencesKey("access_token")
+        val REFRESH_TOKEN = stringPreferencesKey("refresh_token")
+        val SELECTED_CLASS_ID = stringPreferencesKey("selected_class_id")
+    }
+
+    @Volatile
+    private var cachedAccessToken: String? = null
+
+    @Volatile
+    private var cachedRefreshToken: String? = null
+
+    init {
+        runBlocking {
+            val prefs = context.sessionDataStore.data.first()
+            cachedAccessToken = prefs[Keys.ACCESS_TOKEN]
+            cachedRefreshToken = prefs[Keys.REFRESH_TOKEN]
+        }
+    }
+
+    override fun getAccessTokenSync(): String? = cachedAccessToken
+
+    override fun getRefreshTokenSync(): String? = cachedRefreshToken
+
+    override suspend fun saveTokens(tokens: AuthSessionTokens) {
+        cachedAccessToken = tokens.accessToken
+        cachedRefreshToken = tokens.refreshToken
+        context.sessionDataStore.edit { prefs ->
+            prefs[Keys.ACCESS_TOKEN] = tokens.accessToken
+            prefs[Keys.REFRESH_TOKEN] = tokens.refreshToken
+        }
+    }
+
+    override suspend fun clearTokens() {
+        cachedAccessToken = null
+        cachedRefreshToken = null
+        context.sessionDataStore.edit { prefs ->
+            prefs.remove(Keys.ACCESS_TOKEN)
+            prefs.remove(Keys.REFRESH_TOKEN)
+            prefs.remove(Keys.SELECTED_CLASS_ID)
+        }
+    }
+
+    override fun observeHasToken(): Flow<Boolean> =
+        context.sessionDataStore.data.map { !it[Keys.ACCESS_TOKEN].isNullOrBlank() }
+
+    override suspend fun getSelectedClassId(): String? =
+        context.sessionDataStore.data.first()[Keys.SELECTED_CLASS_ID]
+
+    override suspend fun setSelectedClassId(classId: String) {
+        context.sessionDataStore.edit { prefs ->
+            prefs[Keys.SELECTED_CLASS_ID] = classId
+        }
+    }
+}

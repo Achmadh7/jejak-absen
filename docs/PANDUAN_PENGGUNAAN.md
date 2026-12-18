@@ -96,6 +96,15 @@ Aplikasi menyediakan dua opsi notifikasi orang tua di tab **Setelan**:
    - Sheet 1: `Rekap Bulanan` (matriks tanggal 1–31 dengan formula `COUNTIF` & persentase hadir).
    - Sheet 2: `Log Harian & Keterangan` (jam scan, metode `Scan Barcode` / `Input Manual`, dan alasan tidak masuk).
    - Sheet 3: `Data Siswa & Barcode`.
+3. Ketuk **Buat Ringkasan AI** pada panel **Ringkasan AI MaikaVerse** untuk mengubah rekap bulan terpilih menjadi naratif singkat berbahasa Indonesia (persentase hadir, kategori absensi, siswa yang perlu perhatian, dan rekomendasi tindak lanjut) yang siap disalin ke grup wali kelas atau kepala sekolah.
+
+### 7. Konfigurasi Gateway AI MaikaVerse (Opsional)
+Fitur ringkasan AI memakai **MaikaVerse AI Gateway** (endpoint OpenAI-compatible). Guru tidak perlu melakukan apa-apa — cukup pastikan Admin Sekolah telah mengisi variabel berikut di `.env.local` server:
+- `MAIKAVERSE_BASE_URL` (bawaan: `https://maikaverse.cv/v1`)
+- `MAIKAVERSE_API_KEY` (key privat `sk-mka-...`, hanya tersimpan di server)
+- `MAIKAVERSE_MODEL` (bawaan: `brna/deepseek-v4.1-flash`)
+
+Bila key belum diisi, panel AI tetap tampil namun tombol ringkasan akan menampilkan pesan *"Integrasi AI belum dikonfigurasi"*.
 
 ---
 

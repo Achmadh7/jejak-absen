@@ -2,6 +2,7 @@
 
 import { Download, FileSpreadsheet, FileText, RefreshCw } from "lucide-react";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { AiSummaryPanel } from "@/components/AiSummaryPanel";
 import { AppShell } from "@/components/AppShell";
 import { useAutoSync } from "@/hooks/useAutoSyncTick";
 import { useTeacherSession } from "@/hooks/useTeacherSession";
@@ -227,6 +228,14 @@ export default function HistoryAndExportPage() {
             </button>
           </div>
         </section>
+
+        <AiSummaryPanel
+          key={`${sessionState.selectedClassId}-${month}-${year}`}
+          classId={sessionState.selectedClassId}
+          month={month}
+          year={year}
+          periodLabel={`${MONTHS[month - 1]} ${year}`}
+        />
 
         {errorMsg && (
           <div className="rounded-xl bg-[var(--md-error-container)] text-[var(--md-on-error-container)] px-4 py-3 text-xs font-semibold">

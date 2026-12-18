@@ -41,6 +41,7 @@
 - **Kategori & Pemisahan Data Peran**: Otomatis membedakan aturan **Wali Kelas** (batas jam tepat waktu), **Guru Bidang** (terpisah per kelas ajar), dan **Wali + Bidang** (data Wali Kelas dan Kelas Bidang tetap tercatat terpisah pada sesi masing-masing).
 - **Input Manual Tidak Masuk**: Mencatat status `Sakit`, `Izin`, `Alpa`, atau koreksi `Hadir`/`Terlambat` beserta keterangan.
 - **Kartu Barcode & Notifikasi WhatsApp**: Cetak grid kartu A4 / unduh PNG dan kirim kabar kehadiran siswa ke orang tua via tautan `wa.me` maupun gateway opsional.
+- **Ringkasan AI MaikaVerse**: Ubah rekap bulanan menjadi naratif singkat berbahasa Indonesia (persentase hadir, kategori absensi, dan rekomendasi tindak lanjut) via endpoint OpenAI-compatible `maikaverse.cv/v1`.
 - **Tema Material Design 3**: Pilihan palet warna adaptif (`Terang`, `Gelap`, `AMOLED`).
 
 ---

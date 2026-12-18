@@ -110,6 +110,13 @@ export async function POST(request: Request) {
       accountType: "TEACHER",
       teacher: profileData.teacher,
       classes: profileData.classes,
+      session: authData.session
+        ? {
+            accessToken: authData.session.access_token,
+            refreshToken: authData.session.refresh_token,
+            expiresAt: authData.session.expires_at ?? null,
+          }
+        : null,
     });
   } catch {
     return NextResponse.json(

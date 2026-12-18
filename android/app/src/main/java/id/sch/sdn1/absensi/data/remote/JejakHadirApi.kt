@@ -1,0 +1,107 @@
+package id.sch.sdn1.absensi.data.remote
+
+import id.sch.sdn1.absensi.data.model.ChangePasswordRequest
+import id.sch.sdn1.absensi.data.model.ClassesResponse
+import id.sch.sdn1.absensi.data.model.CreateClassRequest
+import id.sch.sdn1.absensi.data.model.CreateClassResponse
+import id.sch.sdn1.absensi.data.model.CreateStudentRequest
+import id.sch.sdn1.absensi.data.model.HistoryResponse
+import id.sch.sdn1.absensi.data.model.LoginRequest
+import id.sch.sdn1.absensi.data.model.LoginResponse
+import id.sch.sdn1.absensi.data.model.ManualAttendanceRequest
+import id.sch.sdn1.absensi.data.model.ManualAttendanceResponse
+import id.sch.sdn1.absensi.data.model.MeResponse
+import id.sch.sdn1.absensi.data.model.RefreshRequest
+import id.sch.sdn1.absensi.data.model.RefreshResponse
+import id.sch.sdn1.absensi.data.model.ScanRequest
+import id.sch.sdn1.absensi.data.model.ScanResponse
+import id.sch.sdn1.absensi.data.model.SimpleOkResponse
+import id.sch.sdn1.absensi.data.model.SingleStudentResponse
+import id.sch.sdn1.absensi.data.model.StudentsResponse
+import id.sch.sdn1.absensi.data.model.TodayAttendanceResponse
+import id.sch.sdn1.absensi.data.model.UpdateSettingsRequest
+import id.sch.sdn1.absensi.data.model.UpdateSettingsResponse
+import okhttp3.ResponseBody
+import retrofit2.Response
+import retrofit2.http.Body
+import retrofit2.http.DELETE
+import retrofit2.http.GET
+import retrofit2.http.PATCH
+import retrofit2.http.POST
+import retrofit2.http.Path
+import retrofit2.http.Query
+import retrofit2.http.Streaming
+
+interface JejakHadirApi {
+
+    @POST("api/auth/login")
+    suspend fun login(@Body request: LoginRequest): Response<LoginResponse>
+
+    @POST("api/auth/refresh")
+    suspend fun refresh(@Body request: RefreshRequest): Response<RefreshResponse>
+
+    @POST("api/auth/logout")
+    suspend fun logout(): Response<SimpleOkResponse>
+
+    @POST("api/auth/change-password")
+    suspend fun changePassword(@Body request: ChangePasswordRequest): Response<SimpleOkResponse>
+
+    @GET("api/me")
+    suspend fun getMe(): Response<MeResponse>
+
+    @GET("api/classes")
+    suspend fun getClasses(): Response<ClassesResponse>
+
+    @POST("api/classes")
+    suspend fun createClass(@Body request: CreateClassRequest): Response<CreateClassResponse>
+
+    @GET("api/students")
+    suspend fun getStudents(
+        @Query("classId") classId: String,
+        @Query("q") query: String? = null
+    ): Response<StudentsResponse>
+
+    @POST("api/students")
+    suspend fun createStudent(@Body request: CreateStudentRequest): Response<SingleStudentResponse>
+
+    @DELETE("api/students/{id}")
+    suspend fun deactivateStudent(@Path("id") id: String): Response<SimpleOkResponse>
+
+    @GET("api/attendance/today")
+    suspend fun getTodayAttendance(
+        @Query("classId") classId: String,
+        @Query("date") date: String
+    ): Response<TodayAttendanceResponse>
+
+    @POST("api/attendance/scan")
+    suspend fun scanBarcode(@Body request: ScanRequest): Response<ScanResponse>
+
+    @POST("api/attendance/manual")
+    suspend fun saveManualAttendance(@Body request: ManualAttendanceRequest): Response<ManualAttendanceResponse>
+
+    @GET("api/attendance/history")
+    suspend fun getHistory(
+        @Query("classId") classId: String,
+        @Query("month") month: Int,
+        @Query("year") year: Int
+    ): Response<HistoryResponse>
+
+    @PATCH("api/settings")
+    suspend fun updateSettings(@Body request: UpdateSettingsRequest): Response<UpdateSettingsResponse>
+
+    @Streaming
+    @GET("api/export/excel")
+    suspend fun downloadExcel(
+        @Query("classId") classId: String,
+        @Query("month") month: Int,
+        @Query("year") year: Int
+    ): Response<ResponseBody>
+
+    @Streaming
+    @GET("api/export/pdf")
+    suspend fun downloadPdf(
+        @Query("classId") classId: String,
+        @Query("month") month: Int,
+        @Query("year") year: Int
+    ): Response<ResponseBody>
+}

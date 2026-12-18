@@ -202,6 +202,7 @@ describe("platform channel guard (Website Admin vs Android Teacher App)", () => 
         "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 JejakHadirApp/1.0"
       )
     ).toBe(true);
+    expect(isAndroidAppUserAgent("JejakHadirApp/2.0 (Android Native)")).toBe(true);
     expect(
       isAndroidAppUserAgent(
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0.0.0 Safari/537.36"
