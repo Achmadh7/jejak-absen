@@ -8,16 +8,14 @@ import {
   FileSpreadsheet,
   FileText,
   GraduationCap,
-  KeyRound,
-  LogOut,
   RefreshCw,
   Search,
   ShieldCheck,
   Users,
 } from "lucide-react";
-import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import React, { Suspense, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import React, { useEffect, useMemo, useState } from "react";
+import { AdminAccountMenu } from "@/components/AdminAccountMenu";
 import { AdminMobileBottomNav } from "@/components/AdminMobileBottomNav";
 import { AttendanceTrafficChart } from "@/components/AttendanceTrafficChart";
 import { ChangePasswordModal } from "@/components/ChangePasswordModal";
@@ -101,16 +99,9 @@ const STATUS_BADGE: Record<AttendanceStatus, string> = {
   A: "bg-rose-100 text-rose-900 border-rose-300",
 };
 
-function AdminDashboardContent() {
+export default function AdminDashboardPage() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const initialTabParam = searchParams.get("tab");
-  const initialTab: AdminSectionTab =
-    initialTabParam === "teachers" || initialTabParam === "classes"
-      ? initialTabParam
-      : "overview";
-
-  const [activeTab, setActiveTab] = useState<AdminSectionTab>(initialTab);
+  const [activeTab, setActiveTab] = useState<AdminSectionTab>("overview");
   const [dateStr, setDateStr] = useState(() =>
     getDateStringInTimeZone(new Date())
   );
@@ -379,7 +370,7 @@ function AdminDashboardContent() {
     <div className="jh-admin min-h-screen overflow-x-hidden bg-[var(--md-surface)] pb-[calc(76px+env(safe-area-inset-bottom))] text-[var(--md-on-surface)] md:pb-0">
       <div className="mx-auto flex w-full max-w-[1440px] flex-col md:flex-row">
         {/* Tablet & Laptop Left Sidebar / Mobile Top Brand Bar */}
-        <aside className="border-b border-[#1C3A3F] bg-[#0C2328] text-[#DCE7E5] md:sticky md:top-0 md:flex md:h-screen md:w-[228px] md:shrink-0 md:flex-col md:justify-between md:border-b-0 md:border-r lg:w-[246px]">
+        <aside className="border-b border-[#1C3A3F] bg-[#0C2328] text-[#DCE7E5] md:sticky md:top-0 md:flex md:h-screen md:w-[228px] md:shrink-0 md:flex-col md:border-b-0 md:border-r lg:w-[246px]">
           <div className="p-3.5 sm:p-4 md:p-5">
             <div className="flex items-center justify-between gap-2.5">
               <div className="flex min-w-0 items-center gap-2.5 px-1">
@@ -396,51 +387,23 @@ function AdminDashboardContent() {
                 </div>
               </div>
 
-              {/* Quick actions visible in top bar on phone only (Master is in bottom nav) */}
-              <div className="flex items-center gap-1.5 md:hidden">
-                <button
-                  type="button"
-                  onClick={() => setPwOpen(true)}
-                  aria-label="Ubah kata sandi Admin"
-                  className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 text-[11px] font-semibold text-[#DCE7E5] hover:bg-white/10"
-                >
-                  <KeyRound className="h-3.5 w-3.5" />
-                  <span>Sandi</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  aria-label="Keluar dari akun Admin"
-                  className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 text-[11px] font-semibold text-[#F2B8C0] hover:bg-white/10"
-                >
-                  <LogOut className="h-3.5 w-3.5" />
-                  <span>Keluar</span>
-                </button>
-              </div>
-            </div>
-
-            <div className="mt-3 rounded-[10px] border border-white/10 bg-white/[0.03] px-3 py-2 md:mt-4 md:py-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 md:block">
-                <div>
-                  <span className="block text-[9px] font-bold uppercase tracking-[0.15em] text-[#7E9C99]">
-                    Sekolah aktif
-                  </span>
-                  <strong className="mt-0.5 block truncate text-[12.5px] font-semibold text-white">
-                    {overview?.admin.school_name ?? "SD Negeri Nusantara"}
-                  </strong>
-                </div>
-                <small className="block truncate text-[11px] text-[#9BB2AF]">
-                  {overview?.admin.full_name ?? "Admin Sekolah"} · Admin
-                </small>
+              {/* Mobile top-right account/login pill dropdown */}
+              <div className="md:hidden">
+                <AdminAccountMenu
+                  admin={overview?.admin}
+                  variant="dark"
+                  onOpenChangePassword={() => setPwOpen(true)}
+                  onLogout={handleLogout}
+                />
               </div>
             </div>
 
             {/* Primary Navigation (Tablet & Laptop sidebar; mobile uses bottom navbar) */}
-            <p className="mt-5 hidden px-1 text-[9.5px] font-bold uppercase tracking-[0.16em] text-[#6B8A87] md:block">
+            <p className="mt-6 hidden px-1 text-[9.5px] font-bold uppercase tracking-[0.16em] text-[#6B8A87] md:block">
               Menu Utama
             </p>
             <nav
-              className="mt-1.5 hidden gap-0.5 md:grid md:grid-cols-1"
+              className="mt-2 hidden gap-0.5 md:grid md:grid-cols-1"
               aria-label="Menu Dashboard Admin"
             >
               <button
@@ -497,71 +460,14 @@ function AdminDashboardContent() {
                 </span>
               </button>
             </nav>
-
-            {/* Quick School Exports (Tablet & Laptop sidebar) */}
-            <div className="mt-5 hidden rounded-[10px] border border-white/10 bg-white/[0.03] p-3 md:block">
-              <p className="text-[9px] font-bold uppercase tracking-[0.15em] text-[#7E9C99]">
-                Ekspor Laporan Sekolah
-              </p>
-              <p className="mt-1 text-[11px] leading-relaxed text-[#9BB2AF]">
-                Rekap semua guru, seluruh kelas, dan log scan tanggal {dateStr}.
-              </p>
-              <div className="mt-2.5 space-y-2">
-                <a
-                  href={schoolExcelUrl}
-                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#0D6E6E] px-3 py-2 text-[11.5px] font-semibold text-white transition hover:bg-[#0A5353]"
-                >
-                  <FileSpreadsheet className="h-3.5 w-3.5" />
-                  Ekspor Excel Sekolah
-                </a>
-                <a
-                  href={schoolPdfUrl}
-                  className="flex w-full items-center justify-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-[11.5px] font-semibold text-[#DCE7E5] transition hover:bg-white/10"
-                >
-                  <FileText className="h-3.5 w-3.5 text-[#8FE0D6]" />
-                  Ekspor PDF Sekolah
-                </a>
-              </div>
-            </div>
-          </div>
-
-          {/* Tablet & Laptop Bottom Sidebar Controls (Master Siswa, Password, Logout) */}
-          <div className="hidden border-t border-white/10 p-4 md:block lg:p-5">
-            <div className="flex flex-wrap items-center gap-2">
-              <Link
-                href="/admin/master"
-                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-[11px] font-semibold text-[#DCE7E5] hover:bg-white/10"
-              >
-                <Database className="h-3.5 w-3.5 text-[#8FE0D6]" />
-                Master Siswa
-              </Link>
-              <button
-                type="button"
-                onClick={() => setPwOpen(true)}
-                title="Ubah kata sandi Admin"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-[11px] font-semibold text-[#DCE7E5] hover:bg-white/10"
-              >
-                <KeyRound className="h-3.5 w-3.5" />
-                Sandi
-              </button>
-              <button
-                type="button"
-                onClick={handleLogout}
-                title="Keluar dari akun Admin"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-[11px] font-semibold text-[#F2B8C0] hover:bg-white/10"
-              >
-                <LogOut className="h-3.5 w-3.5" />
-                Keluar
-              </button>
-            </div>
           </div>
         </aside>
 
         {/* Main Workspace */}
         <main className="min-w-0 flex-1">
-          {/* Top Utility Bar */}
-          <header className="flex flex-col gap-2.5 border-b border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-3.5 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between md:px-6 lg:px-8">
-            <div className="hidden items-center gap-2 text-[11.5px] text-[var(--md-on-surface-variant)] md:flex">
+          {/* Top Utility Bar (Uniform across HP, Tablet & Laptop) */}
+          <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-3.5 py-2.5 md:px-6 lg:px-8">
+            <div className="hidden items-center gap-2 text-[11.5px] text-[var(--md-on-surface-variant)] xl:flex">
               <span>Portal Admin</span>
               <span className="opacity-40">/</span>
               <strong className="font-semibold text-[var(--md-on-surface)]">
@@ -571,46 +477,64 @@ function AdminDashboardContent() {
               </strong>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
-              <label className="inline-flex min-h-[38px] flex-1 items-center gap-2 rounded-[10px] border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3 py-1.5 text-xs font-semibold sm:flex-none">
-                <Calendar className="h-3.5 w-3.5 shrink-0 text-[var(--md-primary)]" />
-                <span className="sr-only">Pilih tanggal rekap</span>
-                <input
-                  type="date"
-                  value={dateStr}
-                  onChange={(e) => handleDateChange(e.target.value)}
-                  className="w-full bg-transparent text-xs font-semibold outline-none sm:w-auto"
-                />
-              </label>
+            <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:justify-end xl:ml-auto xl:w-auto">
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3 py-1 text-xs font-semibold">
+                  <Calendar className="h-3.5 w-3.5 shrink-0 text-[var(--md-primary)]" />
+                  <span className="sr-only">Pilih tanggal rekap</span>
+                  <input
+                    type="date"
+                    value={dateStr}
+                    onChange={(e) => handleDateChange(e.target.value)}
+                    className="bg-transparent text-xs font-semibold outline-none"
+                  />
+                </label>
 
-              <button
-                type="button"
-                onClick={handleRefresh}
-                disabled={loading}
-                className="jh-btn jh-btn-ghost min-h-[38px] px-3 text-xs"
-              >
-                <RefreshCw
-                  className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
-                />
-                Muat Ulang
-              </button>
+                <button
+                  type="button"
+                  onClick={handleRefresh}
+                  disabled={loading}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)] disabled:opacity-55"
+                >
+                  <RefreshCw
+                    className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
+                  />
+                  <span className="hidden sm:inline">Muat Ulang</span>
+                </button>
+              </div>
 
-              {/* Mobile Quick Exports (Tablet & Laptop have exports in sidebar) */}
-              <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center md:hidden">
-                <a
-                  href={schoolExcelUrl}
-                  className="jh-btn jh-btn-primary min-h-[38px] px-3 text-[11.5px]"
+              <div className="flex flex-wrap items-center gap-2">
+                {/* Export Excel & PDF Pill Group (HP, Tablet & Laptop) */}
+                <div
+                  role="group"
+                  aria-label="Ekspor laporan sekolah"
+                  className="inline-flex items-center rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] p-0.5"
                 >
-                  <FileSpreadsheet className="h-3.5 w-3.5 shrink-0" />
-                  Excel Sekolah
-                </a>
-                <a
-                  href={schoolPdfUrl}
-                  className="jh-btn jh-btn-ghost min-h-[38px] px-3 text-[11.5px]"
-                >
-                  <FileText className="h-3.5 w-3.5 shrink-0 text-[var(--md-primary)]" />
-                  PDF Sekolah
-                </a>
+                  <a
+                    href={schoolExcelUrl}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[var(--md-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--md-on-primary)] transition hover:opacity-90"
+                  >
+                    <FileSpreadsheet className="h-3.5 w-3.5 shrink-0" />
+                    <span>Excel</span>
+                  </a>
+                  <a
+                    href={schoolPdfUrl}
+                    className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-[var(--md-on-surface)] transition hover:bg-[var(--md-surface-container)]"
+                  >
+                    <FileText className="h-3.5 w-3.5 shrink-0 text-[var(--md-primary)]" />
+                    <span>PDF</span>
+                  </a>
+                </div>
+
+                {/* Tablet & Laptop top-right account/login pill dropdown */}
+                <div className="hidden md:block">
+                  <AdminAccountMenu
+                    admin={overview?.admin}
+                    variant="light"
+                    onOpenChangePassword={() => setPwOpen(true)}
+                    onLogout={handleLogout}
+                  />
+                </div>
               </div>
             </div>
           </header>
@@ -998,23 +922,27 @@ function AdminDashboardContent() {
                         </p>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-2">
+                      <div
+                        role="group"
+                        aria-label="Ekspor laporan guru"
+                        className="inline-flex items-center rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] p-0.5"
+                      >
                         {teacherExcelUrl && (
                           <a
                             href={teacherExcelUrl}
-                            className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--md-primary)] px-3 py-2 text-xs font-bold text-[var(--md-on-primary)]"
+                            className="inline-flex items-center gap-1.5 rounded-full bg-[var(--md-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--md-on-primary)] transition hover:opacity-90"
                           >
                             <FileSpreadsheet className="h-3.5 w-3.5" />
-                            Excel Guru (.xlsx)
+                            Excel Guru
                           </a>
                         )}
                         {teacherPdfUrl && (
                           <a
                             href={teacherPdfUrl}
-                            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3 py-2 text-xs font-bold hover:border-[var(--md-primary)]"
+                            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-[var(--md-on-surface)] transition hover:bg-[var(--md-surface-container)]"
                           >
                             <FileText className="h-3.5 w-3.5 text-[var(--md-primary)]" />
-                            PDF Guru (.pdf)
+                            PDF Guru
                           </a>
                         )}
                       </div>
@@ -1115,14 +1043,7 @@ function AdminDashboardContent() {
                                     className="p-6 text-center text-[var(--md-on-surface-variant)]"
                                   >
                                     Belum ada siswa terdaftar pada kelas{" "}
-                                    {detail.teacherClass.class_name}. Tambahkan di menu{" "}
-                                    <Link
-                                      href="/admin/master"
-                                      className="font-bold text-[var(--md-primary)] underline"
-                                    >
-                                      Master Siswa
-                                    </Link>
-                                    .
+                                    {detail.teacherClass.class_name}.
                                   </td>
                                 </tr>
                               ) : (
@@ -1196,12 +1117,6 @@ function AdminDashboardContent() {
                     <BookOpen className="h-4 w-4 text-[var(--md-primary)]" />
                     Semua Kelas ({filteredSchoolClasses.length})
                   </h3>
-                  <Link
-                    href="/admin/master"
-                    className="text-[11px] font-bold text-[var(--md-primary)] hover:underline"
-                  >
-                    + Kelola Siswa
-                  </Link>
                 </div>
 
                 <div className="mt-3 flex items-center gap-2 rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3 py-2">
@@ -1270,20 +1185,25 @@ function AdminDashboardContent() {
                         </h3>
                       </div>
 
-                      <div className="flex flex-wrap gap-2">
+                      <div
+                        role="group"
+                        aria-label="Ekspor laporan semua kelas"
+                        className="inline-flex items-center rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] p-0.5"
+                      >
                         <a
                           href={schoolExcelUrl}
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3 py-1.5 text-xs font-bold hover:border-[var(--md-primary)]"
+                          className="inline-flex items-center gap-1.5 rounded-full bg-[var(--md-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--md-on-primary)] transition hover:opacity-90"
                         >
-                          <FileSpreadsheet className="h-3.5 w-3.5 text-[var(--md-primary)]" />
-                          Ekspor Semua Kelas (.xlsx)
+                          <FileSpreadsheet className="h-3.5 w-3.5" />
+                          Excel Kelas
                         </a>
-                        <Link
-                          href="/admin/master"
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--md-primary)] px-3 py-1.5 text-xs font-bold text-[var(--md-on-primary)]"
+                        <a
+                          href={schoolPdfUrl}
+                          className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-[var(--md-on-surface)] transition hover:bg-[var(--md-surface-container)]"
                         >
-                          Kelola Master Siswa
-                        </Link>
+                          <FileText className="h-3.5 w-3.5 text-[var(--md-primary)]" />
+                          PDF Kelas
+                        </a>
                       </div>
                     </div>
 
@@ -1380,7 +1300,7 @@ function AdminDashboardContent() {
                                 className="p-6 text-center text-[var(--md-on-surface-variant)]"
                               >
                                 {activeSchoolClass.students.length === 0
-                                  ? `Belum ada siswa di Kelas ${activeSchoolClass.schoolClass.class_name}. Tambahkan melalui Master Siswa.`
+                                  ? `Belum ada siswa terdaftar di Kelas ${activeSchoolClass.schoolClass.class_name}.`
                                   : "Tidak ada siswa yang cocok dengan kata kunci pencarian."}
                               </td>
                             </tr>
@@ -1433,19 +1353,5 @@ function AdminDashboardContent() {
         onSelectTab={setActiveTab}
       />
     </div>
-  );
-}
-
-export default function AdminDashboardPage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="jh-admin flex min-h-screen items-center justify-center bg-[var(--md-surface)] p-4 text-sm">
-          Memuat Portal Admin...
-        </div>
-      }
-    >
-      <AdminDashboardContent />
-    </Suspense>
   );
 }
