@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import React, { useEffect, useMemo, useState } from "react";
-import { AdminAccountMenu } from "@/components/AdminAccountMenu";
+import { AccountDropdownMenu } from "@/components/AccountDropdownMenu";
 import { AdminMobileBottomNav } from "@/components/AdminMobileBottomNav";
 import { AttendanceTrafficChart } from "@/components/AttendanceTrafficChart";
 import { ChangePasswordModal } from "@/components/ChangePasswordModal";
@@ -389,8 +389,15 @@ export default function AdminDashboardPage() {
 
               {/* Mobile top-right account/login pill dropdown */}
               <div className="md:hidden">
-                <AdminAccountMenu
-                  admin={overview?.admin}
+                <AccountDropdownMenu
+                  usernameLabel={
+                    overview?.admin.username
+                      ? `@${overview.admin.username}`
+                      : "Admin"
+                  }
+                  fullName={overview?.admin.full_name ?? "Admin Sekolah"}
+                  roleLabel="Admin"
+                  schoolName={overview?.admin.school_name ?? "SD Negeri Nusantara"}
                   variant="dark"
                   onOpenChangePassword={() => setPwOpen(true)}
                   onLogout={handleLogout}
@@ -528,8 +535,17 @@ export default function AdminDashboardPage() {
 
                 {/* Tablet & Laptop top-right account/login pill dropdown */}
                 <div className="hidden md:block">
-                  <AdminAccountMenu
-                    admin={overview?.admin}
+                  <AccountDropdownMenu
+                    usernameLabel={
+                      overview?.admin.username
+                        ? `@${overview.admin.username}`
+                        : "Admin"
+                    }
+                    fullName={overview?.admin.full_name ?? "Admin Sekolah"}
+                    roleLabel="Admin"
+                    schoolName={
+                      overview?.admin.school_name ?? "SD Negeri Nusantara"
+                    }
                     variant="light"
                     onOpenChangePassword={() => setPwOpen(true)}
                     onLogout={handleLogout}

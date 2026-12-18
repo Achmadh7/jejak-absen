@@ -1,12 +1,10 @@
 "use client";
 
-import { KeyRound, Palette, Save, ShieldCheck } from "lucide-react";
+import { KeyRound, Save, ShieldCheck } from "lucide-react";
 import React, { useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { ChangePasswordModal } from "@/components/ChangePasswordModal";
-import { useLegadoTheme } from "@/components/LegadoThemeProvider";
 import { useTeacherSession } from "@/hooks/useTeacherSession";
-import { LEGADO_THEME_PRESETS, type SurfaceMode } from "@/lib/md3-theme";
 import type { TeacherProfile, WaMode } from "@/lib/types";
 
 function TeacherSettingsForm({
@@ -153,7 +151,7 @@ function TeacherSettingsForm({
       <button
         type="submit"
         disabled={saving}
-        className="jh-btn jh-btn-primary text-xs"
+        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[var(--md-primary)] px-4 py-2 text-xs font-semibold text-[var(--md-on-primary)] transition hover:opacity-90 disabled:opacity-55"
       >
         <Save className="w-4 h-4" />
         {saving ? "Menyimpan..." : "Simpan Setelan"}
@@ -164,7 +162,6 @@ function TeacherSettingsForm({
 
 export default function SettingsPage() {
   const sessionState = useTeacherSession();
-  const theme = useLegadoTheme();
   const [msg, setMsg] = useState<string | null>(null);
   const [pwOpen, setPwOpen] = useState(false);
 
@@ -185,99 +182,14 @@ export default function SettingsPage() {
       onSelectClass={sessionState.setSelectedClassId}
       onOpenChangePassword={() => setPwOpen(true)}
     >
-      <div className="space-y-5 max-w-3xl">
-        {/* Legado MD3 Theme Switcher */}
-        <section className="rounded-2xl bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)] p-4 sm:p-5 space-y-4">
-          <div className="flex items-start gap-2.5">
-            <Palette className="mt-0.5 w-5 h-5 shrink-0 text-[var(--md-primary)]" />
-            <div>
-              <span className="jh-eyebrow">Tampilan</span>
-              <h1 className="jh-serif mt-1.5 text-[22px] leading-tight">
-                Tema Material Design 3
-              </h1>
-              <p className="mt-1 text-xs text-[var(--md-on-surface-variant)]">
-                Pilih palet warna dan mode tampilan (Terang, Gelap, atau AMOLED Pure Black).
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-            {LEGADO_THEME_PRESETS.map((preset) => {
-              const active = theme.presetId === preset.id;
-              return (
-                <button
-                  key={preset.id}
-                  type="button"
-                  onClick={() => theme.setPresetId(preset.id)}
-                  className={`min-h-[56px] rounded-2xl border p-3 text-left transition-colors ${
-                    active
-                      ? "bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)] border-[var(--md-primary)]"
-                      : "bg-[var(--md-surface)] border-[var(--md-outline-variant)]"
-                  }`}
-                >
-                  <div className="flex items-center gap-2">
-                    <span
-                      className="w-4 h-4 rounded-full border border-black/15 shrink-0"
-                      style={{
-                        backgroundColor:
-                          preset.id === "custom"
-                            ? theme.customSeedHex
-                            : preset.seedHex,
-                      }}
-                    />
-                    <span className="text-sm font-bold">{preset.label}</span>
-                  </div>
-                  <div className="mt-1 text-[11px] opacity-80 truncate">
-                    {preset.subtitle}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-            <div className="flex items-center gap-2">
-              {(
-                [
-                  { id: "light", label: "Terang" },
-                  { id: "dark", label: "Gelap" },
-                  { id: "amoled", label: "AMOLED" },
-                ] as Array<{ id: SurfaceMode; label: string }>
-              ).map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => theme.setSurfaceMode(m.id)}
-                  className={`min-h-[40px] rounded-xl px-3.5 text-xs font-bold border ${
-                    theme.surfaceMode === m.id
-                      ? "bg-[var(--md-primary)] text-[var(--md-on-primary)] border-[var(--md-primary)]"
-                      : "bg-[var(--md-surface)] border-[var(--md-outline-variant)]"
-                  }`}
-                >
-                  {m.label}
-                </button>
-              ))}
-            </div>
-
-            <label className="inline-flex items-center gap-2 text-xs font-semibold">
-              <span>Warna Seed Kustom:</span>
-              <input
-                type="color"
-                value={theme.customSeedHex}
-                onChange={(e) => theme.setCustomSeedHex(e.target.value)}
-                className="w-9 h-9 rounded-lg border border-[var(--md-outline)] cursor-pointer bg-transparent"
-              />
-            </label>
-          </div>
-        </section>
-
+      <div className="max-w-3xl space-y-5">
         {/* Teacher Profile & WA Settings */}
         <section className="rounded-2xl bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)] p-4 sm:p-5 space-y-4">
           <div>
             <span className="jh-eyebrow">Profil &amp; Integrasi</span>
-            <h2 className="jh-serif mt-1.5 text-[20px] leading-tight">
-              Profil Guru, Jam Masuk &amp; Kabar Orang Tua
-            </h2>
+            <h1 className="jh-serif mt-1.5 text-[22px] leading-tight">
+              Profil Guru &amp; Kabar Orang Tua
+            </h1>
           </div>
           {msg && (
             <div className="rounded-xl border border-[#C2E0D6] bg-[#E3F1EC] px-3.5 py-2.5 text-xs font-semibold text-[#0C5C50]">
@@ -285,7 +197,7 @@ export default function SettingsPage() {
             </div>
           )}
           <TeacherSettingsForm
-            key={`${sessionState.teacher.id}-${sessionState.teacher.late_cutoff_time}-${sessionState.teacher.wa_mode}`}
+            key={`${sessionState.teacher.id}-${sessionState.teacher.wa_mode}`}
             teacher={sessionState.teacher}
             initialGatewayUrl={sessionState.privateSettings.wa_gateway_url}
             hasGatewayToken={sessionState.privateSettings.has_gateway_token}
@@ -313,9 +225,9 @@ export default function SettingsPage() {
           <button
             type="button"
             onClick={() => setPwOpen(true)}
-            className="jh-btn jh-btn-soft text-xs"
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-4 py-2 text-xs font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)]"
           >
-            <KeyRound className="w-4 h-4" />
+            <KeyRound className="w-4 h-4 text-[var(--md-primary)]" />
             Ubah Kata Sandi
           </button>
         </section>

@@ -204,19 +204,19 @@ export default function DashboardPage() {
                     ? `Sesi Guru Bidang (${activeClass.subject_name})`
                     : "Sesi Wali Kelas"}
                 </p>
-                <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[var(--md-on-surface-variant)]">
+                <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-[var(--md-on-surface-variant)]">
                   <input
                     type="date"
                     aria-label="Tanggal absensi"
                     value={dateStr}
                     onChange={(e) => setDateStr(e.target.value)}
-                    className="rounded-lg border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-2 py-1 text-[11px] font-semibold text-[var(--md-on-surface)]"
+                    className="min-h-[34px] rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3 py-1 text-xs font-semibold text-[var(--md-on-surface)] outline-none"
                   />
                 </div>
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 disabled={!activeClass || students.length === 0}
@@ -224,7 +224,7 @@ export default function DashboardPage() {
                   setManualStudent(null);
                   setManualOpen(true);
                 }}
-                className="jh-btn jh-btn-soft flex-1 sm:flex-none"
+                className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-full bg-[var(--md-primary)] px-4 py-1.5 text-xs font-semibold text-[var(--md-on-primary)] transition hover:opacity-90 disabled:opacity-55 sm:flex-none"
               >
                 <ClipboardEdit className="w-4 h-4" />
                 Catat Tidak Masuk
@@ -233,7 +233,7 @@ export default function DashboardPage() {
                 type="button"
                 onClick={triggerRefresh}
                 aria-label="Muat ulang data absensi"
-                className="jh-btn jh-btn-ghost w-11 px-0"
+                className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)]"
               >
                 <RefreshCw
                   className={`w-4 h-4 ${loadingData ? "animate-spin" : ""}`}
@@ -436,7 +436,7 @@ export default function DashboardPage() {
                           href={waLink}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="jh-btn jh-btn-soft min-h-[36px] px-3 text-[11.5px]"
+                          className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full bg-[var(--md-primary)] px-3 text-[11.5px] font-semibold text-[var(--md-on-primary)] transition hover:opacity-90"
                         >
                           <MessageCircle className="w-3.5 h-3.5" />
                           WA Wali
@@ -448,7 +448,7 @@ export default function DashboardPage() {
                           setManualStudent(student);
                           setManualOpen(true);
                         }}
-                        className="jh-btn jh-btn-ghost min-h-[36px] px-3 text-[11.5px]"
+                        className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3 text-[11.5px] font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)]"
                       >
                         Ubah
                       </button>

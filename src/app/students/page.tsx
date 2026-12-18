@@ -8,7 +8,6 @@ import {
   Printer,
   Search,
   Trash2,
-  Upload,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -39,13 +38,6 @@ export default function StudentsPage() {
   const [parentName, setParentName] = useState("");
   const [parentWa, setParentWa] = useState("");
   const [savingStudent, setSavingStudent] = useState(false);
-
-  // Bulk CSV modal state
-  const [csvOpen, setCsvOpen] = useState(false);
-  const [csvText, setCsvText] = useState(
-    "nis,full_name,grade_level,parent_name,parent_wa_number,barcode_format\n"
-  );
-  const [importingCsv, setImportingCsv] = useState(false);
 
   // Add Class modal state
   const [classModalOpen, setClassModalOpen] = useState(false);
@@ -102,7 +94,6 @@ export default function StudentsPage() {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setAddOpen(false);
-        setCsvOpen(false);
         setClassModalOpen(false);
       }
     };
@@ -176,46 +167,6 @@ export default function StudentsPage() {
     }
   }
 
-  async function handleImportCsv(e: React.FormEvent) {
-    e.preventDefault();
-    const targetClass = writableHomeroomClass ?? activeClass;
-    if (!targetClass) {
-      setErrorMsg("Pilih salah satu kelas Wali Kelas untuk impor siswa.");
-      return;
-    }
-    setImportingCsv(true);
-    setErrorMsg(null);
-    try {
-      const res = await fetch("/api/students/import", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          class_id: targetClass.id,
-          csvText,
-        }),
-      });
-      const json = (await res.json()) as {
-        importedCount?: number;
-        errors?: string[];
-        error?: string;
-      };
-      if (!res.ok) {
-        setErrorMsg(json.error ?? "Gagal impor CSV.");
-        setImportingCsv(false);
-        return;
-      }
-      setStatusMsg(
-        `Berhasil mengimpor ${json.importedCount ?? 0} siswa ke ${targetClass.class_name}.`
-      );
-      setCsvOpen(false);
-      await loadStudents();
-    } catch {
-      setErrorMsg("Gagal memproses CSV.");
-    } finally {
-      setImportingCsv(false);
-    }
-  }
-
   async function handleCreateClass(e: React.FormEvent) {
     e.preventDefault();
     setErrorMsg(null);
@@ -274,39 +225,31 @@ export default function StudentsPage() {
                 Setiap siswa memiliki kartu barcode statis permanen berbasis nama &amp; NIS (STD:NIS).
               </p>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => {
                   if (activeClass) setGradeLevel(activeClass.grade_level);
                   setAddOpen(true);
                 }}
-                className="jh-btn jh-btn-primary text-xs"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[var(--md-primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--md-on-primary)] transition hover:opacity-90"
               >
                 <Plus className="w-4 h-4" />
                 Tambah Siswa
               </button>
               <button
                 type="button"
-                onClick={() => setCsvOpen(true)}
-                className="jh-btn jh-btn-soft text-xs"
-              >
-                <Upload className="w-4 h-4" />
-                Impor CSV
-              </button>
-              <button
-                type="button"
                 onClick={() => setClassModalOpen(true)}
-                className="jh-btn jh-btn-ghost text-xs"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)]"
               >
-                <FileSpreadsheet className="w-4 h-4" />
+                <FileSpreadsheet className="w-4 h-4 text-[var(--md-primary)]" />
                 Tambah Kelas
               </button>
               <Link
                 href="/students/print"
-                className="jh-btn jh-btn-ghost text-xs"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)]"
               >
-                <Printer className="w-4 h-4" />
+                <Printer className="w-4 h-4 text-[var(--md-primary)]" />
                 Cetak Kartu A4
               </Link>
             </div>
@@ -345,7 +288,7 @@ export default function StudentsPage() {
           </div>
         ) : students.length === 0 ? (
           <div className="rounded-2xl bg-[var(--md-surface-container)] border border-dashed border-[var(--md-outline-variant)] p-6 text-sm text-[var(--md-on-surface-variant)]">
-            Belum ada siswa terdaftar di kelas {activeClass?.class_name}. Gunakan tombol Tambah Siswa atau Impor CSV di atas.
+            Belum ada siswa terdaftar di kelas {activeClass?.class_name}. Gunakan tombol Tambah Siswa di atas.
           </div>
         ) : (
           <section className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -401,7 +344,7 @@ export default function StudentsPage() {
                           className: activeClass?.class_name ?? `Kelas ${stu.grade_level}`,
                         })
                       }
-                      className="jh-btn jh-btn-primary flex-1 min-h-[38px] px-3 text-[11.5px]"
+                      className="inline-flex min-h-[36px] flex-1 items-center justify-center gap-1.5 rounded-full bg-[var(--md-primary)] px-3 text-[11.5px] font-semibold text-[var(--md-on-primary)] transition hover:opacity-90"
                     >
                       <Download className="w-3.5 h-3.5" />
                       Unduh PNG
@@ -411,10 +354,10 @@ export default function StudentsPage() {
                         href={waCardLink}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="jh-btn jh-btn-soft min-h-[38px] px-3 text-[11.5px]"
+                        className="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3 text-[11.5px] font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)]"
                         title="Kirim info kartu ke WhatsApp Orang Tua"
                       >
-                        <MessageCircle className="w-3.5 h-3.5" />
+                        <MessageCircle className="w-3.5 h-3.5 text-[var(--md-primary)]" />
                         WA
                       </a>
                     )}
@@ -422,7 +365,7 @@ export default function StudentsPage() {
                       type="button"
                       onClick={() => void handleDeleteStudent(stu)}
                       aria-label={`Hapus ${stu.full_name}`}
-                      className="jh-btn jh-btn-danger min-h-[38px] min-w-[38px] px-0"
+                      className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-full border border-[#ebc7cc] bg-white text-[#8e2a3a] transition hover:bg-[#f7e3e5]"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -553,69 +496,6 @@ export default function StudentsPage() {
                   className="jh-btn jh-btn-primary text-xs"
                 >
                   {savingStudent ? "Menyimpan..." : "Simpan Siswa"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Bulk CSV Import Modal */}
-      {csvOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-          role="dialog"
-          aria-modal="true"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setCsvOpen(false);
-          }}
-        >
-          <div className="w-full max-w-lg rounded-2xl bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)] p-5 shadow-xl space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="jh-serif text-[19px] leading-tight">Impor Massal Siswa dari CSV</h2>
-              <button
-                type="button"
-                onClick={() => setCsvOpen(false)}
-                className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-full"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <p className="text-xs text-[var(--md-on-surface-variant)]">
-              Unggah file .csv atau tempel langsung isi CSV dengan kolom nis, full_name, grade_level, parent_name, parent_wa_number, barcode_format.
-            </p>
-            <input
-              type="file"
-              accept=".csv,text/csv"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (!file) return;
-                void file.text().then((txt) => setCsvText(txt));
-              }}
-              className="block w-full text-xs"
-            />
-            <form onSubmit={handleImportCsv} className="space-y-3">
-              <textarea
-                rows={7}
-                value={csvText}
-                onChange={(e) => setCsvText(e.target.value)}
-                placeholder="nis,full_name,grade_level,parent_name,parent_wa_number,barcode_format&#10;20260101,Nama Siswa,1,Nama Wali,081234567890,QR_CODE"
-                className="jh-input min-h-[148px] py-2.5 font-mono-code text-xs leading-relaxed"
-              />
-              <div className="flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setCsvOpen(false)}
-                  className="jh-btn jh-btn-ghost text-xs"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={importingCsv}
-                  className="jh-btn jh-btn-primary text-xs"
-                >
-                  {importingCsv ? "Mengimpor..." : "Proses Impor CSV"}
                 </button>
               </div>
             </form>

@@ -2,21 +2,26 @@
 
 import { ChevronDown, KeyRound, LogOut, ShieldCheck } from "lucide-react";
 import React, { useEffect, useRef, useState } from "react";
-import type { AdminProfile } from "@/lib/types";
 
-interface AdminAccountMenuProps {
-  admin?: AdminProfile | null;
+interface AccountDropdownMenuProps {
+  usernameLabel: string;
+  fullName: string;
+  roleLabel: string;
+  schoolName: string;
   variant?: "dark" | "light";
   onOpenChangePassword: () => void;
   onLogout: () => void;
 }
 
-export function AdminAccountMenu({
-  admin,
+export function AccountDropdownMenu({
+  usernameLabel,
+  fullName,
+  roleLabel,
+  schoolName,
   variant = "light",
   onOpenChangePassword,
   onLogout,
-}: AdminAccountMenuProps) {
+}: AccountDropdownMenuProps) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
@@ -51,12 +56,8 @@ export function AdminAccountMenu({
       ? "border-white/15 bg-white/10 text-white hover:bg-white/15"
       : "border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[var(--md-on-surface)] hover:border-[var(--md-primary)]";
 
-  const displayLabel = admin?.username
-    ? `@${admin.username}`
-    : "Admin";
-
   return (
-    <div ref={containerRef} className="relative">
+    <div ref={containerRef} className="relative shrink-0">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
@@ -69,7 +70,7 @@ export function AdminAccountMenu({
             variant === "dark" ? "text-[#8FE0D6]" : "text-[var(--md-primary)]"
           }`}
         />
-        <span className="max-w-[110px] truncate">{displayLabel}</span>
+        <span className="max-w-[120px] truncate">{usernameLabel}</span>
         <ChevronDown
           className={`h-3.5 w-3.5 shrink-0 transition-transform ${
             open ? "rotate-180" : ""
@@ -87,10 +88,10 @@ export function AdminAccountMenu({
               Sekolah Aktif
             </span>
             <strong className="mt-0.5 block truncate text-xs font-bold text-[var(--md-on-surface)]">
-              {admin?.school_name ?? "SD Negeri Nusantara"}
+              {schoolName}
             </strong>
             <p className="mt-1 truncate text-[11px] text-[var(--md-on-surface-variant)]">
-              {admin?.full_name ?? "Admin Sekolah"} · @{admin?.username ?? "admin"}
+              {fullName} · {usernameLabel} · {roleLabel}
             </p>
           </div>
 

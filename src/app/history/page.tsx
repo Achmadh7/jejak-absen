@@ -130,7 +130,10 @@ export default function HistoryAndExportPage() {
                 Unduh laporan Excel 3 sheet (Rekap Bulanan dengan rumus COUNTIF, Log Keterangan, Data Barcode Siswa) khusus data milik Anda.
               </p>
             </div>
-            <a href={exportUrl} className="jh-btn jh-btn-primary text-xs">
+            <a
+              href={exportUrl}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[var(--md-primary)] px-4 py-1.5 text-xs font-semibold text-[var(--md-on-primary)] transition hover:opacity-90"
+            >
               <Download className="w-4 h-4" />
               Ekspor Excel (.xlsx)
             </a>
@@ -141,7 +144,7 @@ export default function HistoryAndExportPage() {
               aria-label="Pilih bulan"
               value={month}
               onChange={(e) => setMonth(Number(e.target.value))}
-              className="jh-input w-auto min-w-[148px] text-xs font-semibold"
+              className="min-h-[38px] min-w-[148px] rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 text-xs font-semibold text-[var(--md-on-surface)] outline-none"
             >
               {MONTHS.map((name, i) => (
                 <option key={name} value={i + 1}>
@@ -156,12 +159,12 @@ export default function HistoryAndExportPage() {
               max={2035}
               value={year}
               onChange={(e) => setYear(Number(e.target.value))}
-              className="jh-input w-24 text-xs font-semibold tabular-nums"
+              className="min-h-[38px] w-24 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 text-center text-xs font-semibold tabular-nums text-[var(--md-on-surface)] outline-none"
             />
             <button
               type="button"
               onClick={triggerRefresh}
-              className="jh-btn jh-btn-ghost text-xs"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)]"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
               Segarkan
