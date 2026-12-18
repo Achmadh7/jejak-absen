@@ -4,6 +4,7 @@ import { ArrowLeft, Upload, Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import React, { useCallback, useEffect, useState } from "react";
+import { AdminMobileBottomNav } from "@/components/AdminMobileBottomNav";
 import type { SchoolClass, StudentRecord } from "@/lib/types";
 
 interface MasterPayload {
@@ -112,7 +113,7 @@ export default function AdminMasterPage() {
   }
 
   return (
-    <div className="jh-admin min-h-screen overflow-x-hidden bg-[var(--md-surface)] p-3 text-[var(--md-on-surface)] sm:p-6">
+    <div className="jh-admin min-h-screen overflow-x-hidden bg-[var(--md-surface)] p-3 pb-[calc(76px+env(safe-area-inset-bottom))] text-[var(--md-on-surface)] sm:p-6 md:pb-6">
       <div className="mx-auto max-w-6xl space-y-5">
         <div className="flex flex-col gap-3 border-b border-[var(--md-outline-variant)] pb-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
@@ -126,7 +127,7 @@ export default function AdminMasterPage() {
           </div>
           <Link
             href="/admin"
-            className="jh-btn jh-btn-ghost w-full shrink-0 text-xs sm:w-auto"
+            className="jh-btn jh-btn-ghost hidden w-full shrink-0 text-xs sm:w-auto md:inline-flex"
           >
             <ArrowLeft className="w-4 h-4" />
             Kembali ke Dashboard Admin
@@ -282,6 +283,8 @@ export default function AdminMasterPage() {
           </div>
         </section>
       </div>
+
+      <AdminMobileBottomNav activeItem="master" />
     </div>
   );
 }
