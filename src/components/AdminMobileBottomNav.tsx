@@ -1,9 +1,14 @@
 "use client";
 
-import { BarChart3, Download, GraduationCap, Users } from "lucide-react";
+import { BarChart3, Download, GraduationCap, KeyRound, Users } from "lucide-react";
 import React from "react";
 
-export type AdminBottomNavKey = "overview" | "teachers" | "classes" | "export";
+export type AdminBottomNavKey =
+  | "overview"
+  | "teachers"
+  | "classes"
+  | "export"
+  | "accounts";
 
 interface AdminMobileBottomNavProps {
   activeItem: AdminBottomNavKey;
@@ -19,6 +24,7 @@ const TAB_ITEMS: Array<{
   { key: "teachers", label: "Guru", icon: Users },
   { key: "classes", label: "Kelas", icon: GraduationCap },
   { key: "export", label: "Ekspor", icon: Download },
+  { key: "accounts", label: "Akun", icon: KeyRound },
 ];
 
 export function AdminMobileBottomNav({
@@ -31,7 +37,7 @@ export function AdminMobileBottomNav({
       className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--md-outline-variant)] bg-white/95 text-[var(--md-on-surface)] backdrop-blur md:hidden"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
-      <div className="mx-auto grid h-[64px] max-w-lg grid-cols-4 px-2">
+      <div className="mx-auto grid h-[64px] max-w-lg grid-cols-5 px-1">
         {TAB_ITEMS.map((item) => {
           const active = activeItem === item.key;
           const Icon = item.icon;

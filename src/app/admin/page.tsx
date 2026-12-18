@@ -10,6 +10,7 @@ import {
   FileSpreadsheet,
   FileText,
   GraduationCap,
+  KeyRound,
   Pencil,
   Plus,
   RefreshCw,
@@ -20,15 +21,17 @@ import {
   Users,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AccountDropdownMenu } from "@/components/AccountDropdownMenu";
 import { AdminMobileBottomNav } from "@/components/AdminMobileBottomNav";
 import {
   AdminStudentModal,
   type AdminStudentModalMode,
 } from "@/components/AdminStudentModal";
+import { AdminTeacherAccountModal } from "@/components/AdminTeacherAccountModal";
 import { AttendanceTrafficChart } from "@/components/AttendanceTrafficChart";
 import { ChangePasswordModal } from "@/components/ChangePasswordModal";
+import { useAutoSync } from "@/hooks/useAutoSyncTick";
 import {
   formatTeacherClassLabel,
   getDateStringInTimeZone,
@@ -47,7 +50,12 @@ import type {
   TrafficPoint,
 } from "@/lib/types";
 
-type AdminSectionTab = "overview" | "teachers" | "classes" | "export";
+type AdminSectionTab =
+  | "overview"
+  | "teachers"
+  | "classes"
+  | "export"
+  | "accounts";
 
 interface AdminTeacherOverviewItem {
   teacher: TeacherProfile;
@@ -144,6 +152,21 @@ export default function AdminDashboardPage() {
   );
   const [showInactiveStudents, setShowInactiveStudents] = useState(false);
   const [reactivatingId, setReactivatingId] = useState<string | null>(null);
+  const [accountQuery, setAccountQuery] = useState("");
+  const [editingAccountTeacher, setEditingAccountTeacher] =
+    useState<TeacherProfile | null>(null);
+  const seenTeacherIdsRef = useRef<Set<string> | null>(null);
+
+  const silentRefresh = useCallback(() => {
+    setRefreshTick((t) => t + 1);
+  }, []);
+
+  useAutoSync({
+    enabled: Boolean(overview),
+    intervalMs: 10000,
+    minGapMs: 2500,
+    onSync: silentRefresh,
+  });
 
   useEffect(() => {
     let active = true;
@@ -170,6 +193,21 @@ export default function AdminDashboardPage() {
 
         setErrorMsg(null);
         setOverview(json);
+
+        const incomingIds = new Set(json.teachers.map((t) => t.teacher.id));
+        if (seenTeacherIdsRef.current !== null) {
+          const prevIds = seenTeacherIdsRef.current;
+          const newlyAdded = json.teachers
+            .map((t) => t.teacher)
+            .filter((t) => !prevIds.has(t.id));
+          if (newlyAdded.length > 0) {
+            const names = newlyAdded.map((t) => t.name).join(", ");
+            setNotice(
+              `Akun guru baru terdaftar: ${names}. Buka tab Akun Guru untuk melihat detailnya.`
+            );
+          }
+        }
+        seenTeacherIdsRef.current = incomingIds;
 
         if (json.teachers.length > 0) {
           setSelectedTeacherId((prev) => {
@@ -539,6 +577,25 @@ export default function AdminDashboardPage() {
                 <Download className="h-4 w-4 shrink-0" />
                 <span className="truncate">Ekspor</span>
               </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab("accounts")}
+                className={`relative flex items-center justify-start gap-2.5 rounded-lg px-2.5 py-2.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-[#7FD1C8] ${
+                  activeTab === "accounts"
+                    ? "bg-[#143A3E] text-white"
+                    : "text-[#B4C8C6] hover:bg-white/5 hover:text-white"
+                }`}
+              >
+                {activeTab === "accounts" && (
+                  <span className="absolute bottom-2 left-0 top-2 w-[2px] rounded-full bg-[#7FD1C8]" />
+                )}
+                <KeyRound className="h-4 w-4 shrink-0" />
+                <span className="truncate">Akun Guru</span>
+                <span className="ml-auto rounded-full bg-white/10 px-1.5 text-[10px] font-semibold text-[#CFE0DE]">
+                  {overview?.teachers.length ?? 0}
+                </span>
+              </button>
             </nav>
           </div>
         </aside>
@@ -555,6 +612,7 @@ export default function AdminDashboardPage() {
                 {activeTab === "teachers" && "Monitoring Guru"}
                 {activeTab === "classes" && "Kelas & Siswa"}
                 {activeTab === "export" && "Ekspor Laporan"}
+                {activeTab === "accounts" && "Akun Guru"}
               </strong>
             </div>
 
@@ -1635,9 +1693,165 @@ export default function AdminDashboardPage() {
               </div>
             </section>
           )}
+          {/* SECTION 5: TEACHER ACCOUNTS & CREDENTIAL MANAGEMENT */}
+          {activeTab === "accounts" && (
+            <section className="mt-5 md3-card p-4 sm:p-5 space-y-4">
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <h3 className="flex items-center gap-2 text-lg font-extrabold tracking-tight">
+                    <KeyRound className="h-5 w-5 text-[var(--md-primary)]" />
+                    Daftar Akun Guru Terdaftar ({overview?.teachers.length ?? 0})
+                  </h3>
+                  <p className="mt-1 max-w-[68ch] text-xs leading-relaxed text-[var(--md-on-surface-variant)]">
+                    Lihat username, email, peran, dan status kata sandi setiap guru. Demi keamanan, kata sandi lama di-hash oleh Supabase Auth sehingga tidak dapat ditampilkan — gunakan <strong>Kelola Akun</strong> untuk mengubah username atau me-reset kata sandi baru jika guru lupa.
+                  </p>
+                </div>
+
+                <div className="flex w-full items-center gap-2 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 py-2 sm:w-72">
+                  <Search className="h-4 w-4 shrink-0 text-[var(--md-on-surface-variant)]" />
+                  <input
+                    value={accountQuery}
+                    onChange={(e) => setAccountQuery(e.target.value)}
+                    placeholder="Cari nama, username, email..."
+                    className="w-full bg-transparent text-xs outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="overflow-x-auto rounded-2xl border border-[var(--md-outline-variant)]">
+                <table className="w-full min-w-[760px] text-left text-xs">
+                  <thead className="bg-[var(--md-surface)] text-[11px] uppercase text-[var(--md-on-surface-variant)]">
+                    <tr>
+                      <th className="p-3 w-12">No</th>
+                      <th className="p-3">Nama Guru</th>
+                      <th className="p-3">Username Login</th>
+                      <th className="p-3">Email</th>
+                      <th className="p-3">Peran &amp; Kelas</th>
+                      <th className="p-3">Status Sandi</th>
+                      <th className="p-3 text-right">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--md-outline-variant)] bg-[var(--md-surface)]">
+                    {(() => {
+                      const q = accountQuery.trim().toLowerCase();
+                      const rows = [...(overview?.teachers ?? [])]
+                        .sort((a, b) =>
+                          (b.teacher.created_at ?? "").localeCompare(
+                            a.teacher.created_at ?? ""
+                          )
+                        )
+                        .filter((item) => {
+                          if (!q) return true;
+                          const classesText = item.classes
+                            .map((c) => formatTeacherClassLabel(c.teacherClass))
+                            .join(" ")
+                            .toLowerCase();
+                          return (
+                            item.teacher.name.toLowerCase().includes(q) ||
+                            item.teacher.email_prefix.toLowerCase().includes(q) ||
+                            item.teacher.email.toLowerCase().includes(q) ||
+                            classesText.includes(q)
+                          );
+                        });
+                      if (rows.length === 0) {
+                        return (
+                          <tr>
+                            <td
+                              colSpan={7}
+                              className="p-6 text-center text-[var(--md-on-surface-variant)]"
+                            >
+                              Tidak ada akun guru yang cocok dengan pencarian.
+                            </td>
+                          </tr>
+                        );
+                      }
+                      return rows.map((item, idx) => (
+                        <tr key={item.teacher.id}>
+                          <td className="p-3 tabular-nums text-[var(--md-on-surface-variant)]">
+                            {idx + 1}
+                          </td>
+                          <td className="p-3">
+                            <div className="font-semibold">{item.teacher.name}</div>
+                            {item.teacher.created_at && (
+                              <div className="mt-0.5 text-[10.5px] text-[var(--md-on-surface-variant)]">
+                                Terdaftar:{" "}
+                                {new Date(item.teacher.created_at).toLocaleDateString(
+                                  "id-ID",
+                                  {
+                                    day: "2-digit",
+                                    month: "short",
+                                    year: "numeric",
+                                  }
+                                )}
+                              </div>
+                            )}
+                          </td>
+                          <td className="p-3">
+                            <span className="rounded-full bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)] px-2.5 py-0.5 font-mono-code text-[11px] font-semibold">
+                              {item.teacher.email_prefix}
+                            </span>
+                          </td>
+                          <td className="p-3 text-[var(--md-on-surface-variant)]">
+                            {item.teacher.email}
+                          </td>
+                          <td className="p-3">
+                            <div className="font-semibold text-[var(--md-primary)]">
+                              {ROLE_LABEL[item.teacher.role_type]}
+                            </div>
+                            <div className="mt-0.5 text-[11px] text-[var(--md-on-surface-variant)]">
+                              {item.classes.length > 0
+                                ? item.classes
+                                    .map((c) =>
+                                      formatTeacherClassLabel(c.teacherClass)
+                                    )
+                                    .join(" · ")
+                                : "Belum ada kelas"}
+                            </div>
+                          </td>
+                          <td className="p-3">
+                            {item.teacher.is_default_password ? (
+                              <span className="inline-flex rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[10.5px] font-bold text-amber-800">
+                                Default / Reset
+                              </span>
+                            ) : (
+                              <span className="inline-flex rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-0.5 text-[10.5px] font-bold text-emerald-800">
+                                Sandi Pribadi
+                              </span>
+                            )}
+                          </td>
+                          <td className="p-3 text-right">
+                            <button
+                              type="button"
+                              onClick={() => setEditingAccountTeacher(item.teacher)}
+                              className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-3 text-[11px] font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
+                            >
+                              <KeyRound className="h-3 w-3 text-[var(--md-primary)]" />
+                              Kelola Akun
+                            </button>
+                          </td>
+                        </tr>
+                      ));
+                    })()}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
           </div>
         </main>
       </div>
+
+      {editingAccountTeacher && (
+        <AdminTeacherAccountModal
+          key={editingAccountTeacher.id}
+          teacher={editingAccountTeacher}
+          onClose={() => setEditingAccountTeacher(null)}
+          onSaved={(msg) => {
+            setNotice(msg);
+            setRefreshTick((t) => t + 1);
+          }}
+        />
+      )}
 
       {studentModalOpen && (
         <AdminStudentModal

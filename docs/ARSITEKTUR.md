@@ -1,56 +1,51 @@
-# Arsitektur Sistem Jejak Hadir
+# Arsitektur Sistem Jejak Absen
 
-Dokumen ini menjelaskan arsitektur teknis aktual proyek **Jejak Hadir** (`absensi-sd`) pada repositori ini, meliputi lapisan aplikasi web & Android wrapper, pemisahan akses saluran, skema database PostgreSQL Supabase beserta Row Level Security (RLS), mekanisme sinkronisasi kelas-siswa, struktur endpoint API, hingga alur deployment.
+Dokumen ini merangkum arsitektur teknis aktual repositori **Jejak Absen** (`absensi-sd`), mencakup aplikasi web Next.js, aplikasi Android native Kotlin + Jetpack Compose, pemisahan akses antar saluran, skema database PostgreSQL Supabase dan RLS, alur sinkronisasi data, katalog API, serta panduan setup produksi.
 
----
+## 1. Stack teknologi dan versi inti
 
-## 1. Stack Teknologi & Versi Inti
+Versi diambil langsung dari [package.json](../package.json), [android/build.gradle](../android/build.gradle), dan [android/app/build.gradle](../android/app/build.gradle):
 
-Berdasarkan [package.json](../package.json) dan [android/variables.gradle](../android/variables.gradle):
-
-| Lapisan | Teknologi / Paket | Versi | Peran |
+| Lapisan | Paket / Teknologi | Versi | Fungsi |
 | :--- | :--- | :--- | :--- |
-| **Fullstack Web** | `next` (App Router + Turbopack + `standalone`), `react`, `typescript` | `16.5.2` / `19.3.1` / `6.0.3` | UI Portal Web Admin, UI Mobile Web untuk Android APK, serta REST API Routes server-side. |
-| **Styling & UI** | `tailwindcss` v4, `lucide-react`, `@material/material-color-utilities` | `4.3.5` / `1.92.0` / `0.4.0` | Desain sistem Material Design 3 adaptif (referensi tema `legado-with-MD3`). |
-| **Database & Auth** | Supabase PostgreSQL Cloud (`@supabase/ssr`, `@supabase/supabase-js`) | `0.12.7` / `2.120.1` | Autentikasi berbasis JWT cookie HTTP-only, RPC keamanan login, RLS per peran. |
-| **Android Wrapper** | `@capacitor/core`, `@capacitor/android` | `9.2.0` | Pembungkus APK Android native (`minSdkVersion = 26` / Android 8.0 Oreo, `targetSdkVersion = 37`). |
-| **Barcode & Scanner** | `@yudiel/react-qr-scanner`, `qrcode`, `jsbarcode` | `2.6.0` / `1.5.4` / `3.12.3` | Pemindaian kamera QR Code/Code 128 dan generator kartu barcode statis `STD:<NIS>`. |
-| **Ekspor Laporan** | `exceljs`, `jspdf`, `jspdf-autotable` | `4.4.0` / `4.2.1` / `5.0.9` | Pembuatan laporan Excel `.xlsx` multi-sheet berformula dan dokumen `.pdf` siap cetak. |
-| **Testing & Lint** | `vitest`, `eslint`, `eslint-config-next` | `5.1.2` / `10.17.0` | Unit test logika aturan absensi, theme, channel guard, ekspor Excel/PDF, dan lint. |
+| Fullstack web | `next` (App Router + Turbopack + `standalone`), `react`, `typescript` | `16.5.2` / `19.3.1` / `6.0.3` | Website Portal Admin dan seluruh REST API server-side. |
+| Styling web | `tailwindcss`, `lucide-react`, `@material/material-color-utilities` | `4.3.5` / `1.92.0` / `0.4.0` | Sistem tema dan komponen UI web responsif. |
+| Database dan auth | `@supabase/ssr`, `@supabase/supabase-js` | `0.12.7` / `2.120.1` | Autentikasi Supabase (cookie HTTP-only untuk web, Bearer JWT untuk Android), RPC login, dan RLS per peran. |
+| Android native | AGP, Kotlin Compose & Serialization plugin, Compose BOM | `9.4.1` / `2.3.0` / `2025.05.00` | Aplikasi Android native (`minSdk = 26`, `compileSdk = 36`, `targetSdk = 36`, `versionName = 2.0.0`). |
+| Jaringan Android | `okhttp`, `retrofit`, `kotlinx-serialization-json`, `datastore-preferences` | `4.12.0` / `2.11.0` / `1.8.1` / `1.1.4` | Klien REST ke `https://jejak-absen.vercel.app` dengan interceptor token dan auto-refresh. |
+| Kamera & barcode | `camera-*`, `com.google.mlkit:barcode-scanning`, `com.google.zxing:core` | `1.4.2` / `17.3.0` / `3.5.3` | Scan barcode `QR Code` / `Code 128` bundled di perangkat dan pembuatan gambar kartu barcode siswa. |
+| Ekspor laporan | `exceljs`, `jspdf`, `jspdf-autotable` | `4.4.0` / `4.2.1` / `5.0.9` | Pembuatan file `.xlsx` dan `.pdf` di server. |
+| Testing dan lint | `vitest`, `eslint`, `eslint-config-next`, `junit`, `mockwebserver` | `5.1.2` / `10.17.0` / `16.5.2` / `4.13.2` / `4.12.0` | Pengujian unit web, lint, dan pengujian unit Android. |
 
----
-
-## 2. Arsitektur Tingkat Tinggi (High-Level Architecture)
+## 2. Diagram arsitektur tingkat tinggi
 
 ```mermaid
 flowchart LR
-    subgraph ClientChannels ["Kanal Klien"]
-        Browser["Browser Web Admin\n(UA Browser Standar)"]
-        Apk["APK Android Guru\n(UA Khusus Aplikasi Android)\nminSdk 26 / Android 8+"]
+    subgraph ClientChannels ["Saluran klien"]
+        Browser["Browser Web Admin\n(UA browser standar)"]
+        Apk["Aplikasi Android Native\n(Kotlin + Compose, UA JejakHadirApp/2.0)\nminSdk 26 / Android 8+"]
     end
 
-    subgraph NextEdge ["Next.js 16 Server (Standalone / VPS)"]
+    subgraph NextServer ["Next.js 16 Server (Vercel / Docker)"]
         Proxy["src/proxy.ts\n+ platform-guard.ts"]
-        PagesAdmin["Portal Admin\n/admin, /admin/master"]
-        PagesTeacher["UI Aplikasi Guru\n/dashboard, /scanner,\n/students, /history, /settings"]
+        PagesAdmin["Portal Admin\n/admin, /login, /app-only"]
         ApiAuth["Auth API\n/api/auth/*"]
-        ApiAdmin["Admin APIs\n/api/admin/*"]
-        ApiTeacher["Teacher APIs\n/api/classes, /api/students*,\n/api/attendance/*, /api/export/*"]
+        ApiAdmin["Admin API\n/api/admin/*"]
+        ApiTeacher["Teacher API\n/api/classes, /api/students*,\n/api/attendance/*, /api/export/*, /api/ai/*"]
     end
 
-    subgraph SupabaseCloud ["Supabase PostgreSQL Cloud + Auth"]
+    subgraph SupabaseCloud ["Supabase PostgreSQL + Auth"]
         SupaAuth["auth.users + RPC\nresolve_login_email & is_school_admin"]
-        DbTables["Tables + RLS\nschool_classes, teachers, teacher_classes,\nstudents, attendance_sessions,\nattendance_logs, admin_users"]
+        DbTables["Tabel + RLS\nschool_classes, teachers, teacher_classes,\nstudents, attendance_sessions,\nattendance_logs, admin_users"]
     end
 
-    Browser -->|"/admin*, /api/admin/*"| Proxy
-    Apk -->|"/dashboard*, /scanner*, /api/attendance/*"| Proxy
+    Browser -->|"/admin, /api/admin/*"| Proxy
+    Apk -->|"Bearer JWT + API guru"| Proxy
 
-    Proxy -->|"WEB + Teacher Path -> Redirect /app-only / 403"| Browser
-    Proxy -->|"ANDROID_APP + Admin Path -> Redirect /login / 403"| Apk
+    Proxy -->|"WEB + path guru -> /app-only / 403"| Browser
+    Proxy -->|"ANDROID_APP + path admin -> /login / 403"| Apk
 
     Proxy --> PagesAdmin
-    Proxy --> PagesTeacher
     Proxy --> ApiAuth
     Proxy --> ApiAdmin
     Proxy --> ApiTeacher
@@ -60,35 +55,48 @@ flowchart LR
     ApiTeacher --> DbTables
 ```
 
----
+## 3. Pemisahan saluran akses (Website Admin vs Android native)
 
-## 3. Arsitektur Pemisahan Saluran Akses (Website vs APK Android)
+1. **Identitas aplikasi Android** ([android/app/build.gradle](../android/app/build.gradle)):
+   - `BuildConfig.API_BASE_URL` diarahkan ke `https://jejak-absen.vercel.app`.
+   - `BuildConfig.APP_USER_AGENT` menyertakan token `JejakHadirApp/2.0 (Android Native)`. Token `JejakHadirApp/` dipertahankan agar kompatibel dengan guard server di [platform-guard.ts](../src/lib/platform-guard.ts).
+2. **Guard route Next.js 16** ([src/proxy.ts](../src/proxy.ts) dan [src/lib/platform-guard.ts](../src/lib/platform-guard.ts)):
+   - Browser biasa yang membuka halaman guru (`/dashboard`, `/scanner`, `/students`, `/history`, `/settings`) diarahkan ke `/app-only`, dan panggilan API guru ditolak `403`.
+   - Klien `JejakHadirApp/` yang mengakses `/admin` atau `/api/admin/*` dialihkan ke `/login` atau ditolak `403`.
+3. **Autentikasi ganda (cookie dan Bearer JWT)** ([auth-guard.ts](../src/lib/supabase/auth-guard.ts)):
+   - Website Admin memakai sesi cookie Supabase HTTP-only.
+   - Aplikasi Android memakai header `Authorization: Bearer <accessToken>` yang diperoleh dari `/api/auth/login` atau `/api/auth/register`, dan diperbarui otomatis oleh `TokenRefreshAuthenticator` lewat `/api/auth/refresh` ([ApiClient.kt](../android/app/src/main/java/id/sch/sdn1/absensi/data/remote/ApiClient.kt)).
+   - Saat login, server memeriksa `admin_users` vs `teachers` sehingga akun guru ditolak di browser dan akun admin ditolak di APK.
 
-Sistem menerapkan pemisahan saluran berlapis agar Admin hanya mengakses Portal Website dari browser, sedangkan Guru hanya mengakses aplikasi dari APK Android **Jejak Hadir**:
+## 4. Alur pendaftaran guru baru ke Website Admin
 
-1. **Identitas APK Android** ([capacitor.config.ts](../capacitor.config.ts)):
-   - Konfigurasi `appId` dan `android.appendUserAgent` pada Capacitor menyematkan penanda klien aplikasi Android di setiap request HTTP dari WebView.
-   - Mode muat server: jika environment `CAPACITOR_SERVER_URL` diisi saat `npx cap sync android`, APK langsung membuka URL server; jika kosong, APK memuat shell lokal [cap-shell/index.html](../cap-shell/index.html) agar pengguna dapat mengisikan alamat server secara dinamis (`localStorage`).
-2. **Penjaga Route Next.js 16** ([src/proxy.ts](../src/proxy.ts) & [src/lib/platform-guard.ts](../src/lib/platform-guard.ts)):
-   - **Browser Web (`!isAndroidApp`)** yang mencoba membuka route guru (`/dashboard`, `/scanner`, `/students`, `/history`, `/settings`) otomatis dialihkan ke [/app-only](../src/app/app-only/page.tsx), sedangkan panggilan API guru (`/api/attendance/*`, `/api/students/*`, `/api/classes`, `/api/export/*`, `/api/settings`) ditolak dengan HTTP `403`.
-   - **Aplikasi Android (`isAndroidApp`)** yang mencoba membuka route Admin (`/admin`, `/admin/*`) dialihkan ke `/login`, dan panggilan `/api/admin/*` ditolak dengan HTTP `403`.
-3. **Penjaga Autentikasi & API** ([src/app/api/auth/login/route.ts](../src/app/api/auth/login/route.ts) & [src/lib/supabase/auth-guard.ts](../src/lib/supabase/auth-guard.ts)):
-   - Saat login berhasil, server memeriksa apakah user terdaftar di `public.admin_users` atau `public.teachers`. Akun guru ditolak `403` jika login dari browser biasa; akun Admin ditolak `403` jika login dari APK Android.
-   - Setiap handler API memakai `requireAdminUser(request)` atau `requireAuthenticatedTeacher(request)` untuk menegakkan kembali validasi sesi JWT + kanal akses.
+```mermaid
+flowchart LR
+    A["Android LoginScreen\n(tab Buat Akun)"] --> B["POST /api/auth/register\n(cek kode sekolah + service role)"]
+    B --> C["auth.users + teachers\n+ teacher_classes"]
+    C --> D["Trigger DB:\nschool_classes"]
+    E["Website Admin /admin"] --> F["useAutoSync\n(focus, visible, tiap 10 dtk)"]
+    F --> G["GET /api/admin/overview\n(cache: no-store)"]
+    G --> C
+    G --> H["Deteksi ID guru baru -> banner notice\n+ baris teratas di tab Akun Guru"]
+```
 
----
+- `POST /api/auth/register` ([register/route.ts](../src/app/api/auth/register/route.ts)) memvalidasi kode registrasi sekolah (`timingSafeEqual`, fail-closed `503` jika belum dikonfigurasi), menolak duplikasi email dan username dengan query `.eq()` terpisah di `teachers` dan `admin_users`, membuat user di Supabase Auth (`email_confirm: true`), menyisipkan baris `teachers` (`is_default_password: false`), dan menautkan penugasan kelas lewat `assignTeacherClass`. Jika insert profil atau kelas gagal, user Auth yang baru dibuat dihapus kembali.
+- Trigger `trg_sync_teacher_class_school_class` otomatis mengisi `school_class_id` dan membuat baris baru di `school_classes` bila nama kelas belum ada.
+- Di sisi Website Admin ([admin/page.tsx](../src/app/admin/page.tsx)), `useAutoSync` ([useAutoSyncTick.ts](../src/hooks/useAutoSyncTick.ts)) memanggil ulang `/api/admin/overview` dengan `cache: "no-store"` setiap 10 detik saat halaman terlihat serta setiap kali tab kembali fokus. Jika ditemukan ID guru baru dibanding muatan sebelumnya, banner notifikasi muncul di atas halaman dan akun baru langsung tampil di baris teratas tab **Akun Guru** (diurutkan berdasarkan `created_at` terbaru).
 
-## 4. Arsitektur Database & Sinkronisasi Kelas (Supabase + RLS)
+## 5. Arsitektur database dan sinkronisasi kelas (Supabase + RLS)
 
-Skema database didefinisikan melalui 6 migrasi berurutan di [supabase/migrations/](../supabase/migrations):
-1. `202612150001_absensi_sd_schema.sql`: tabel inti guru, kelas guru, siswa, sesi, dan log absensi + RLS awal.
-2. `202612160001_username_login_security.sql`: penutupan direktori guru anonim + RPC `resolve_login_email`.
+Skema didefinisikan melalui 7 file migrasi berurutan di [supabase/migrations/](../supabase/migrations):
+1. `202612150001_absensi_sd_schema.sql`: tabel inti `teachers`, `teacher_private_settings`, `teacher_classes`, `students`, `attendance_sessions`, dan `attendance_logs` beserta RLS awal.
+2. `202612160001_username_login_security.sql`: penutupan akses anonim direktori guru dan RPC `resolve_login_email`.
 3. `202612160002_clear_dummy_students.sql`: pembersihan data siswa dummy awal.
-4. `202612160003_school_sync_and_admin.sql`: tabel `school_classes`, `admin_users`, `school_class_id`, trigger `trg_sync_teacher_class_school_class`, fungsi `is_school_admin()`, serta kebijakan RLS sinkronisasi kelas.
+4. `202612160003_school_sync_and_admin.sql`: tabel `school_classes`, `admin_users`, trigger `trg_sync_teacher_class_school_class`, fungsi `is_school_admin()`, dan kebijakan RLS sinkronisasi kelas.
 5. `202612160004_unify_both_teacher_classes.sql`: trigger `trg_sync_teacher_role_from_classes` untuk menyinkronkan `teachers.role_type`.
-6. `202612170001_separate_both_teacher_classes.sql`: memisahkan kembali penugasan `HOMEROOM` (Wali Kelas) dan `SUBJECT` (Kelas Bidang) menjadi baris `teacher_classes` terpisah serta memperbarui trigger peran.
+6. `202612170001_separate_both_teacher_classes.sql`: memisahkan penugasan `HOMEROOM` dan `SUBJECT` menjadi baris `teacher_classes` terpisah.
+7. `202612180001_student_lifecycle_sync.sql`: indeks `idx_attendance_logs_student_teacher` dan pembaruan policy `students_select_class_or_admin` agar guru tetap bisa membaca nama/NIS siswa pada log historis setelah siswa pindah kelas atau keluar sekolah (`is_active = false`).
 
-### Diagram Relasi Entitas (ERD)
+### Diagram relasi entitas (ERD)
 
 ```mermaid
 erDiagram
@@ -109,6 +117,7 @@ erDiagram
         text late_cutoff_time
         text wa_mode
         boolean is_default_password
+        timestamptz created_at
     }
     teacher_classes {
         uuid id PK
@@ -163,120 +172,85 @@ erDiagram
     }
 
     school_classes ||--o{ teacher_classes : "menautkan kelas"
-    school_classes ||--o{ students : "memiliki daftar siswa bersama"
+    school_classes ||--o{ students : "daftar siswa bersama"
     teachers ||--o{ teacher_classes : "mengampu"
-    teachers ||--o{ attendance_sessions : "membuka sesi pribadi"
-    teachers ||--o{ attendance_logs : "mencatat log pribadi"
-    teachers ||--o| teacher_private_settings : "menyimpan token WA"
+    teachers ||--o{ attendance_sessions : "sesi pribadi"
+    teachers ||--o{ attendance_logs : "log pribadi"
+    teachers ||--o| teacher_private_settings : "token WA"
     teacher_classes ||--o{ attendance_sessions : "konteks sesi"
     attendance_sessions ||--o{ attendance_logs : "berisi"
     students ||--o{ attendance_logs : "memiliki"
 ```
 
-### Aturan Sinkronisasi & Isolasi Data
-1. **Sinkronisasi Siswa Berbasis Kelas (`school_class_id`)**:
-   - Siswa terikat pada `school_classes.id` (bukan dimiliki eksklusif oleh satu guru). Normalisasi nama kelas (mis. `"Kelas 1A"` dan `"1A"`) disamakan lewat `normalize_class_key()`.
-   - Trigger `trg_sync_teacher_class_school_class` otomatis mengisi `teacher_classes.school_class_id` saat guru ditugaskan. Dengan demikian, Wali Kelas 1A dan Guru Bidang (PJOK/Agama/TIK) yang mengajar kelas 1A langsung melihat daftar siswa serta barcode statis `STD:<NIS>` yang persis sama.
-   - Hak ubah/tambah/hapus data siswa (`INSERT`/`UPDATE`/`DELETE` di `students`) dibatasi lewat RLS hanya untuk **Admin** (`is_school_admin()`) atau **Wali Kelas (`HOMEROOM`)** di `school_class_id` tersebut.
-2. **Isolasi Absensi Antar Guru**:
-   - Tabel `attendance_sessions` dan `attendance_logs` memiliki RLS `SELECT/WRITE` per `teacher_id = auth.uid()`. Guru satu tidak pernah membaca atau mengubah data kehadiran guru lain.
-   - Admin Sekolah memperoleh akses baca seluruh `teachers`, `teacher_classes`, `students`, `attendance_sessions`, dan `attendance_logs` melalui fungsi `SECURITY DEFINER` `public.is_school_admin()`.
-3. **Pemisahan Data Peran Ganda (`BOTH`) & Guru Bidang (`SUBJECT`)**:
-   - Jika 1 guru menjadi Wali Kelas sekaligus Guru Bidang (termasuk pada kelas fisik yang sama), sistem tetap memisahkan entri `teacher_classes` menjadi baris `HOMEROOM` (`Wali: <Kelas>`) dan baris `SUBJECT` (`Bidang <Mapel>: <Kelas>`). Trigger `trg_sync_teacher_role_from_classes` menjaga `teachers.role_type` (`HOMEROOM`, `SUBJECT`, atau `BOTH`) otomatis sinkron.
-   - Baik guru peran ganda (`BOTH`) maupun guru bidang saja (`SUBJECT`) selalu mencatat sesi scan, input manual, histori, dan ekspor Excel/PDF secara terpisah per masing-masing kelas/bidang (`resolveTeacherClassScope` di [src/lib/server-attendance.ts](../src/lib/server-attendance.ts) selalu beroperasi pada satu `teacher_classes.id` spesifik).
+### Aturan sinkronisasi dan isolasi
+- Daftar siswa terikat pada `school_classes.id`, bukan satu guru. Normalisasi nama kelas (mis. `"Kelas 1A"` dan `"1A"`) memakai `normalize_class_key()`.
+- Siswa yang pindah kelas atau keluar sekolah dikelola dari tab **Kelas & Siswa** di Website Admin ([student-admin.ts](../src/lib/student-admin.ts)). Siswa nonaktif (`is_active = false`) hilang dari daftar aktif, *Belum Scan*, dan *Scanner* guru, namun tetap tampil di log absensi lama berkat `fetchHistoricalStudentsForLogs` dan migrasi `202612180001_student_lifecycle_sync.sql`.
+- `attendance_sessions` dan `attendance_logs` dibatasi per `teacher_id = auth.uid()`. Admin membaca seluruh tabel melalui `public.is_school_admin()`.
+- Guru berperan ganda (`BOTH`) memiliki baris `teacher_classes` terpisah untuk `HOMEROOM` dan `SUBJECT` sehingga rekap, histori, dan ekspor tetap terpisah per penugasan.
 
----
+## 6. Katalog endpoint API
 
-## 5. Katalog Endpoint API & Struktur Source Code
+### Autentikasi dan profil
+- `POST /api/auth/login`: resolusi username via `resolve_login_email`, autentikasi ke Supabase Auth, cek kanal `ADMIN` vs `TEACHER`, dan mengembalikan `session` token untuk klien `JejakHadirApp/`.
+- `POST /api/auth/register`: pendaftaran mandiri guru khusus aplikasi Android (`JejakHadirApp/`). Memvalidasi kode sekolah, username (minimal 12 karakter saat daftar baru, boleh spasi, tanpa `@`), membuat akun Auth + profil `teachers` + `teacher_classes`, dan langsung mengembalikan token sesi.
+- `POST /api/auth/refresh`: pembaruan JWT Supabase untuk klien Android.
+- `POST /api/auth/logout`: menutup sesi cookie browser.
+- `POST /api/auth/change-password`: verifikasi sandi lama dan ganti kata sandi akun aktif.
+- `GET /api/me`: mengembalikan profil akun dan daftar kelas guru.
 
-### Endpoint Auth & Profil
-- `POST /api/auth/login` — Resolusi username via RPC `resolve_login_email`, validasi password ke Supabase Auth, dan pengecekan kanal `ADMIN` vs `TEACHER`.
-- `POST /api/auth/logout` — Menutup sesi Supabase cookie.
-- `POST /api/auth/change-password` — Verifikasi sandi lama dan perbarui kata sandi akun aktif (`admin` maupun `guru`).
-- `GET /api/me` — Mengembalikan profil terautentikasi + daftar kelas guru.
+### Portal Website Admin (khusus browser admin)
+- `GET /api/admin/overview?date=YYYY-MM-DD&range=7|14|30`: ringkasan sekolah, daftar seluruh guru, daftar kelas beserta siswa aktif dan nonaktif (`schoolClassesOverview`), serta data grafik trafik (`trafficSeries`) melalui [admin-reports.ts](../src/lib/admin-reports.ts).
+- `GET /api/admin/teacher-attendance?teacherId=...&classId=...&date=YYYY-MM-DD`: detail kehadiran siswa dari hasil scan dan input manual guru terpilih.
+- `POST /api/admin/students` dan `PATCH/DELETE /api/admin/students/[id]`: tambah, edit, pindah kelas, tandai keluar, atau aktifkan ulang siswa ([student-admin.ts](../src/lib/student-admin.ts)).
+- `PATCH /api/admin/teachers/[id]/credentials`: ubah username login (cek konflik `.eq`/`.neq`) dan/atau reset password guru via `auth.admin.updateUserById` tanpa menyimpan password teks biasa. Membutuhkan `SUPABASE_SERVICE_ROLE_KEY`.
+- `GET /api/admin/export/excel?scope=SCHOOL|TEACHER&...`: ekspor `.xlsx` melalui [excel-export.ts](../src/lib/excel-export.ts).
+- `GET /api/admin/export/pdf?scope=SCHOOL|TEACHER&...`: ekspor `.pdf` melalui [pdf-export.ts](../src/lib/pdf-export.ts).
 
-### Endpoint Portal Website Admin (Khusus Browser Admin)
-- `GET /api/admin/overview?date=YYYY-MM-DD&range=7|14|30` — Mengembalikan statistik sekolah, ringkasan 18 guru, daftar seluruh kelas beserta siswa (`schoolClassesOverview`), dan seri data grafik trafik harian (`trafficSeries`) melalui [src/lib/admin-reports.ts](../src/lib/admin-reports.ts).
-- `GET /api/admin/teacher-attendance?teacherId=...&classId=...&date=YYYY-MM-DD` — Mengembalikan detail kehadiran siswa dari hasil scan & input manual guru terpilih untuk kelas/bidang yang dipilih.
-- `GET /api/admin/master` & `POST /api/admin/master` — Menampilkan master kelas/guru/siswa serta aksi `import_students`, `assign_class`, `remove_assignment`.
-- `GET /api/admin/export/excel?scope=SCHOOL|TEACHER&...` — Mengunduh file `.xlsx` 3 sheet menggunakan `ExcelJS` ([src/lib/excel-export.ts](../src/lib/excel-export.ts)).
-- `GET /api/admin/export/pdf?scope=SCHOOL|TEACHER&...` — Mengunduh file `.pdf` laporan sekolah atau per guru menggunakan `jsPDF` + `autoTable` ([src/lib/pdf-export.ts](../src/lib/pdf-export.ts)).
+### Aplikasi Android guru (khusus klien `JejakHadirApp/`)
+- `GET /api/classes`: daftar kelas ampuannya (`teacher_classes`).
+- `GET/POST /api/students` dan `PATCH/DELETE /api/students/[id]`: kelola siswa kelas dan barcode statis `STD:<NIS>`.
+- `GET /api/attendance/today` dan `GET /api/attendance/history`: data absensi harian dan riwayat bulanan guru.
+- `POST /api/attendance/scan`: catat hasil scan kamera atau input NIS (`BARCODE_SCAN`).
+- `POST /api/attendance/manual`: catat status manual (`H`, `T`, `S`, `I`, `A`) beserta keterangan.
+- `GET/PATCH /api/settings`: kelola `late_cutoff_time`, `wa_mode`, dan `teacher_private_settings`.
+- `GET /api/export/excel` dan `GET /api/export/pdf`: ekspor rekap bulanan guru dalam format Excel dan PDF.
+- `POST /api/ai/summary`: ringkasan naratif bulanan via endpoint OpenAI-compatible MaikaVerse ([server-ai.ts](../src/lib/server-ai.ts)).
 
-### Endpoint Aplikasi Android Guru (Khusus Klien Aplikasi Android)
-- `GET /api/classes` — Mengembalikan daftar kelas ampuannya (`teacher_classes`).
-- `GET/POST /api/students`, `POST /api/students/import`, `PATCH/DELETE /api/students/[id]` — Pengelolaan siswa kelas & barcode statis `STD:<NIS>`.
-- `GET /api/attendance/today`, `GET /api/attendance/history` — Rekapan sesi aktif dan histori bulanan milik guru.
-- `POST /api/attendance/scan` — Mencatat scan barcode kamera/NIS (`BARCODE_SCAN`). Sesi `HOMEROOM` otomatis menilai `H` (`<= 07:15` WIB / `late_cutoff_time`) atau `T` (`>` batas jam), sedangkan `SUBJECT` mencatat `H` ([src/lib/attendance-rules.ts](../src/lib/attendance-rules.ts)).
-- `POST /api/attendance/manual` — Mencatat status manual (`H`, `T`, `S`, `I`, `A`) beserta keterangan teks.
-- `GET/PATCH /api/settings` — Mengatur `late_cutoff_time`, `wa_mode` (`OFF`/`WA_LINK`/`GATEWAY`), dan `teacher_private_settings`.
-- `GET /api/export/excel` — Ekspor Excel 3 sheet untuk kelas guru bersangkutan.
-- `POST /api/ai/summary` — Ringkasan naratif kehadiran bulanan via **MaikaVerse AI Gateway** (OpenAI-compatible). Body: `{ classId, month, year }`; memakai `fetchTeacherMonthlyExportData` lalu mengirim snapshot teragregasi ke `/chat/completions` ([src/lib/server-ai.ts](../src/lib/server-ai.ts)).
+### Modul utama kode sumber
+- Web admin: [src/app/admin/page.tsx](../src/app/admin/page.tsx), [AdminMobileBottomNav.tsx](../src/components/AdminMobileBottomNav.tsx), [AdminStudentModal.tsx](../src/components/AdminStudentModal.tsx), [AdminTeacherAccountModal.tsx](../src/components/AdminTeacherAccountModal.tsx), [AttendanceTrafficChart.tsx](../src/components/AttendanceTrafficChart.tsx), [useAutoSyncTick.ts](../src/hooks/useAutoSyncTick.ts).
+- Logika server: [admin-reports.ts](../src/lib/admin-reports.ts), [attendance-rules.ts](../src/lib/attendance-rules.ts), [registration.ts](../src/lib/registration.ts), [student-admin.ts](../src/lib/student-admin.ts), [server-attendance.ts](../src/lib/server-attendance.ts), [server-ai.ts](../src/lib/server-ai.ts), [supabase/server.ts](../src/lib/supabase/server.ts).
+- Android Compose: [MainActivity.kt](../android/app/src/main/java/id/sch/sdn1/absensi/MainActivity.kt), [MainAppScaffold.kt](../android/app/src/main/java/id/sch/sdn1/absensi/ui/navigation/MainAppScaffold.kt), [LoginScreen.kt](../android/app/src/main/java/id/sch/sdn1/absensi/ui/screens/LoginScreen.kt), [DashboardScreen.kt](../android/app/src/main/java/id/sch/sdn1/absensi/ui/screens/DashboardScreen.kt), [ScannerScreen.kt](../android/app/src/main/java/id/sch/sdn1/absensi/ui/screens/ScannerScreen.kt), [StudentsScreen.kt](../android/app/src/main/java/id/sch/sdn1/absensi/ui/screens/StudentsScreen.kt), [HistoryScreen.kt](../android/app/src/main/java/id/sch/sdn1/absensi/ui/screens/HistoryScreen.kt), [SettingsScreen.kt](../android/app/src/main/java/id/sch/sdn1/absensi/ui/screens/SettingsScreen.kt).
+- Data dan jaringan Android: [SessionStore.kt](../android/app/src/main/java/id/sch/sdn1/absensi/data/local/SessionStore.kt), [ApiClient.kt](../android/app/src/main/java/id/sch/sdn1/absensi/data/remote/ApiClient.kt), [JejakHadirApi.kt](../android/app/src/main/java/id/sch/sdn1/absensi/data/remote/JejakHadirApi.kt), [AttendanceRepository.kt](../android/app/src/main/java/id/sch/sdn1/absensi/data/repository/AttendanceRepository.kt), [AppHelpers.kt](../android/app/src/main/java/id/sch/sdn1/absensi/util/AppHelpers.kt).
 
-### Peta Modul Penting (`src/`)
-- `src/components/AppShell.tsx` — Tata letak mobile-first untuk seluruh halaman Aplikasi Guru.
-- `src/components/AttendanceTrafficChart.tsx` — Diagram SVG batang bertumpuk harian + garis tren `% Hadir` + bar perbandingan per kelas untuk Dashboard Admin.
-- `src/components/LegadoThemeProvider.tsx` & `src/lib/md3-theme.ts` — Provider & generator token warna MD3 (`Sora`, `GR`, `Teal`, `Lemon`, `WH`, `Custom`) dengan mode permukaan `light`, `dark`, dan `amoled`.
-- `src/lib/whatsapp.ts` & `src/lib/server-wa.ts` — Normalisasi nomor WA (`62...`), penyusunan template pesan orang tua (`WA_LINK`), dan pengiriman webhook `GATEWAY`.
-- `src/lib/server-ai.ts` — Klien **MaikaVerse AI Gateway** (OpenAI-compatible): baca konfigurasi `MAIKAVERSE_*` dari env server, panggil `/chat/completions`, dan susun snapshot absensi bulanan untuk prompt ringkasan AI.
+## 7. Variabel lingkungan, deployment, dan pengujian
 
----
+### Variabel lingkungan (`.env.example`)
+- `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_ANON_KEY`: URL dan anon key proyek Supabase.
+- `NEXT_PUBLIC_APP_NAME`: `Jejak Absen`.
+- `SUPABASE_SERVICE_ROLE_KEY` (server-side saja): wajib untuk `/api/auth/register` dan `/api/admin/teachers/[id]/credentials`. Jangan gunakan prefix `NEXT_PUBLIC_`.
+- `TEACHER_REGISTRATION_CODE` (server-side saja): kode sekolah wajib untuk pendaftaran mandiri guru dari aplikasi Android.
+- `MAIKAVERSE_BASE_URL`, `MAIKAVERSE_API_KEY`, `MAIKAVERSE_MODEL` (opsional, server-side saja): konfigurasi ringkasan AI bulanan.
 
-## 6. Setup Database, Deployment Produksi & Pengujian
+### Urutan migrasi database Supabase
+Jalankan seluruh file di [supabase/migrations/](../supabase/migrations) sesuai urutan nama file (`202612150001` sampai `202612180001`).
 
-### Variabel Lingkungan (`.env.local`)
-Salin dari [.env.example](../.env.example):
-- `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_ANON_KEY`: koneksi ke Supabase PostgreSQL.
-- `NEXT_PUBLIC_APP_NAME`: `Jejak Hadir`.
-- `CAPACITOR_SERVER_URL`: URL server produksi saat membuild APK Capacitor (opsional).
-- `MAIKAVERSE_BASE_URL`, `MAIKAVERSE_API_KEY`, `MAIKAVERSE_MODEL`: integrasi **MaikaVerse AI Gateway** untuk fitur ringkasan AI (opsional; server-side only, jangan memakai prefix `NEXT_PUBLIC_` agar API key tidak bocor ke browser).
+### Deployment
+- Produksi berjalan di Vercel (project `jejak-absen`, domain aktif `https://jejak-absen.vercel.app`) terhubung ke repositori `Achmadh7/jejak-absen`.
+- Alternatif container memakai [Dockerfile](../Dockerfile) dengan `output: "standalone"` pada [next.config.ts](../next.config.ts).
+- APK debug Android dibangun lokal dengan Gradle atau manual lewat GitHub Actions (`workflow_dispatch` di [.github/workflows/android-build.yml](../.github/workflows/android-build.yml)).
 
-### Urutan Migrasi Database Supabase
-Terapkan seluruh file SQL di [supabase/migrations/](../supabase/migrations) secara berurutan:
-1. `202612150001_absensi_sd_schema.sql`
-2. `202612160001_username_login_security.sql`
-3. `202612160002_clear_dummy_students.sql`
-4. `202612160003_school_sync_and_admin.sql`
-5. `202612160004_unify_both_teacher_classes.sql`
-6. `202612170001_separate_both_teacher_classes.sql`
-
-### Deployment Web Server (Docker / VPS)
-[next.config.ts](../next.config.ts) memakai `output: "standalone"` dan dipaketkan lewat [Dockerfile](../Dockerfile):
-
-```powershell
-docker build `
-  --build-arg NEXT_PUBLIC_SUPABASE_URL="https://your-project-ref.supabase.co" `
-  --build-arg NEXT_PUBLIC_SUPABASE_ANON_KEY="your-anon-key" `
-  --build-arg NEXT_PUBLIC_APP_NAME="Jejak Hadir" `
-  -t jejak-hadir:latest .
-
-docker run -d -p 3000:3000 --name jejak-hadir jejak-hadir:latest
-```
-
-Variabel AI bersifat runtime (server-side), cukup diteruskan saat `docker run` tanpa perlu rebuild image:
-
-```powershell
-docker run -d -p 3000:3000 `
-  -e MAIKAVERSE_BASE_URL="https://maikaverse.cv/v1" `
-  -e MAIKAVERSE_API_KEY="sk-mka-..." `
-  -e MAIKAVERSE_MODEL="brna/deepseek-v4.1-flash" `
-  --name jejak-hadir jejak-hadir:latest
-```
-
-### Build APK Android Guru (Capacitor 9, Android 8.0+ / `minSdk 26`)
-Dikonfigurasi di [android/app/src/main/AndroidManifest.xml](../android/app/src/main/AndroidManifest.xml) dengan izin `INTERNET` dan `CAMERA`:
-
-```powershell
-$env:CAPACITOR_SERVER_URL="https://domain-sekolah-anda"
-npx cap sync android
-.\android\gradlew.bat -p android assembleDebug
-```
-
-Hasil APK berada pada `android/app/build/outputs/apk/debug/app-debug.apk`. Tanpa `CAPACITOR_SERVER_URL`, APK membuka layar konfigurasi URL pada [cap-shell/index.html](../cap-shell/index.html).
-
-### Pengujian & Verifikasi Developer
+### Perintah verifikasi
 ```powershell
 $env:VITE_CONFIG_NATIVE_IGNORE_WARNING="true"
 npm test
 npm run lint
 npm run build
+```
+
+Untuk Android:
+```powershell
+$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
+$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
+Set-Location android
+.\gradlew.bat testDebugUnitTest assembleDebug
 ```

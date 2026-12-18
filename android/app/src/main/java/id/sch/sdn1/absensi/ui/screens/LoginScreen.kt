@@ -1,5 +1,8 @@
 package id.sch.sdn1.absensi.ui.screens
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -13,8 +16,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -25,7 +30,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Button
@@ -33,14 +37,16 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -52,6 +58,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -67,7 +74,12 @@ import id.sch.sdn1.absensi.data.model.TeacherProfile
 import id.sch.sdn1.absensi.data.repository.AttendanceRepository
 import id.sch.sdn1.absensi.data.repository.RepoResult
 import id.sch.sdn1.absensi.ui.theme.JejakColors
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+
+private val InputFillColor = Color(0xFFF3F4F6)
+private val MintDotColor = Color(0xFF2DD4BF)
+private val SubtleLineColor = Color(0xFFE5E7EB)
 
 private data class SubjectClassDraft(
     val subjectName: String = "",
@@ -88,6 +100,23 @@ fun LoginScreen(
 ) {
     val scope = rememberCoroutineScope()
     var isRegisterMode by remember { mutableStateOf(false) }
+
+    // 01: Scale + Fade splash-to-login animation
+    var showSplashOverlay by remember { mutableStateOf(true) }
+    val logoScale = remember { Animatable(0.55f) }
+    val logoAlpha = remember { Animatable(0f) }
+    val backdropAlpha = remember { Animatable(1f) }
+
+    LaunchedEffect(Unit) {
+        launch { logoAlpha.animateTo(1f, tween(340, easing = FastOutSlowInEasing)) }
+        logoScale.animateTo(1.06f, tween(380, easing = FastOutSlowInEasing))
+        logoScale.animateTo(1f, tween(180, easing = FastOutSlowInEasing))
+        delay(120L)
+        launch { logoScale.animateTo(2.8f, tween(520, easing = FastOutSlowInEasing)) }
+        launch { logoAlpha.animateTo(0f, tween(460, easing = FastOutSlowInEasing)) }
+        backdropAlpha.animateTo(0f, tween(540, easing = FastOutSlowInEasing))
+        showSplashOverlay = false
+    }
 
     // Shared & Login fields
     var username by remember { mutableStateOf("") }
@@ -214,107 +243,83 @@ fun LoginScreen(
         }
     }
 
-    val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedBorderColor = JejakColors.Primary,
-        unfocusedBorderColor = JejakColors.OutlineVariant
+    val fieldColors = TextFieldDefaults.colors(
+        focusedContainerColor = InputFillColor,
+        unfocusedContainerColor = InputFillColor,
+        disabledContainerColor = InputFillColor,
+        focusedIndicatorColor = Color.Transparent,
+        unfocusedIndicatorColor = Color.Transparent,
+        disabledIndicatorColor = Color.Transparent,
+        cursorColor = JejakColors.Primary
     )
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(JejakColors.Surface)
-            .imePadding()
-            .padding(20.dp),
-        contentAlignment = Alignment.Center
+            .background(Color.White)
     ) {
-        Surface(
+        // Minimalist White Login / Register Screen
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(24.dp)),
-            shape = RoundedCornerShape(24.dp),
-            color = JejakColors.SurfaceContainer,
-            shadowElevation = 2.dp
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 28.dp),
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
             Column(
-                modifier = Modifier
-                    .verticalScroll(rememberScrollState())
-                    .padding(22.dp),
+                modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                // Left-Aligned Brand Header
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(JejakColors.PrimaryContainer),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.QrCodeScanner,
-                            contentDescription = null,
-                            tint = JejakColors.Primary
-                        )
-                    }
+                    BrandBadge(size = 46.dp, textSize = 18.sp)
                     Column {
                         Text(
-                            text = "JEJAK ABSEN GURU",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.1.sp,
-                            color = JejakColors.Primary
+                            text = "Jejak Absen",
+                            fontSize = 19.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = Color(0xFF0F172A)
                         )
                         Text(
-                            text = if (isRegisterMode) "Buat Akun Guru" else "Masuk Aplikasi Guru",
-                            fontSize = 21.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = JejakColors.OnSurface
+                            text = "SISTEM KEHADIRAN SD",
+                            fontSize = 9.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.sp,
+                            color = Color(0xFF94A3B8)
                         )
                     }
                 }
 
-                // Mode Switcher Pills: Masuk | Buat Akun
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(CircleShape)
-                        .border(1.dp, JejakColors.OutlineVariant, CircleShape)
-                        .background(JejakColors.Surface)
-                        .padding(4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    AuthModePill(
-                        label = "Masuk",
-                        selected = !isRegisterMode,
-                        modifier = Modifier.weight(1f),
-                        onClick = {
-                            isRegisterMode = false
-                            errorMsg = null
-                        }
+                Spacer(modifier = Modifier.height(14.dp))
+
+                // Heading Block
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = if (isRegisterMode) "Buat akun guru" else "Selamat datang",
+                        fontSize = 27.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = (-0.5).sp,
+                        color = Color(0xFF0F172A)
                     )
-                    AuthModePill(
-                        label = "Buat Akun",
-                        selected = isRegisterMode,
-                        modifier = Modifier.weight(1f),
-                        onClick = {
-                            isRegisterMode = true
-                            errorMsg = null
-                        }
+                    Text(
+                        text = if (isRegisterMode) {
+                            "Isi data akun & kelas mengajar secara manual, langsung tersinkron."
+                        } else {
+                            "Masuk dengan akun guru untuk melanjutkan"
+                        },
+                        fontSize = 13.5.sp,
+                        lineHeight = 19.sp,
+                        color = Color(0xFF64748B)
                     )
                 }
 
-                Text(
-                    text = if (isRegisterMode) {
-                        "Daftar akun guru baru, isi Wali Kelas / Guru Bidang secara manual, dan data langsung tersinkron."
-                    } else {
-                        "Gunakan username dan kata sandi guru untuk mencatat kehadiran siswa."
-                    },
-                    fontSize = 12.5.sp,
-                    lineHeight = 18.sp,
-                    color = JejakColors.OnSurfaceVariant
-                )
+                Spacer(modifier = Modifier.height(6.dp))
 
                 if (!errorMsg.isNullOrBlank()) {
                     Box(
@@ -334,24 +339,22 @@ fun LoginScreen(
                 }
 
                 if (isRegisterMode) {
-                    OutlinedTextField(
+                    TextField(
                         value = fullName,
                         onValueChange = { fullName = it },
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Nama Lengkap Guru") },
-                        placeholder = { Text("Contoh: Siti Rahma, S.Pd") },
+                        placeholder = { Text("Nama Lengkap Guru (contoh: Siti Rahma, S.Pd)", fontSize = 13.5.sp) },
                         singleLine = true,
                         shape = RoundedCornerShape(14.dp),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                         colors = fieldColors
                     )
 
-                    OutlinedTextField(
+                    TextField(
                         value = email,
                         onValueChange = { email = it },
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Email") },
-                        placeholder = { Text("contoh@sekolah.sch.id") },
+                        placeholder = { Text("Email (contoh@sekolah.sch.id)", fontSize = 13.5.sp) },
                         singleLine = true,
                         shape = RoundedCornerShape(14.dp),
                         keyboardOptions = KeyboardOptions(
@@ -362,18 +365,18 @@ fun LoginScreen(
                     )
                 }
 
-                OutlinedTextField(
+                TextField(
                     value = username,
                     onValueChange = { username = it },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Username") },
                     placeholder = {
                         Text(
-                            if (isRegisterMode) {
-                                "Min 12 karakter, boleh spasi (contoh: Pak Budi 4A)"
+                            text = if (isRegisterMode) {
+                                "Username (min 12 karakter, boleh spasi)"
                             } else {
-                                "Username akun guru"
-                            }
+                                "Username"
+                            },
+                            fontSize = 13.5.sp
                         )
                     },
                     singleLine = true,
@@ -385,11 +388,11 @@ fun LoginScreen(
                     colors = fieldColors
                 )
 
-                OutlinedTextField(
+                TextField(
                     value = password,
                     onValueChange = { password = it },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Kata Sandi") },
+                    placeholder = { Text("Kata Sandi", fontSize = 13.5.sp) },
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
                     visualTransformation = if (showPassword) {
@@ -405,7 +408,8 @@ fun LoginScreen(
                                 } else {
                                     Icons.Rounded.Visibility
                                 },
-                                contentDescription = "Tampilkan sandi"
+                                contentDescription = "Tampilkan sandi",
+                                tint = Color(0xFF64748B)
                             )
                         }
                     },
@@ -419,13 +423,23 @@ fun LoginScreen(
                     colors = fieldColors
                 )
 
+                if (!isRegisterMode) {
+                    Text(
+                        text = "Lupa kata sandi? Hubungi Admin",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = JejakColors.Primary,
+                        textAlign = TextAlign.End,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+
                 if (isRegisterMode) {
-                    OutlinedTextField(
+                    TextField(
                         value = registrationCode,
                         onValueChange = { registrationCode = it },
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Kode Sekolah") },
-                        placeholder = { Text("Minta kode pendaftaran dari Admin") },
+                        placeholder = { Text("Kode Sekolah (dari Admin)", fontSize = 13.5.sp) },
                         singleLine = true,
                         shape = RoundedCornerShape(14.dp),
                         colors = fieldColors
@@ -435,7 +449,7 @@ fun LoginScreen(
                         text = "Kategori Guru",
                         fontSize = 12.5.sp,
                         fontWeight = FontWeight.Bold,
-                        color = JejakColors.OnSurface
+                        color = Color(0xFF0F172A)
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -462,9 +476,9 @@ fun LoginScreen(
                         Surface(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(16.dp)),
+                                .border(1.dp, SubtleLineColor, RoundedCornerShape(16.dp)),
                             shape = RoundedCornerShape(16.dp),
-                            color = JejakColors.Surface
+                            color = Color(0xFFF9FAFB)
                         ) {
                             Column(
                                 modifier = Modifier.padding(12.dp),
@@ -476,14 +490,14 @@ fun LoginScreen(
                                     fontWeight = FontWeight.Bold,
                                     color = JejakColors.Primary
                                 )
-                                OutlinedTextField(
+                                TextField(
                                     value = homeroomClassName,
                                     onValueChange = { next ->
                                         homeroomClassName = next
                                         homeroomGrade = inferGradeFromClassName(next, homeroomGrade)
                                     },
                                     modifier = Modifier.fillMaxWidth(),
-                                    label = { Text("Nama Kelas Wali (contoh: 4A)") },
+                                    placeholder = { Text("Nama Kelas Wali (contoh: 4A)", fontSize = 13.sp) },
                                     singleLine = true,
                                     shape = RoundedCornerShape(12.dp),
                                     colors = fieldColors
@@ -492,7 +506,7 @@ fun LoginScreen(
                                     text = "Tingkat Kelas",
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = JejakColors.OnSurfaceVariant
+                                    color = Color(0xFF64748B)
                                 )
                                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                     (1..6).forEach { g ->
@@ -511,9 +525,9 @@ fun LoginScreen(
                         Surface(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(16.dp)),
+                                .border(1.dp, SubtleLineColor, RoundedCornerShape(16.dp)),
                             shape = RoundedCornerShape(16.dp),
-                            color = JejakColors.Surface
+                            color = Color(0xFFF9FAFB)
                         ) {
                             Column(
                                 modifier = Modifier.padding(12.dp),
@@ -531,8 +545,8 @@ fun LoginScreen(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .clip(RoundedCornerShape(12.dp))
-                                            .background(JejakColors.SurfaceContainer)
-                                            .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(12.dp))
+                                            .background(Color.White)
+                                            .border(1.dp, SubtleLineColor, RoundedCornerShape(12.dp))
                                             .padding(10.dp),
                                         verticalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
@@ -545,7 +559,7 @@ fun LoginScreen(
                                                 text = "Kelas Bidang #${idx + 1}",
                                                 fontSize = 11.5.sp,
                                                 fontWeight = FontWeight.Bold,
-                                                color = JejakColors.OnSurfaceVariant
+                                                color = Color(0xFF64748B)
                                             )
                                             if (subjectDrafts.size > 1) {
                                                 IconButton(
@@ -561,18 +575,18 @@ fun LoginScreen(
                                                 }
                                             }
                                         }
-                                        OutlinedTextField(
+                                        TextField(
                                             value = draft.subjectName,
                                             onValueChange = { next ->
                                                 subjectDrafts[idx] = draft.copy(subjectName = next)
                                             },
                                             modifier = Modifier.fillMaxWidth(),
-                                            label = { Text("Mata Pelajaran (contoh: PJOK)") },
+                                            placeholder = { Text("Mata Pelajaran (contoh: PJOK)", fontSize = 13.sp) },
                                             singleLine = true,
                                             shape = RoundedCornerShape(12.dp),
                                             colors = fieldColors
                                         )
-                                        OutlinedTextField(
+                                        TextField(
                                             value = draft.className,
                                             onValueChange = { next ->
                                                 subjectDrafts[idx] = draft.copy(
@@ -581,7 +595,7 @@ fun LoginScreen(
                                                 )
                                             },
                                             modifier = Modifier.fillMaxWidth(),
-                                            label = { Text("Nama Kelas (contoh: 4A)") },
+                                            placeholder = { Text("Nama Kelas (contoh: 4A)", fontSize = 13.sp) },
                                             singleLine = true,
                                             shape = RoundedCornerShape(12.dp),
                                             colors = fieldColors
@@ -618,15 +632,15 @@ fun LoginScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.height(6.dp))
 
                 Button(
                     onClick = { if (isRegisterMode) submitRegister() else submitLogin() },
                     enabled = !loading,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp),
-                    shape = CircleShape,
+                        .height(50.dp),
+                    shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = JejakColors.Primary,
                         contentColor = JejakColors.OnPrimary
@@ -641,10 +655,79 @@ fun LoginScreen(
                     } else {
                         Text(
                             text = if (isRegisterMode) "Buat Akun & Masuk" else "Masuk Sekarang",
-                            fontSize = 14.sp,
+                            fontSize = 14.5.sp,
                             fontWeight = FontWeight.Bold
                         )
                     }
+                }
+            }
+
+            // Minimal Footer Mode Switch
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    HorizontalDivider(modifier = Modifier.weight(1f), color = SubtleLineColor)
+                    Text(text = "atau", fontSize = 11.5.sp, color = Color(0xFF94A3B8))
+                    HorizontalDivider(modifier = Modifier.weight(1f), color = SubtleLineColor)
+                }
+
+                Row(
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = if (isRegisterMode) "Sudah punya akun? " else "Belum punya akun guru? ",
+                        fontSize = 13.sp,
+                        color = Color(0xFF64748B)
+                    )
+                    Text(
+                        text = if (isRegisterMode) "Masuk di sini" else "Buat akun baru",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = JejakColors.Primary,
+                        modifier = Modifier.clickable {
+                            isRegisterMode = !isRegisterMode
+                            errorMsg = null
+                        }
+                    )
+                }
+            }
+        }
+
+        // Animation #01 Overlay: Scale + Fade
+        if (showSplashOverlay) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { alpha = backdropAlpha.value }
+                    .background(Color.White),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    modifier = Modifier.graphicsLayer {
+                        scaleX = logoScale.value
+                        scaleY = logoScale.value
+                        alpha = logoAlpha.value
+                    },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    BrandBadge(size = 72.dp, textSize = 27.sp)
+                    Text(
+                        text = "Jejak Absen",
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color(0xFF0F172A)
+                    )
                 }
             }
         }
@@ -652,26 +735,31 @@ fun LoginScreen(
 }
 
 @Composable
-private fun AuthModePill(
-    label: String,
-    selected: Boolean,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
+private fun BrandBadge(
+    size: androidx.compose.ui.unit.Dp,
+    textSize: androidx.compose.ui.unit.TextUnit
 ) {
     Box(
-        modifier = modifier
-            .clip(CircleShape)
-            .background(if (selected) JejakColors.Primary else Color.Transparent)
-            .clickable(onClick = onClick)
-            .padding(vertical = 9.dp),
+        modifier = Modifier
+            .size(size)
+            .clip(RoundedCornerShape(size * 0.28f))
+            .background(JejakColors.Primary),
         contentAlignment = Alignment.Center
     ) {
         Text(
-            text = label,
-            fontSize = 12.5.sp,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-            color = if (selected) JejakColors.OnPrimary else JejakColors.OnSurfaceVariant
+            text = "JA",
+            fontSize = textSize,
+            fontWeight = FontWeight.Black,
+            color = Color.White,
+            letterSpacing = (-0.5).sp
+        )
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = size * 0.16f, end = size * 0.16f)
+                .size(size * 0.14f)
+                .clip(CircleShape)
+                .background(MintDotColor)
         )
     }
 }
