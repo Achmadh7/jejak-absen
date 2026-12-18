@@ -1,0 +1,16 @@
+.git
+.github
+.env
+.env.*
+node_modules
+.next
+out
+android
+docs
+tests
+supabase
+*.tsbuildinfo
+*.apk
+*.aab
+*.jks
+*.keystore

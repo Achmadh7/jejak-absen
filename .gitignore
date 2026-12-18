@@ -13,14 +13,24 @@ out/
 # misc
 .DS_Store
 *.pem
+# env files (allow only .env.example)
 .env
-.env*.local
+.env.*
 !.env.example
 
-# android generated build artifacts
+# TypeScript build cache
+*.tsbuildinfo
+
+# android generated build artifacts & signing keys
 android/.gradle/
 android/app/build/
 android/build/
 android/captures/
 android/.idea/
 android/local.properties
+*.apk
+*.aab
+*.jks
+*.keystore
+keystore.properties
+google-services.json
