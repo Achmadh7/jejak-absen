@@ -1,6 +1,8 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 
-const serverUrl = process.env.CAPACITOR_SERVER_URL?.trim();
+const DEFAULT_CAPACITOR_SERVER_URL = "https://jejak-hadir-amber.vercel.app";
+const serverUrl =
+  process.env.CAPACITOR_SERVER_URL?.trim() || DEFAULT_CAPACITOR_SERVER_URL;
 
 const config: CapacitorConfig = {
   appId: "id.sch.sdn1.absensi",
