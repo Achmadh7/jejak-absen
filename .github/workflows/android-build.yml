@@ -1,7 +1,10 @@
-name: Build Android Native Debug APK
+name: Android APK
 
 on:
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 concurrency:
   group: android-debug-${{ github.ref }}
@@ -9,8 +12,9 @@ concurrency:
 
 jobs:
   build-debug:
-    name: Build Debug APK
+    name: Test & Build Debug APK
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     steps:
       - name: Checkout repository
@@ -25,12 +29,29 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Ensure Android SDK 37.1 is installed
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          if [ ! -d "$ANDROID_HOME/platforms/android-37.1" ]; then
+            "$SDKMANAGER" "platforms;android-37.1"
+          fi
+
       - name: Make gradlew executable
         run: chmod +x android/gradlew
 
-      - name: Run Android Unit Tests & Build Debug APK
+      - name: Run Unit Tests & Build Debug APK
         working-directory: android
         run: ./gradlew testDebugUnitTest assembleDebug --no-daemon --stacktrace
+
+      - name: Upload Test Report on Failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-unit-test-report
+          path: android/app/build/reports/tests/testDebugUnitTest/
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
