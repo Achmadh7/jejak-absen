@@ -2,6 +2,7 @@
 
 import {
   FileSpreadsheet,
+  GraduationCap,
   Home,
   LogOut,
   QrCode,
@@ -30,13 +31,24 @@ const ROLE_LABELS: Record<TeacherProfile["role_type"], string> = {
   BOTH: "Wali Kelas + Guru Bidang",
 };
 
+/**
+ * Urutan navbar mengikuti mockup: tombol Scan QR berada di tengah (slot ke-3).
+ */
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Beranda", icon: Home },
-  { href: "/scanner", label: "Scan QR", icon: QrCode },
   { href: "/students", label: "Siswa", icon: Users },
+  { href: "/scanner", label: "Scan QR", icon: QrCode, center: true },
   { href: "/history", label: "Rekap", icon: FileSpreadsheet },
   { href: "/settings", label: "Setelan", icon: Settings },
 ];
+
+function initialsOf(name: string) {
+  const parts = name
+    .replace(/[^A-Za-z\u00C0-\u00FF\s]/g, " ")
+    .split(/\s+/)
+    .filter(Boolean);
+  return `${parts[0]?.[0] ?? "G"}${parts[1]?.[0] ?? ""}`.toUpperCase();
+}
 
 export function AppShell({
   teacher,
@@ -54,70 +66,80 @@ export function AppShell({
     router.replace("/login");
   }
 
-  return (
-    <div className="min-h-screen flex flex-col bg-[var(--md-surface)] text-[var(--md-on-surface)] pb-20 md:pb-8">
-      <header className="no-print sticky top-0 z-30 border-b border-[var(--md-outline-variant)] bg-[var(--md-surface)]/95 backdrop-blur">
-        <div className="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-base font-bold tracking-tight truncate">
-                {teacher.name}
-              </span>
-              <span className="inline-flex items-center rounded-full bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)] px-2.5 py-0.5 text-[11px] font-semibold">
-                {ROLE_LABELS[teacher.role_type]}
-              </span>
-            </div>
-            <p className="text-xs text-[var(--md-on-surface-variant)] truncate">
-              {teacher.school_name} | Ruang Data Terisolasi ({teacher.email_prefix})
-            </p>
-          </div>
+  const isActive = (href: string) =>
+    pathname === href || pathname.startsWith(`${href}/`);
 
-          <div className="flex items-center gap-2">
-            {classes.length > 0 && (
-              <select
-                aria-label="Pilih kelas atau sesi"
-                value={selectedClassId}
-                onChange={(e) => onSelectClass(e.target.value)}
-                className="min-h-[40px] max-w-[250px] rounded-xl border border-[var(--md-outline)] bg-[var(--md-surface-container)] px-3 text-xs font-semibold"
-              >
-                {classes.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {formatTeacherClassLabel(c)}
-                  </option>
-                ))}
-              </select>
-            )}
+  return (
+    <div className="min-h-screen flex flex-col bg-[var(--md-surface)] text-[var(--md-on-surface)] pb-[calc(86px+env(safe-area-inset-bottom))] md:pb-8">
+      <header className="no-print sticky top-0 z-30 border-b border-[var(--md-outline-variant)] bg-[var(--md-surface-container)]/95 backdrop-blur">
+        <div className="max-w-5xl mx-auto px-4 py-3 space-y-2.5">
+          <div className="flex items-center gap-2.5">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--md-primary-container)] text-xs font-bold text-[var(--md-on-primary-container)]">
+              {initialsOf(teacher.name)}
+            </span>
+            <div className="min-w-0 flex-1">
+              <strong className="block truncate text-sm font-semibold leading-tight">
+                {teacher.name}
+              </strong>
+              <p className="truncate text-[11px] text-[var(--md-on-surface-variant)]">
+                {ROLE_LABELS[teacher.role_type]} · {teacher.school_name}
+              </p>
+            </div>
             <button
               type="button"
               onClick={handleLogout}
               title="Keluar akun guru"
-              className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl border border-[var(--md-outline-variant)] hover:bg-[var(--md-surface-container)] px-2.5 text-xs font-medium gap-1.5"
+              className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-[10px] border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-3 text-xs font-semibold text-[var(--md-on-surface)] transition-colors hover:border-[var(--md-primary)]"
             >
-              <LogOut className="w-4 h-4" />
+              <LogOut className="h-4 w-4" />
               <span className="hidden sm:inline">Keluar</span>
             </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {classes.length > 0 && (
+              <label className="flex min-h-[42px] min-w-0 flex-1 items-center gap-2 rounded-[10px] border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-3 sm:max-w-[300px]">
+                <GraduationCap className="h-4 w-4 shrink-0 text-[var(--md-primary)]" />
+                <span className="sr-only">Pilih kelas atau sesi</span>
+                <select
+                  aria-label="Pilih kelas atau sesi"
+                  value={selectedClassId}
+                  onChange={(e) => onSelectClass(e.target.value)}
+                  className="min-h-[40px] w-full min-w-0 bg-transparent text-xs font-semibold outline-none"
+                >
+                  {classes.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {formatTeacherClassLabel(c)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <span className="hidden text-[11px] text-[var(--md-on-surface-variant)] sm:inline">
+              @{teacher.email_prefix}
+            </span>
           </div>
         </div>
 
         {/* Desktop top navigation strip */}
         <nav
           aria-label="Navigasi utama desktop"
-          className="hidden md:flex max-w-5xl mx-auto px-4 pb-2.5 gap-1.5"
+          className="hidden md:flex max-w-5xl mx-auto px-4 pb-3 gap-1.5"
         >
           {NAV_ITEMS.map((item) => {
-            const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+            const active = isActive(item.href);
             const Icon = item.icon;
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`min-h-[40px] inline-flex items-center gap-2 rounded-xl px-3.5 text-xs font-semibold transition-colors ${
+                className={`inline-flex min-h-[40px] items-center gap-2 rounded-[10px] px-3.5 text-xs font-semibold transition-colors ${
                   active
                     ? "bg-[var(--md-primary)] text-[var(--md-on-primary)]"
                     : "text-[var(--md-on-surface-variant)] hover:bg-[var(--md-surface-container)]"
                 }`}
               >
-                <Icon className="w-4 h-4" />
+                <Icon className="h-4 w-4" />
                 {item.label}
               </Link>
             );
@@ -125,12 +147,13 @@ export function AppShell({
         </nav>
 
         {teacher.is_default_password && (
-          <div className="bg-[var(--md-secondary-container)] text-[var(--md-on-secondary-container)] border-t border-[var(--md-outline-variant)]">
+          <div className="border-t border-[#E6D2A8] bg-[#F6EBD6] text-[#865715]">
             <div className="max-w-5xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
               <div className="flex items-center gap-2 font-medium">
                 <ShieldAlert className="w-4 h-4 shrink-0" />
                 <span>
-                  Anda masih memakai kata sandi bawaan admin. Ganti kata sandi agar akun pribadi tetap aman.
+                  Anda masih memakai kata sandi bawaan admin. Ganti kata sandi
+                  agar akun pribadi tetap aman.
                 </span>
               </div>
               {onOpenChangePassword ? (
@@ -155,39 +178,64 @@ export function AppShell({
         {children}
       </main>
 
-      {/* Mobile bottom navigation bar (Legado MD3 pill style) */}
+      {/* Mobile bottom navigation: tombol Scan QR bulat di tengah navbar */}
       <nav
         aria-label="Navigasi utama ponsel"
-        className="no-print md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[var(--md-outline-variant)] bg-[var(--md-surface)]/95 backdrop-blur px-2 py-1.5"
+        className="no-print md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[var(--md-outline-variant)] bg-[var(--md-surface-container)]/95 backdrop-blur"
+        style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
-        <div className="grid grid-cols-5 gap-1 max-w-lg mx-auto">
+        <div className="mx-auto grid h-[66px] max-w-lg grid-cols-5 items-end px-2">
           {NAV_ITEMS.map((item) => {
-            const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+            const active = isActive(item.href);
             const Icon = item.icon;
+
+            if (item.center) {
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-label="Scan QR kartu siswa"
+                  aria-current={active ? "page" : undefined}
+                  className="relative flex h-full flex-col items-center justify-end pb-2 text-[10px] font-semibold"
+                >
+                  <span
+                    className={`absolute -top-[22px] left-1/2 grid h-[54px] w-[54px] -translate-x-1/2 place-items-center rounded-full border-4 border-[var(--md-surface-container)] text-white shadow-[0_8px_18px_-6px_rgba(13,110,110,0.65)] transition-colors ${
+                      active
+                        ? "bg-[var(--md-on-primary-container)] ring-2 ring-[var(--md-primary)]/30"
+                        : "bg-[var(--md-primary)] hover:bg-[var(--md-on-primary-container)]"
+                    }`}
+                  >
+                    <Icon className="h-[22px] w-[22px]" strokeWidth={2} />
+                  </span>
+                  <span
+                    className={
+                      active
+                        ? "font-bold text-[var(--md-primary)]"
+                        : "text-[var(--md-on-surface-variant)]"
+                    }
+                  >
+                    Scan
+                  </span>
+                </Link>
+              );
+            }
+
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className="min-h-[48px] flex flex-col items-center justify-center rounded-2xl text-[11px] font-semibold gap-0.5"
+                aria-current={active ? "page" : undefined}
+                className={`flex h-full flex-col items-center justify-end gap-1 pb-2 text-[10px] font-semibold transition-colors ${
+                  active
+                    ? "font-bold text-[var(--md-primary)]"
+                    : "text-[var(--md-on-surface-variant)] hover:text-[var(--md-primary)]"
+                }`}
               >
-                <span
-                  className={`px-3 py-1 rounded-full transition-colors ${
-                    active
-                      ? "bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)]"
-                      : "text-[var(--md-on-surface-variant)]"
-                  }`}
-                >
-                  <Icon className="w-4 h-4" />
-                </span>
-                <span
-                  className={
-                    active
-                      ? "text-[var(--md-primary)] font-bold"
-                      : "text-[var(--md-on-surface-variant)]"
-                  }
-                >
-                  {item.label}
-                </span>
+                <Icon
+                  className="h-5 w-5"
+                  strokeWidth={active ? 2.3 : 1.8}
+                />
+                <span>{item.label}</span>
               </Link>
             );
           })}

@@ -108,6 +108,7 @@ export default function AdminDashboardPage() {
   const router = useRouter();
   const { presetId, surfaceMode, setPresetId, setSurfaceMode } =
     useLegadoTheme();
+  const corporateTheme = presetId === "sora" && surfaceMode === "light";
 
   const [activeTab, setActiveTab] = useState<AdminSectionTab>("overview");
   const [dateStr, setDateStr] = useState(() =>
@@ -365,117 +366,142 @@ export default function AdminDashboardPage() {
       : null;
 
   return (
-    <div className="min-h-screen bg-[var(--md-surface)] text-[var(--md-on-surface)]">
+    <div
+      className={`${
+        corporateTheme ? "jh-admin " : ""
+      }min-h-screen bg-[var(--md-surface)] text-[var(--md-on-surface)]`}
+    >
       <div className="mx-auto flex max-w-[1440px] flex-col lg:flex-row">
         {/* Desktop Sidebar / Mobile Header Navigation */}
-        <aside className="border-b border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-72 lg:shrink-0 lg:flex-col lg:justify-between lg:border-b-0 lg:border-r">
+        <aside className="border-b border-[#1C3A3F] bg-[#0C2328] text-[#DCE7E5] lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-[246px] lg:shrink-0 lg:flex-col lg:justify-between lg:border-b-0 lg:border-r">
           <div className="p-4 sm:p-5">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[var(--md-primary)] text-[var(--md-on-primary)]">
-                <ShieldCheck className="h-5 w-5" />
+            <div className="flex items-center gap-2.5 px-1">
+              <div className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[9px] border border-white/15 bg-[#0D6E6E]/60 text-[#BFE6E1]">
+                <ShieldCheck className="h-[18px] w-[18px]" />
               </div>
               <div className="min-w-0">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--md-primary)]">
-                  Portal Web Admin
-                </p>
-                <h1 className="truncate text-base font-extrabold tracking-tight">
+                <p className="jh-serif truncate text-[16px] leading-none text-white">
                   Jejak Hadir
-                </h1>
+                </p>
+                <p className="mt-1 text-[9.5px] font-bold uppercase tracking-[0.18em] text-[#7E9C99]">
+                  Portal Admin
+                </p>
               </div>
             </div>
 
-            <p className="mt-2 truncate text-xs text-[var(--md-on-surface-variant)]">
-              {overview?.admin.school_name ?? "SD Negeri Nusantara"} ·{" "}
-              <span className="font-semibold text-[var(--md-on-surface)]">
-                {overview?.admin.full_name ?? "Admin Sekolah"}
+            <div className="mt-4 rounded-[10px] border border-white/10 bg-white/[0.03] px-3 py-2.5">
+              <span className="block text-[9px] font-bold uppercase tracking-[0.15em] text-[#7E9C99]">
+                Sekolah aktif
               </span>
-            </p>
+              <strong className="mt-0.5 block truncate text-[12.5px] font-semibold text-white">
+                {overview?.admin.school_name ?? "SD Negeri Nusantara"}
+              </strong>
+              <small className="block truncate text-[11px] text-[#9BB2AF]">
+                {overview?.admin.full_name ?? "Admin Sekolah"} · Admin
+              </small>
+            </div>
 
             {/* Primary Navigation */}
+            <p className="mt-5 px-1 text-[9.5px] font-bold uppercase tracking-[0.16em] text-[#6B8A87]">
+              Menu Utama
+            </p>
             <nav
-              className="mt-5 grid grid-cols-3 gap-1.5 lg:grid-cols-1 lg:gap-1"
+              className="mt-1.5 grid grid-cols-3 gap-1.5 lg:grid-cols-1 lg:gap-0.5"
               aria-label="Menu Dashboard Admin"
             >
               <button
                 type="button"
                 onClick={() => setActiveTab("overview")}
-                className={`flex items-center justify-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-bold transition focus-visible:outline-2 focus-visible:outline-[var(--md-primary)] lg:justify-start lg:text-sm ${
+                className={`relative flex items-center justify-center gap-2.5 rounded-lg px-2.5 py-2.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-[#7FD1C8] lg:justify-start ${
                   activeTab === "overview"
-                    ? "bg-[var(--md-primary)] text-[var(--md-on-primary)]"
-                    : "text-[var(--md-on-surface-variant)] hover:bg-[var(--md-surface)]"
+                    ? "bg-[#143A3E] text-white"
+                    : "text-[#B4C8C6] hover:bg-white/5 hover:text-white"
                 }`}
               >
+                {activeTab === "overview" && (
+                  <span className="absolute bottom-2 left-0 top-2 hidden w-[2px] rounded-full bg-[#7FD1C8] lg:block" />
+                )}
                 <BarChart3 className="h-4 w-4 shrink-0" />
-                <span className="truncate">Overview &amp; Grafik</span>
+                <span className="truncate">Ringkasan</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setActiveTab("teachers")}
-                className={`flex items-center justify-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-bold transition focus-visible:outline-2 focus-visible:outline-[var(--md-primary)] lg:justify-start lg:text-sm ${
+                className={`relative flex items-center justify-center gap-2.5 rounded-lg px-2.5 py-2.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-[#7FD1C8] lg:justify-start ${
                   activeTab === "teachers"
-                    ? "bg-[var(--md-primary)] text-[var(--md-on-primary)]"
-                    : "text-[var(--md-on-surface-variant)] hover:bg-[var(--md-surface)]"
+                    ? "bg-[#143A3E] text-white"
+                    : "text-[#B4C8C6] hover:bg-white/5 hover:text-white"
                 }`}
               >
+                {activeTab === "teachers" && (
+                  <span className="absolute bottom-2 left-0 top-2 hidden w-[2px] rounded-full bg-[#7FD1C8] lg:block" />
+                )}
                 <Users className="h-4 w-4 shrink-0" />
-                <span className="truncate">Semua Guru ({overview?.teachers.length ?? 0})</span>
+                <span className="truncate">Monitoring Guru</span>
+                <span className="ml-auto hidden rounded-full bg-white/10 px-1.5 text-[10px] font-semibold text-[#CFE0DE] lg:inline">
+                  {overview?.teachers.length ?? 0}
+                </span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setActiveTab("classes")}
-                className={`flex items-center justify-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-bold transition focus-visible:outline-2 focus-visible:outline-[var(--md-primary)] lg:justify-start lg:text-sm ${
+                className={`relative flex items-center justify-center gap-2.5 rounded-lg px-2.5 py-2.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-[#7FD1C8] lg:justify-start ${
                   activeTab === "classes"
-                    ? "bg-[var(--md-primary)] text-[var(--md-on-primary)]"
-                    : "text-[var(--md-on-surface-variant)] hover:bg-[var(--md-surface)]"
+                    ? "bg-[#143A3E] text-white"
+                    : "text-[#B4C8C6] hover:bg-white/5 hover:text-white"
                 }`}
               >
+                {activeTab === "classes" && (
+                  <span className="absolute bottom-2 left-0 top-2 hidden w-[2px] rounded-full bg-[#7FD1C8] lg:block" />
+                )}
                 <GraduationCap className="h-4 w-4 shrink-0" />
-                <span className="truncate">
-                  Kelas &amp; Siswa ({overview?.schoolClassesOverview.length ?? 0})
+                <span className="truncate">Kelas &amp; Siswa</span>
+                <span className="ml-auto hidden rounded-full bg-white/10 px-1.5 text-[10px] font-semibold text-[#CFE0DE] lg:inline">
+                  {overview?.schoolClassesOverview.length ?? 0}
                 </span>
               </button>
             </nav>
 
             {/* Quick School Exports */}
-            <div className="mt-5 hidden rounded-2xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] p-3.5 lg:block">
-              <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--md-on-surface-variant)]">
+            <div className="mt-5 hidden rounded-[10px] border border-white/10 bg-white/[0.03] p-3 lg:block">
+              <p className="text-[9px] font-bold uppercase tracking-[0.15em] text-[#7E9C99]">
                 Ekspor Laporan Sekolah
               </p>
-              <p className="mt-0.5 text-[11px] text-[var(--md-on-surface-variant)]">
+              <p className="mt-1 text-[11px] leading-relaxed text-[#9BB2AF]">
                 Rekap semua guru, seluruh kelas, dan log scan tanggal {dateStr}.
               </p>
               <div className="mt-2.5 space-y-2">
                 <a
                   href={schoolExcelUrl}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--md-primary)] px-3 py-2 text-xs font-bold text-[var(--md-on-primary)] transition hover:opacity-95"
+                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#0D6E6E] px-3 py-2 text-[11.5px] font-semibold text-white transition hover:bg-[#0A5353]"
                 >
-                  <FileSpreadsheet className="h-4 w-4" />
-                  Ekspor Excel Sekolah (.xlsx)
+                  <FileSpreadsheet className="h-3.5 w-3.5" />
+                  Ekspor Excel Sekolah
                 </a>
                 <a
                   href={schoolPdfUrl}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-3 py-2 text-xs font-bold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)]"
+                  className="flex w-full items-center justify-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-[11.5px] font-semibold text-[#DCE7E5] transition hover:bg-white/10"
                 >
-                  <FileText className="h-4 w-4 text-[var(--md-primary)]" />
-                  Ekspor PDF Sekolah (.pdf)
+                  <FileText className="h-3.5 w-3.5 text-[#8FE0D6]" />
+                  Ekspor PDF Sekolah
                 </a>
               </div>
             </div>
           </div>
 
           {/* Bottom Sidebar Controls (Theme, Master Link, Password, Logout) */}
-          <div className="border-t border-[var(--md-outline-variant)] p-4 sm:p-5">
+          <div className="border-t border-white/10 p-4 sm:p-5">
             <div className="hidden lg:block">
-              <div className="flex items-center justify-between text-[11px] font-semibold text-[var(--md-on-surface-variant)]">
+              <div className="flex items-center justify-between text-[10.5px] font-semibold text-[#9BB2AF]">
                 <span>Tema MD3</span>
                 <button
                   type="button"
                   onClick={() =>
                     setSurfaceMode(surfaceMode === "light" ? "dark" : "light")
                   }
-                  className="inline-flex items-center gap-1 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-2 py-0.5 text-[11px] font-semibold text-[var(--md-on-surface)]"
+                  className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/5 px-2 py-0.5 text-[10.5px] font-semibold text-[#DCE7E5]"
                 >
                   {surfaceMode === "light" ? (
                     <>
@@ -495,10 +521,10 @@ export default function AdminDashboardPage() {
                     type="button"
                     onClick={() => setPresetId(preset.id)}
                     title={preset.subtitle}
-                    className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold transition ${
+                    className={`rounded-full border px-2 py-0.5 text-[10.5px] font-semibold transition ${
                       presetId === preset.id
-                        ? "border-[var(--md-primary)] bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)]"
-                        : "border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[var(--md-on-surface-variant)]"
+                        ? "border-[#7FD1C8] bg-[#143A3E] text-white"
+                        : "border-white/10 bg-white/5 text-[#B4C8C6]"
                     }`}
                   >
                     {preset.label}
@@ -510,16 +536,16 @@ export default function AdminDashboardPage() {
             <div className="mt-0 flex flex-wrap items-center gap-2 lg:mt-4">
               <Link
                 href="/admin/master"
-                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3 py-2 text-xs font-bold hover:border-[var(--md-primary)]"
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-[11px] font-semibold text-[#DCE7E5] hover:bg-white/10"
               >
-                <Database className="h-3.5 w-3.5 text-[var(--md-primary)]" />
+                <Database className="h-3.5 w-3.5 text-[#8FE0D6]" />
                 Master Siswa &amp; Guru
               </Link>
               <button
                 type="button"
                 onClick={() => setPwOpen(true)}
                 title="Ubah kata sandi Admin"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3 py-2 text-xs font-semibold hover:border-[var(--md-primary)]"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-[11px] font-semibold text-[#DCE7E5] hover:bg-white/10"
               >
                 <KeyRound className="h-3.5 w-3.5" />
                 Sandi
@@ -528,7 +554,7 @@ export default function AdminDashboardPage() {
                 type="button"
                 onClick={handleLogout}
                 title="Keluar dari akun Admin"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50 dark:text-rose-300"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-[11px] font-semibold text-[#F2B8C0] hover:bg-white/10"
               >
                 <LogOut className="h-3.5 w-3.5" />
                 Keluar
@@ -538,26 +564,21 @@ export default function AdminDashboardPage() {
         </aside>
 
         {/* Main Workspace */}
-        <main className="min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
+        <main className="min-w-0 flex-1">
           {/* Top Utility Bar */}
-          <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--md-outline-variant)] pb-4">
-            <div>
-              <p className="text-xs font-semibold text-[var(--md-primary)]">
-                {activeTab === "overview" && "Ringkasan Operasional Sekolah"}
-                {activeTab === "teachers" &&
-                  "Monitoring Kehadiran Per Guru (Sinkron Aplikasi Android)"}
-                {activeTab === "classes" &&
-                  "Direktori Kelas, Wali Kelas, Guru Bidang & Daftar Siswa"}
-              </p>
-              <h2 className="text-xl font-extrabold tracking-tight sm:text-2xl">
-                {activeTab === "overview" && "Dashboard Kepala Sekolah & Admin"}
-                {activeTab === "teachers" && "Data Absen dari Setiap Guru"}
-                {activeTab === "classes" && "Semua Kelas Beserta Nama Siswa"}
-              </h2>
+          <header className="flex flex-wrap items-center gap-2 border-b border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-4 py-3 sm:px-6 lg:px-8">
+            <div className="hidden items-center gap-2 text-[11.5px] text-[var(--md-on-surface-variant)] md:flex">
+              <span>Portal Admin</span>
+              <span className="opacity-40">/</span>
+              <strong className="font-semibold text-[var(--md-on-surface)]">
+                {activeTab === "overview" && "Ringkasan"}
+                {activeTab === "teachers" && "Monitoring Guru"}
+                {activeTab === "classes" && "Kelas & Siswa"}
+              </strong>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <label className="inline-flex items-center gap-2 rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-3 py-2 text-xs font-semibold">
+            <div className="flex flex-wrap items-center gap-2 md:ml-auto">
+              <label className="inline-flex items-center gap-2 rounded-[10px] border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3 py-1.5 text-xs font-semibold">
                 <Calendar className="h-3.5 w-3.5 text-[var(--md-primary)]" />
                 <span className="sr-only">Pilih tanggal rekap</span>
                 <input
@@ -572,7 +593,7 @@ export default function AdminDashboardPage() {
                 type="button"
                 onClick={handleRefresh}
                 disabled={loading}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-3 py-2 text-xs font-semibold hover:border-[var(--md-primary)] disabled:opacity-60"
+                className="jh-btn jh-btn-ghost min-h-[36px] px-3 text-xs"
               >
                 <RefreshCw
                   className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
@@ -584,14 +605,14 @@ export default function AdminDashboardPage() {
               <div className="flex items-center gap-2 lg:hidden">
                 <a
                   href={schoolExcelUrl}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--md-primary)] px-3 py-2 text-xs font-bold text-[var(--md-on-primary)]"
+                  className="jh-btn jh-btn-primary min-h-[36px] px-3 text-[11.5px]"
                 >
                   <FileSpreadsheet className="h-3.5 w-3.5" />
                   Excel Sekolah
                 </a>
                 <a
                   href={schoolPdfUrl}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-3 py-2 text-xs font-bold"
+                  className="jh-btn jh-btn-ghost min-h-[36px] px-3 text-[11.5px]"
                 >
                   <FileText className="h-3.5 w-3.5 text-[var(--md-primary)]" />
                   PDF Sekolah
@@ -600,83 +621,132 @@ export default function AdminDashboardPage() {
             </div>
           </header>
 
-          {notice && (
-            <div className="mt-4 rounded-2xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
-              {notice}
+          <div className="px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <span className="jh-eyebrow">
+                  {activeTab === "overview" && `Semester Ganjil · ${dateStr}`}
+                  {activeTab === "teachers" && "Monitoring Guru"}
+                  {activeTab === "classes" && "Kelas & Siswa"}
+                </span>
+                <h2 className="jh-serif mt-1.5 text-[26px] leading-tight sm:text-[30px]">
+                  {activeTab === "overview" && "Kehadiran sekolah hari ini"}
+                  {activeTab === "teachers" && "Data absen dari setiap guru"}
+                  {activeTab === "classes" && "Semua kelas beserta nama siswa"}
+                </h2>
+                <p className="mt-1 max-w-[68ch] text-xs leading-relaxed text-[var(--md-on-surface-variant)]">
+                  {activeTab === "overview" &&
+                    "Pantau capaian presensi seluruh rombel, aktivitas guru, dan siswa yang belum tercatat."}
+                  {activeTab === "teachers" &&
+                    "Rekaman scan barcode & input manual dari aplikasi Android, terisolasi per guru."}
+                  {activeTab === "classes" &&
+                    "Direktori rombel, wali kelas, guru bidang, dan daftar siswa dengan barcode statis."}
+                </p>
+              </div>
             </div>
-          )}
 
-          {errorMsg && (
-            <div className="mt-4 rounded-2xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-900">
-              {errorMsg}
-            </div>
-          )}
+            {notice && (
+              <div className="mt-4 rounded-xl border border-[#C2E0D6] bg-[#E3F1EC] px-4 py-3 text-sm text-[#0C5C50]">
+                {notice}
+              </div>
+            )}
 
-          {/* SECTION 1: OVERVIEW & TRAFFIC CHART */}
-          {activeTab === "overview" && (
-            <div className="mt-5 space-y-5">
+            {errorMsg && (
+              <div className="mt-4 rounded-xl border border-[#EBC7CC] bg-[#F7E3E5] px-4 py-3 text-sm text-[#8E2A3A]">
+                {errorMsg}
+              </div>
+            )}
+
+            {/* SECTION 1: OVERVIEW & TRAFFIC CHART */}
+            {activeTab === "overview" && (
+              <div className="mt-5 space-y-5">
               {/* 5 KPI Cards */}
-              <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
-                <div className="md3-card p-4">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--md-on-surface-variant)]">
-                    Total Guru
-                  </p>
-                  <p className="mt-1 text-2xl font-extrabold tabular-nums">
+              <section className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 xl:grid-cols-5">
+                <article className="md3-card p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.13em] text-[var(--md-on-surface-variant)]">
+                      Total Guru
+                    </p>
+                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[var(--md-primary)]">
+                      <Users className="h-3.5 w-3.5" />
+                    </span>
+                  </div>
+                  <p className="jh-serif mt-2 text-[30px] leading-none tabular-nums">
                     {overview?.schoolTotals.totalTeachers ?? "-"}
                   </p>
-                  <p className="mt-0.5 text-[11px] text-[var(--md-on-surface-variant)]">
+                  <p className="mt-2.5 text-[11px] text-[var(--md-on-surface-variant)]">
                     Wali &amp; Guru Bidang aktif
                   </p>
-                </div>
+                </article>
 
-                <div className="md3-card p-4">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--md-on-surface-variant)]">
-                    Kelas Sekolah
-                  </p>
-                  <p className="mt-1 text-2xl font-extrabold tabular-nums">
+                <article className="md3-card p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.13em] text-[var(--md-on-surface-variant)]">
+                      Kelas Sekolah
+                    </p>
+                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[var(--md-primary)]">
+                      <GraduationCap className="h-3.5 w-3.5" />
+                    </span>
+                  </div>
+                  <p className="jh-serif mt-2 text-[30px] leading-none tabular-nums">
                     {overview?.schoolTotals.totalClasses ?? "-"}
                   </p>
-                  <p className="mt-0.5 text-[11px] text-[var(--md-on-surface-variant)]">
+                  <p className="mt-2.5 text-[11px] text-[var(--md-on-surface-variant)]">
                     {overview?.schoolTotals.totalAssignments ?? 0} penugasan guru
                   </p>
-                </div>
+                </article>
 
-                <div className="md3-card p-4">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--md-on-surface-variant)]">
-                    Siswa Terdaftar
-                  </p>
-                  <p className="mt-1 text-2xl font-extrabold tabular-nums">
+                <article className="md3-card p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.13em] text-[var(--md-on-surface-variant)]">
+                      Siswa Terdaftar
+                    </p>
+                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[var(--md-primary)]">
+                      <Database className="h-3.5 w-3.5" />
+                    </span>
+                  </div>
+                  <p className="jh-serif mt-2 text-[30px] leading-none tabular-nums">
                     {overview?.schoolTotals.totalUniqueStudents ?? "-"}
                   </p>
-                  <p className="mt-0.5 text-[11px] text-[var(--md-on-surface-variant)]">
+                  <p className="mt-2.5 text-[11px] text-[var(--md-on-surface-variant)]">
                     Barcode statis aktif
                   </p>
-                </div>
+                </article>
 
-                <div className="md3-card p-4">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--md-on-surface-variant)]">
-                    Log Scan ({dateStr})
-                  </p>
-                  <p className="mt-1 text-2xl font-extrabold tabular-nums text-[var(--md-primary)]">
+                <article className="md3-card p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.13em] text-[var(--md-on-surface-variant)]">
+                      Log Scan ({dateStr})
+                    </p>
+                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[var(--md-primary)]">
+                      <BarChart3 className="h-3.5 w-3.5" />
+                    </span>
+                  </div>
+                  <p className="jh-serif mt-2 text-[30px] leading-none tabular-nums text-[var(--md-primary)]">
                     {overview?.schoolTotals.totalLogsToday ?? 0}
                   </p>
-                  <p className="mt-0.5 text-[11px] text-[var(--md-on-surface-variant)]">
+                  <p className="mt-2.5 text-[11px] text-[var(--md-on-surface-variant)]">
                     {overview?.schoolTotals.totalScansToday ?? 0} barcode ·{" "}
                     {overview?.schoolTotals.totalManualToday ?? 0} manual
                   </p>
-                </div>
+                </article>
 
-                <div className="md3-card col-span-2 p-4 sm:col-span-1">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--md-on-surface-variant)]">
-                    Persentase Hadir
-                  </p>
-                  <p className="mt-1 text-2xl font-extrabold tabular-nums text-emerald-700 dark:text-emerald-300">
+                <article className="md3-card col-span-2 p-4 sm:col-span-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.13em] text-[var(--md-on-surface-variant)]">
+                      Persentase Hadir
+                    </p>
+                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[var(--md-primary)]">
+                      <ShieldCheck className="h-3.5 w-3.5" />
+                    </span>
+                  </div>
+                  <p className="jh-serif mt-2 text-[30px] leading-none tabular-nums text-emerald-700 dark:text-emerald-300">
                     {schoolAttendanceRate}%
                   </p>
-                  <p className="mt-0.5 text-[11px] text-[var(--md-on-surface-variant)]">
+                  <p className="mt-2.5 text-[11px] text-[var(--md-on-surface-variant)]">
                     Rasio Hadir + Telat pada {dateStr}
                   </p>
-                </div>
+                </article>
               </section>
 
               {/* Attendance Traffic SVG Chart + Per-Class Bars */}
@@ -692,25 +762,25 @@ export default function AdminDashboardPage() {
               <section className="md3-card overflow-hidden p-4 sm:p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
                   <div>
-                    <h3 className="text-base font-bold tracking-tight">
+                    <h3 className="text-[15px] font-semibold tracking-tight">
                       Ringkasan Aktivitas Scan Guru ({dateStr})
                     </h3>
-                    <p className="text-xs text-[var(--md-on-surface-variant)]">
+                    <p className="mt-0.5 text-xs text-[var(--md-on-surface-variant)]">
                       Klik nama guru untuk memeriksa daftar siswa yang sudah discan dari aplikasi Android guru tersebut.
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => setActiveTab("teachers")}
-                    className="rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3 py-1.5 text-xs font-bold hover:border-[var(--md-primary)]"
+                    className="rounded-[9px] border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3 py-1.5 text-[11.5px] font-semibold hover:border-[var(--md-primary)]"
                   >
                     Lihat Direktori Guru
                   </button>
                 </div>
 
-                <div className="overflow-x-auto rounded-2xl border border-[var(--md-outline-variant)]">
+                <div className="overflow-x-auto rounded-xl border border-[var(--md-outline-variant)]">
                   <table className="w-full min-w-[760px] text-left text-xs">
-                    <thead className="bg-[var(--md-surface)] text-[11px] uppercase text-[var(--md-on-surface-variant)]">
+                    <thead className="bg-[var(--md-surface)] text-[10px] uppercase tracking-[0.1em] text-[var(--md-on-surface-variant)]">
                       <tr>
                         <th className="p-3">Nama Guru</th>
                         <th className="p-3">Peran</th>
@@ -720,7 +790,7 @@ export default function AdminDashboardPage() {
                         <th className="p-3 text-right">Aksi</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[var(--md-outline-variant)] bg-[var(--md-surface-container)]">
+                    <tbody className="divide-y divide-[var(--md-outline-variant)]">
                       {(overview?.teachers ?? []).map((item) => {
                         const pct =
                           item.totals.totalStudents > 0
@@ -1376,6 +1446,7 @@ export default function AdminDashboardPage() {
               </div>
             </section>
           )}
+          </div>
         </main>
       </div>
 

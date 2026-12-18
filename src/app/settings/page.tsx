@@ -63,10 +63,10 @@ function TeacherSettingsForm({
   }
 
   return (
-    <form onSubmit={handleSaveSettings} className="space-y-3">
+    <form onSubmit={handleSaveSettings} className="space-y-4">
       <div className="grid sm:grid-cols-2 gap-3">
         <div>
-          <label className="block text-xs font-semibold mb-1">
+          <label className="mb-1.5 block text-[11px] font-semibold tracking-wide text-[var(--md-on-surface)]">
             Nama Lengkap Guru
           </label>
           <input
@@ -74,11 +74,11 @@ function TeacherSettingsForm({
             required
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="w-full min-h-[42px] rounded-xl border border-[var(--md-outline)] bg-[var(--md-surface)] px-3 text-sm"
+            className="jh-input text-[13px]"
           />
         </div>
         <div>
-          <label className="block text-xs font-semibold mb-1">
+          <label className="mb-1.5 block text-[11px] font-semibold tracking-wide text-[var(--md-on-surface)]">
             Nama Sekolah
           </label>
           <input
@@ -86,14 +86,14 @@ function TeacherSettingsForm({
             required
             value={schoolName}
             onChange={(e) => setSchoolName(e.target.value)}
-            className="w-full min-h-[42px] rounded-xl border border-[var(--md-outline)] bg-[var(--md-surface)] px-3 text-sm"
+            className="jh-input text-[13px]"
           />
         </div>
       </div>
 
       <div className="grid sm:grid-cols-2 gap-3">
         <div>
-          <label className="block text-xs font-semibold mb-1">
+          <label className="mb-1.5 block text-[11px] font-semibold tracking-wide text-[var(--md-on-surface)]">
             Batas Jam Terlambat (Wali Kelas)
           </label>
           <input
@@ -101,17 +101,17 @@ function TeacherSettingsForm({
             required
             value={lateCutoff}
             onChange={(e) => setLateCutoff(e.target.value)}
-            className="w-full min-h-[42px] rounded-xl border border-[var(--md-outline)] bg-[var(--md-surface)] px-3 text-sm"
+            className="jh-input text-[13px]"
           />
         </div>
         <div>
-          <label className="block text-xs font-semibold mb-1">
+          <label className="mb-1.5 block text-[11px] font-semibold tracking-wide text-[var(--md-on-surface)]">
             Mode Kirim Pesan Orang Tua
           </label>
           <select
             value={waMode}
             onChange={(e) => setWaMode(e.target.value as WaMode)}
-            className="w-full min-h-[42px] rounded-xl border border-[var(--md-outline)] bg-[var(--md-surface)] px-3 text-sm"
+            className="jh-input text-[13px]"
           >
             <option value="WA_LINK">
               Gratis via Link WhatsApp (Klik Buka WA)
@@ -125,12 +125,13 @@ function TeacherSettingsForm({
       </div>
 
       {waMode === "GATEWAY" && (
-        <div className="rounded-2xl bg-[var(--md-surface)] border border-[var(--md-outline-variant)] p-4 space-y-3">
+        <div className="rounded-xl bg-[var(--md-surface)] border border-[var(--md-outline-variant)] p-4 space-y-3">
+          <div className="jh-label">WA Gateway</div>
           <div className="text-xs font-bold">
             Konfigurasi Endpoint WA Gateway Pribadi (Disimpan Terisolasi)
           </div>
           <div>
-            <label className="block text-xs font-semibold mb-1">
+            <label className="mb-1.5 block text-[11px] font-semibold tracking-wide text-[var(--md-on-surface)]">
               URL Endpoint HTTPS (Fonnte / Wablas / Gateway Anda)
             </label>
             <input
@@ -138,11 +139,11 @@ function TeacherSettingsForm({
               value={waGatewayUrl}
               onChange={(e) => setWaGatewayUrl(e.target.value)}
               placeholder="https://api.fonnte.com/send"
-              className="w-full min-h-[42px] rounded-xl border border-[var(--md-outline)] bg-[var(--md-surface-container)] px-3 text-sm"
+              className="jh-input text-[13px]"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold mb-1">
+            <label className="mb-1.5 block text-[11px] font-semibold tracking-wide text-[var(--md-on-surface)]">
               Token Gateway{" "}
               {hasGatewayToken
                 ? "(Sudah tersimpan, isi jika ingin mengganti)"
@@ -153,7 +154,7 @@ function TeacherSettingsForm({
               value={waGatewayToken}
               onChange={(e) => setWaGatewayToken(e.target.value)}
               placeholder="Masukkan token API gateway..."
-              className="w-full min-h-[42px] rounded-xl border border-[var(--md-outline)] bg-[var(--md-surface-container)] px-3 text-sm"
+              className="jh-input text-[13px]"
             />
           </div>
         </div>
@@ -168,7 +169,7 @@ function TeacherSettingsForm({
       <button
         type="submit"
         disabled={saving}
-        className="min-h-[44px] inline-flex items-center gap-2 rounded-2xl bg-[var(--md-primary)] text-[var(--md-on-primary)] px-5 text-sm font-bold disabled:opacity-60"
+        className="jh-btn jh-btn-primary text-xs"
       >
         <Save className="w-4 h-4" />
         {saving ? "Menyimpan..." : "Simpan Setelan"}
@@ -202,12 +203,15 @@ export default function SettingsPage() {
     >
       <div className="space-y-5 max-w-3xl">
         {/* Legado MD3 Theme Switcher */}
-        <section className="rounded-3xl bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)] p-5 space-y-4">
-          <div className="flex items-center gap-2">
-            <Palette className="w-5 h-5 text-[var(--md-primary)]" />
+        <section className="rounded-2xl bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)] p-4 sm:p-5 space-y-4">
+          <div className="flex items-start gap-2.5">
+            <Palette className="mt-0.5 w-5 h-5 shrink-0 text-[var(--md-primary)]" />
             <div>
-              <h1 className="text-lg font-bold">Tema Material Design 3 (Legado)</h1>
-              <p className="text-xs text-[var(--md-on-surface-variant)]">
+              <span className="jh-eyebrow">Tampilan</span>
+              <h1 className="jh-serif mt-1.5 text-[22px] leading-tight">
+                Tema Material Design 3
+              </h1>
+              <p className="mt-1 text-xs text-[var(--md-on-surface-variant)]">
                 Pilih palet warna dan mode tampilan (Terang, Gelap, atau AMOLED Pure Black).
               </p>
             </div>
@@ -284,12 +288,15 @@ export default function SettingsPage() {
         </section>
 
         {/* Teacher Profile & WA Settings */}
-        <section className="rounded-3xl bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)] p-5 space-y-4">
-          <h2 className="text-base font-bold">
-            Profil Guru, Jam Masuk & Kabar Orang Tua
-          </h2>
+        <section className="rounded-2xl bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)] p-4 sm:p-5 space-y-4">
+          <div>
+            <span className="jh-eyebrow">Profil &amp; Integrasi</span>
+            <h2 className="jh-serif mt-1.5 text-[20px] leading-tight">
+              Profil Guru, Jam Masuk &amp; Kabar Orang Tua
+            </h2>
+          </div>
           {msg && (
-            <div className="rounded-xl bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)] px-3.5 py-2.5 text-xs font-semibold">
+            <div className="rounded-xl border border-[#C2E0D6] bg-[#E3F1EC] px-3.5 py-2.5 text-xs font-semibold text-[#0C5C50]">
               {msg}
             </div>
           )}
@@ -306,12 +313,15 @@ export default function SettingsPage() {
         </section>
 
         {/* Password Security */}
-        <section className="rounded-3xl bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)] p-5 flex flex-wrap items-center justify-between gap-4">
+        <section className="rounded-2xl bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-start gap-3">
-            <ShieldCheck className="w-5 h-5 text-[var(--md-primary)] mt-0.5" />
+            <ShieldCheck className="w-5 h-5 text-[var(--md-primary)] mt-0.5 shrink-0" />
             <div>
-              <h2 className="text-base font-bold">Keamanan Kata Sandi Guru</h2>
-              <p className="text-xs text-[var(--md-on-surface-variant)]">
+              <span className="jh-eyebrow">Keamanan</span>
+              <h2 className="jh-serif mt-1.5 text-[20px] leading-tight">
+                Keamanan Kata Sandi Guru
+              </h2>
+              <p className="mt-1 text-xs text-[var(--md-on-surface-variant)]">
                 Ubah kata sandi bawaan admin kapan saja untuk menjaga isolasi akun pribadi Anda.
               </p>
             </div>
@@ -319,7 +329,7 @@ export default function SettingsPage() {
           <button
             type="button"
             onClick={() => setPwOpen(true)}
-            className="min-h-[42px] inline-flex items-center gap-2 rounded-xl bg-[var(--md-secondary-container)] text-[var(--md-on-secondary-container)] px-4 text-xs font-bold"
+            className="jh-btn jh-btn-soft text-xs"
           >
             <KeyRound className="w-4 h-4" />
             Ubah Kata Sandi

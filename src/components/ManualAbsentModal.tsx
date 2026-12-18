@@ -138,11 +138,12 @@ function ManualAbsentInner({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-lg rounded-t-3xl sm:rounded-3xl bg-[var(--md-surface)] text-[var(--md-on-surface)] border border-[var(--md-outline-variant)] p-5 shadow-xl max-h-[92vh] overflow-y-auto">
-        <div className="flex items-center justify-between gap-3 mb-4">
+      <div className="w-full max-w-lg rounded-t-2xl sm:rounded-2xl bg-[var(--md-surface-container)] text-[var(--md-on-surface)] border border-[var(--md-outline-variant)] p-5 shadow-xl max-h-[92vh] overflow-y-auto">
+        <div className="flex items-start justify-between gap-3 mb-4">
           <div>
-            <h2 id="manual-modal-title" className="text-lg font-bold">
-              Input Manual Kehadiran / Tidak Masuk
+            <span className="jh-eyebrow">Input Manual</span>
+            <h2 id="manual-modal-title" className="jh-serif mt-1.5 text-[20px] leading-tight">
+              Kehadiran / Tidak Masuk
             </h2>
             <p className="text-xs text-[var(--md-on-surface-variant)]">
               Data langsung tersimpan ke rekap siswa pada tanggal {sessionDate}
@@ -152,7 +153,7 @@ function ManualAbsentInner({
             type="button"
             onClick={onClose}
             aria-label="Tutup dialog"
-            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full hover:bg-[var(--md-surface-container)]"
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full hover:bg-[var(--md-surface)]"
           >
             <X className="w-5 h-5" />
           </button>
@@ -160,7 +161,7 @@ function ManualAbsentInner({
 
         {savedMsg ? (
           <div className="space-y-4 py-2">
-            <div className="rounded-2xl bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)] p-4 text-sm font-medium">
+            <div className="rounded-xl border border-[#C2E0D6] bg-[#E3F1EC] p-4 text-sm font-medium text-[#0C5C50]">
               {savedMsg}
             </div>
             {savedWaLink ? (
@@ -169,7 +170,7 @@ function ManualAbsentInner({
                   href={savedWaLink}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--md-primary)] text-[var(--md-on-primary)] px-4 font-semibold text-sm"
+                  className="jh-btn jh-btn-primary w-full text-xs"
                 >
                   <MessageCircle className="w-4 h-4" />
                   Kirim Kabar ke WhatsApp Orang Tua
@@ -177,7 +178,7 @@ function ManualAbsentInner({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="min-h-[44px] rounded-xl border border-[var(--md-outline-variant)] px-4 text-sm font-medium"
+                  className="jh-btn jh-btn-ghost w-full text-xs"
                 >
                   Selesai
                 </button>
@@ -189,7 +190,7 @@ function ManualAbsentInner({
             <div>
               <label
                 htmlFor="manual-student-search"
-                className="block text-xs font-semibold mb-1.5"
+                className="mb-1.5 block text-[11px] font-semibold tracking-wide"
               >
                 Cari atau Pilih Nama Siswa
               </label>
@@ -202,10 +203,10 @@ function ManualAbsentInner({
                   if (selectedId) setSelectedId("");
                 }}
                 placeholder="Ketik nama siswa atau NIS..."
-                className="w-full min-h-[44px] rounded-xl border border-[var(--md-outline)] bg-[var(--md-surface-container)] px-3.5 text-sm"
+                className="jh-input text-[13px]"
               />
               {!selectedStudent && (
-                <div className="mt-2 max-h-40 overflow-y-auto rounded-xl border border-[var(--md-outline-variant)] divide-y divide-[var(--md-outline-variant)]">
+                <div className="mt-2 max-h-40 overflow-y-auto rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] divide-y divide-[var(--md-outline-variant)]">
                   {filteredStudents.length === 0 ? (
                     <div className="p-3 text-xs text-[var(--md-on-surface-variant)]">
                       Nama siswa tidak ditemukan di kelas ini.
@@ -219,7 +220,7 @@ function ManualAbsentInner({
                           setSelectedId(s.id);
                           setSearchText(s.full_name);
                         }}
-                        className="w-full min-h-[44px] px-3.5 py-2 text-left flex items-center justify-between hover:bg-[var(--md-surface-container)] text-sm"
+                        className="w-full min-h-[44px] px-3.5 py-2 text-left flex items-center justify-between hover:bg-[var(--md-surface)] text-sm"
                       >
                         <span className="font-medium">{s.full_name}</span>
                         <span className="font-mono-code text-xs text-[var(--md-on-surface-variant)]">
@@ -231,7 +232,7 @@ function ManualAbsentInner({
                 </div>
               )}
               {selectedStudent && (
-                <div className="mt-2 flex items-center justify-between rounded-xl bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)] px-3.5 py-2 text-xs font-semibold">
+                <div className="mt-2 flex items-center justify-between rounded-xl border border-[#C2E0D6] bg-[#E3F1EC] px-3.5 py-2 text-xs font-semibold text-[#0C5C50]">
                   <span>
                     Terpilih: {selectedStudent.full_name} (NIS{" "}
                     {selectedStudent.nis})
@@ -251,7 +252,7 @@ function ManualAbsentInner({
             </div>
 
             <div>
-              <span className="block text-xs font-semibold mb-1.5">
+              <span className="mb-1.5 block text-[11px] font-semibold tracking-wide">
                 Status Kehadiran
               </span>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -265,7 +266,7 @@ function ManualAbsentInner({
                       className={`min-h-[44px] rounded-xl px-3 py-2 text-left border text-xs transition-colors ${
                         active
                           ? "bg-[var(--md-primary)] text-[var(--md-on-primary)] border-[var(--md-primary)] font-semibold"
-                          : "bg-[var(--md-surface-container)] border-[var(--md-outline-variant)]"
+                          : "bg-[var(--md-surface)] border-[var(--md-outline-variant)]"
                       }`}
                     >
                       <div className="font-semibold">{opt.label}</div>
@@ -278,7 +279,7 @@ function ManualAbsentInner({
             <div>
               <label
                 htmlFor="manual-note"
-                className="block text-xs font-semibold mb-1.5"
+                className="mb-1.5 block text-[11px] font-semibold tracking-wide"
               >
                 Keterangan Manual{" "}
                 {["S", "I", "A"].includes(status) ? "(Wajib)" : "(Opsional)"}
@@ -289,7 +290,7 @@ function ManualAbsentInner({
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 placeholder="Contoh: Sakit demam, orang tua sudah izin via WA"
-                className="w-full rounded-xl border border-[var(--md-outline)] bg-[var(--md-surface-container)] p-3 text-sm"
+                className="jh-input min-h-[96px] py-2.5 text-[13px]"
               />
             </div>
 
@@ -303,14 +304,14 @@ function ManualAbsentInner({
               <button
                 type="button"
                 onClick={onClose}
-                className="min-h-[44px] rounded-xl border border-[var(--md-outline-variant)] px-4 text-sm font-medium"
+                className="jh-btn jh-btn-ghost text-xs"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="min-h-[44px] rounded-xl bg-[var(--md-primary)] text-[var(--md-on-primary)] px-5 text-sm font-semibold disabled:opacity-60"
+                className="jh-btn jh-btn-primary text-xs"
               >
                 {submitting ? "Menyimpan..." : "Simpan ke Data Siswa"}
               </button>

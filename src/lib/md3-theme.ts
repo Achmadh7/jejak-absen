@@ -31,8 +31,8 @@ export const LEGADO_THEME_PRESETS: ThemePresetDefinition[] = [
     subtitle: "Teal Sekolah & Kertas Hangat",
     seedHex: "#0D6E6E",
     lightPrimaryHex: "#0D6E6E",
-    lightSurfaceHex: "#FEFCF7",
-    lightSurfaceContainerHex: "#F4F1E8",
+    lightSurfaceHex: "#F7F5EE",
+    lightSurfaceContainerHex: "#FFFFFF",
   },
   {
     id: "gr",

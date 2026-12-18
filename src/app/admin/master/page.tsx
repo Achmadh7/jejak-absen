@@ -10,6 +10,7 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import React, { useCallback, useEffect, useState } from "react";
+import { useLegadoTheme } from "@/components/LegadoThemeProvider";
 import type {
   SchoolClass,
   SessionContext,
@@ -27,6 +28,8 @@ interface MasterPayload {
 
 export default function AdminMasterPage() {
   const router = useRouter();
+  const { presetId, surfaceMode } = useLegadoTheme();
+  const corporateTheme = presetId === "sora" && surfaceMode === "light";
   const [refreshTick, setRefreshTick] = useState(0);
   const [selectedSchoolClassId, setSelectedSchoolClassId] = useState("");
   const [data, setData] = useState<MasterPayload | null>(null);
@@ -181,20 +184,25 @@ export default function AdminMasterPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--md-surface)] text-[var(--md-on-surface)] p-4 sm:p-6">
+    <div
+      className={`${
+        corporateTheme ? "jh-admin " : ""
+      }min-h-screen bg-[var(--md-surface)] text-[var(--md-on-surface)] p-4 sm:p-6`}
+    >
       <div className="max-w-7xl mx-auto space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--md-outline-variant)]">
+        <div className="flex flex-wrap items-end justify-between gap-3 pb-4 border-b border-[var(--md-outline-variant)]">
           <div>
-            <h1 className="text-xl font-bold tracking-tight">
-              Kelola Master Siswa & Penugasan Guru
+            <span className="jh-eyebrow">Master Data</span>
+            <h1 className="jh-serif mt-1.5 text-[26px] leading-tight sm:text-[30px]">
+              Kelola Master Siswa &amp; Penugasan Guru
             </h1>
-            <p className="text-xs text-[var(--md-on-surface-variant)]">
-              Siswa dikelompokkan berdasarkan kelas; semua Wali Kelas dan Guru Bidang kelas yang sama otomatis sinkron melihat siswa & barcode statis tersebut.
+            <p className="mt-1 max-w-[70ch] text-xs leading-relaxed text-[var(--md-on-surface-variant)]">
+              Siswa dikelompokkan berdasarkan kelas; semua Wali Kelas dan Guru Bidang kelas yang sama otomatis sinkron melihat siswa &amp; barcode statis tersebut.
             </p>
           </div>
           <Link
             href="/admin"
-            className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border border-[var(--md-outline)] bg-[var(--md-surface-container)] px-3.5 text-xs font-bold"
+            className="jh-btn jh-btn-ghost text-xs"
           >
             <ArrowLeft className="w-4 h-4" />
             Kembali ke Dashboard Admin
@@ -202,20 +210,20 @@ export default function AdminMasterPage() {
         </div>
 
         {msg && (
-          <div className="rounded-2xl bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)] px-4 py-3 text-xs font-semibold">
+          <div className="rounded-xl border border-[#C2E0D6] bg-[#E3F1EC] px-4 py-3 text-xs font-semibold text-[#0C5C50]">
             {msg}
           </div>
         )}
         {err && (
-          <div className="rounded-2xl bg-[var(--md-error-container)] text-[var(--md-on-error-container)] px-4 py-3 text-xs font-semibold">
+          <div className="rounded-xl border border-[#EBC7CC] bg-[#F7E3E5] px-4 py-3 text-xs font-semibold text-[#8E2A3A]">
             {err}
           </div>
         )}
 
         <div className="grid lg:grid-cols-12 gap-5 items-start">
           {/* Import Multi-Class Master Students */}
-          <section className="lg:col-span-6 rounded-3xl bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)] p-5 space-y-3">
-            <h2 className="text-base font-bold flex items-center gap-2">
+          <section className="md3-card lg:col-span-6 p-4 sm:p-5 space-y-3">
+            <h2 className="text-[15px] font-semibold flex items-center gap-2">
               <Upload className="w-4 h-4 text-[var(--md-primary)]" />
               <span>Impor CSV Master Siswa (Multi-Kelas)</span>
             </h2>
@@ -238,12 +246,12 @@ export default function AdminMasterPage() {
                 value={csvText}
                 onChange={(e) => setCsvText(e.target.value)}
                 placeholder="nis,full_name,class_name,grade_level,parent_name,parent_wa_number,barcode_format&#10;20260101,Nama Siswa,Kelas 1A,1,Nama Wali,081234567890,QR_CODE"
-                className="w-full rounded-xl border border-[var(--md-outline)] bg-[var(--md-surface)] p-3 text-xs font-mono-code"
+                className="jh-input min-h-[150px] py-2.5 font-mono-code text-xs leading-relaxed"
               />
               <button
                 type="submit"
                 disabled={importing}
-                className="min-h-[42px] rounded-xl bg-[var(--md-primary)] text-[var(--md-on-primary)] px-4 text-xs font-bold"
+                className="jh-btn jh-btn-primary text-xs"
               >
                 {importing ? "Mengimpor..." : "Impor ke Master Sekolah"}
               </button>
@@ -251,8 +259,8 @@ export default function AdminMasterPage() {
           </section>
 
           {/* Assign Homeroom / Subject Classes to Teachers */}
-          <section className="lg:col-span-6 rounded-3xl bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)] p-5 space-y-4">
-            <h2 className="text-base font-bold flex items-center gap-2">
+          <section className="md3-card lg:col-span-6 p-4 sm:p-5 space-y-4">
+            <h2 className="text-[15px] font-semibold flex items-center gap-2">
               <Plus className="w-4 h-4 text-[var(--md-primary)]" />
               <span>Tugaskan Kelas ke Guru (Wali / Bidang)</span>
             </h2>
@@ -265,7 +273,7 @@ export default function AdminMasterPage() {
                   <select
                     value={teacherId}
                     onChange={(e) => setTeacherId(e.target.value)}
-                    className="w-full min-h-[42px] rounded-xl border border-[var(--md-outline)] bg-[var(--md-surface)] px-3 text-xs font-semibold"
+                    className="jh-input text-xs font-semibold"
                   >
                     {(data?.teachers ?? []).map((t) => (
                       <option key={t.id} value={t.id}>
@@ -283,7 +291,7 @@ export default function AdminMasterPage() {
                     onChange={(e) =>
                       setContextType(e.target.value as SessionContext)
                     }
-                    className="w-full min-h-[42px] rounded-xl border border-[var(--md-outline)] bg-[var(--md-surface)] px-3 text-xs font-semibold"
+                    className="jh-input text-xs font-semibold"
                   >
                     <option value="HOMEROOM">Wali Kelas</option>
                     <option value="SUBJECT">Guru Bidang / Mapel</option>
@@ -302,7 +310,7 @@ export default function AdminMasterPage() {
                     value={className}
                     onChange={(e) => setClassName(e.target.value)}
                     placeholder="Contoh: Kelas 1A"
-                    className="w-full min-h-[42px] rounded-xl border border-[var(--md-outline)] bg-[var(--md-surface)] px-3 text-xs"
+                    className="jh-input text-xs"
                   />
                 </div>
                 <div>
@@ -312,7 +320,7 @@ export default function AdminMasterPage() {
                   <select
                     value={gradeLevel}
                     onChange={(e) => setGradeLevel(Number(e.target.value))}
-                    className="w-full min-h-[42px] rounded-xl border border-[var(--md-outline)] bg-[var(--md-surface)] px-3 text-xs"
+                    className="jh-input text-xs"
                   >
                     {[1, 2, 3, 4, 5, 6].map((g) => (
                       <option key={g} value={g}>
@@ -332,7 +340,7 @@ export default function AdminMasterPage() {
                       value={subjectName}
                       onChange={(e) => setSubjectName(e.target.value)}
                       placeholder="Contoh: PJOK"
-                      className="w-full min-h-[42px] rounded-xl border border-[var(--md-outline)] bg-[var(--md-surface)] px-3 text-xs"
+                      className="jh-input text-xs"
                     />
                   </div>
                 )}
@@ -341,7 +349,7 @@ export default function AdminMasterPage() {
               <button
                 type="submit"
                 disabled={assigning}
-                className="min-h-[42px] rounded-xl bg-[var(--md-primary)] text-[var(--md-on-primary)] px-4 text-xs font-bold"
+                className="jh-btn jh-btn-primary text-xs"
               >
                 {assigning ? "Menyimpan..." : "Tambahkan Penugasan Kelas"}
               </button>
@@ -383,9 +391,9 @@ export default function AdminMasterPage() {
         </div>
 
         {/* School Classes & Roster Preview */}
-        <section className="rounded-3xl bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)] p-5 space-y-3">
+        <section className="md3-card p-4 sm:p-5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-base font-bold flex items-center gap-2">
+            <h2 className="text-[15px] font-semibold flex items-center gap-2">
               <Users className="w-4 h-4 text-[var(--md-primary)]" />
               <span>
                 Master Siswa per Kelas ({data?.totalStudents ?? 0} Total Siswa)
@@ -395,7 +403,7 @@ export default function AdminMasterPage() {
               aria-label="Filter berdasarkan kelas sekolah"
               value={selectedSchoolClassId}
               onChange={(e) => setSelectedSchoolClassId(e.target.value)}
-              className="min-h-[40px] rounded-xl border border-[var(--md-outline)] bg-[var(--md-surface)] px-3 text-xs font-semibold"
+              className="jh-input min-h-[38px] w-auto text-xs font-semibold"
             >
               <option value="">Semua Kelas (maks. 100 teratas)</option>
               {(data?.schoolClasses ?? []).map((sc) => (
@@ -406,10 +414,10 @@ export default function AdminMasterPage() {
             </select>
           </div>
 
-          <div className="overflow-x-auto rounded-2xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)]">
+          <div className="overflow-x-auto rounded-xl border border-[var(--md-outline-variant)]">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-[var(--md-outline-variant)] bg-[var(--md-surface-container-high)]">
+                <tr className="border-b border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[10px] uppercase tracking-[0.1em] text-[var(--md-on-surface-variant)]">
                   <th className="p-3 font-bold">NIS</th>
                   <th className="p-3 font-bold">Nama Siswa</th>
                   <th className="p-3 font-bold">Tingkat</th>

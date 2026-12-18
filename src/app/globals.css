@@ -3,19 +3,19 @@
 :root {
   --md-primary: #0D6E6E;
   --md-on-primary: #FFFFFF;
-  --md-primary-container: #BCECE9;
-  --md-on-primary-container: #002020;
+  --md-primary-container: #E7F1F0;
+  --md-on-primary-container: #0A5353;
   --md-secondary: #4A6363;
   --md-on-secondary: #FFFFFF;
-  --md-secondary-container: #CCE8E7;
-  --md-on-secondary-container: #051F1F;
-  --md-surface: #FEFCF7;
-  --md-surface-container: #F4F1E8;
-  --md-surface-container-high: #EAE6DA;
-  --md-on-surface: #1A1C1B;
-  --md-on-surface-variant: #444B48;
-  --md-outline: #747B77;
-  --md-outline-variant: #D3CFC3;
+  --md-secondary-container: #F1EEE6;
+  --md-on-secondary-container: #0B2027;
+  --md-surface: #F7F5EE;
+  --md-surface-container: #FFFFFF;
+  --md-surface-container-high: #F1EEE6;
+  --md-on-surface: #0B2027;
+  --md-on-surface-variant: #5E6A6C;
+  --md-outline: #8A9492;
+  --md-outline-variant: #E4E0D6;
   --md-error: #BA1A1A;
   --md-on-error: #FFFFFF;
   --md-error-container: #FFDAD6;
@@ -73,4 +73,239 @@ body {
     break-inside: avoid;
     page-break-inside: avoid;
   }
+}
+
+/* ============================================================
+   JEJAK HADIR — Corporate UI (implementasi mockup v1)
+   ============================================================ */
+:root {
+  --jh-brand: #0D6E6E;
+  --jh-brand-dark: #0A5353;
+  --jh-brand-tint: #E7F1F0;
+  --jh-ink: #0B2027;
+  --jh-ink-2: #173239;
+  --jh-muted: #5E6A6C;
+  --jh-muted-2: #8A9492;
+  --jh-line: #E4E0D6;
+  --jh-line-strong: #CFCABD;
+  --jh-canvas: #F7F5EE;
+  --jh-panel: #FFFFFF;
+  --jh-ok: #12746A;
+  --jh-late: #B7791F;
+  --jh-sick: #2F7FA8;
+  --jh-permit: #6C5CB0;
+  --jh-absent: #B03A4A;
+}
+
+@layer components {
+  .jh-serif {
+    font-family: var(--font-serif, Georgia), Georgia, "Times New Roman", serif;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .jh-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: var(--jh-muted);
+  }
+  .jh-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--jh-brand);
+  }
+  .jh-eyebrow::before {
+    content: "";
+    width: 18px;
+    height: 1px;
+    background: currentColor;
+    opacity: 0.6;
+    flex: none;
+  }
+  .jh-card {
+    background: var(--jh-panel);
+    border: 1px solid var(--jh-line);
+    border-radius: 14px;
+  }
+  /* md3-card sebelumnya dipakai di halaman admin tapi belum punya definisi CSS */
+  .md3-card {
+    background: var(--md-surface-container);
+    border: 1px solid var(--md-outline-variant);
+    border-radius: 16px;
+  }
+  .jh-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .jh-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  .jh-btn-primary {
+    background: var(--jh-brand);
+    color: #fff;
+  }
+  .jh-btn-primary:hover:not(:disabled) {
+    background: var(--jh-brand-dark);
+  }
+  .jh-btn-ghost {
+    background: #fff;
+    border-color: var(--jh-line-strong);
+    color: var(--jh-ink);
+  }
+  .jh-btn-ghost:hover:not(:disabled) {
+    background: var(--jh-canvas);
+  }
+  .jh-btn-soft {
+    background: var(--jh-brand-tint);
+    border-color: #cfe4e2;
+    color: var(--jh-brand-dark);
+  }
+  .jh-btn-soft:hover:not(:disabled) {
+    background: #dcecea;
+  }
+  .jh-btn-danger {
+    background: #fff;
+    border-color: #ebc7cc;
+    color: #8e2a3a;
+  }
+  .jh-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2.5px 9px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    border: 1px solid transparent;
+    white-space: nowrap;
+  }
+  .jh-badge-ok {
+    background: #e3f1ec;
+    color: #0c5c50;
+    border-color: #c2e0d6;
+  }
+  .jh-badge-warn {
+    background: #f6ebd6;
+    color: #865715;
+    border-color: #e6d2a8;
+  }
+  .jh-badge-info {
+    background: #e2eef6;
+    color: #1f5e80;
+    border-color: #c4dbea;
+  }
+  .jh-badge-violet {
+    background: #ece8f7;
+    color: #53428f;
+    border-color: #d6ceec;
+  }
+  .jh-badge-danger {
+    background: #f7e3e5;
+    color: #8e2a3a;
+    border-color: #ebc7cc;
+  }
+  .jh-badge-muted {
+    background: #eeece4;
+    color: #5f6967;
+    border-color: #dcd8cc;
+  }
+  .jh-input {
+    min-height: 44px;
+    width: 100%;
+    border-radius: 10px;
+    border: 1px solid var(--jh-line-strong);
+    background: #fff;
+    padding: 0 12px;
+    font-size: 13px;
+    color: var(--jh-ink);
+  }
+  .jh-input::placeholder {
+    color: var(--jh-muted-2);
+  }
+  .jh-input:focus {
+    outline: none;
+    border-color: var(--jh-brand);
+    box-shadow: 0 0 0 3px rgba(13, 110, 110, 0.12);
+  }
+  .jh-laser {
+    position: absolute;
+    left: 10%;
+    right: 10%;
+    height: 2px;
+    border-radius: 2px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      #8fe0d6 20%,
+      #d9fffa 50%,
+      #8fe0d6 80%,
+      transparent
+    );
+    box-shadow: 0 0 14px 2px rgba(143, 224, 214, 0.55);
+    animation: jh-scan 2.6s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes jh-scan {
+  from {
+    top: 12%;
+  }
+  to {
+    top: 88%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jh-laser {
+    animation: none !important;
+    top: 50% !important;
+  }
+}
+
+/* Token corporate yang di-scope khusus Portal Admin (tidak mengganggu tema aplikasi guru) */
+.jh-admin {
+  --md-primary: #0d6e6e;
+  --md-on-primary: #ffffff;
+  --md-primary-container: #e7f1f0;
+  --md-on-primary-container: #0a5353;
+  --md-secondary: #4a6363;
+  --md-on-secondary: #ffffff;
+  --md-secondary-container: #f1eee6;
+  --md-on-secondary-container: #0b2027;
+  --md-surface: #f7f5ee;
+  --md-surface-container: #ffffff;
+  --md-surface-container-high: #f1eee6;
+  --md-on-surface: #0b2027;
+  --md-on-surface-variant: #5e6a6c;
+  --md-outline: #8a9492;
+  --md-outline-variant: #e4e0d6;
+  --md-error: #ba1a1a;
+  --md-on-error: #ffffff;
+  --md-error-container: #f7e3e5;
+  --md-on-error-container: #8e2a3a;
+  background: #f7f5ee;
+  color: #0b2027;
+}
+.jh-admin h1 {
+  font-family: var(--font-serif, Georgia), Georgia, "Times New Roman", serif;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }

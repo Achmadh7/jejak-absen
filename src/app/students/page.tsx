@@ -263,14 +263,15 @@ export default function StudentsPage() {
       onSelectClass={sessionState.setSelectedClassId}
     >
       <div className="space-y-5">
-        <section className="rounded-3xl bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)] p-5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        <section className="rounded-2xl bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)] p-4 sm:p-5 space-y-4">
+          <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <h1 className="text-xl font-bold tracking-tight">
-                Data Siswa & Barcode Statis
+              <span className="jh-eyebrow">Data Induk</span>
+              <h1 className="jh-serif mt-1.5 text-[24px] leading-tight">
+                Data Siswa &amp; Barcode Statis
               </h1>
-              <p className="text-xs text-[var(--md-on-surface-variant)]">
-                Setiap siswa memiliki kartu barcode statis permanen berbasis nama & NIS (STD:NIS).
+              <p className="mt-1 max-w-[60ch] text-xs leading-relaxed text-[var(--md-on-surface-variant)]">
+                Setiap siswa memiliki kartu barcode statis permanen berbasis nama &amp; NIS (STD:NIS).
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -280,7 +281,7 @@ export default function StudentsPage() {
                   if (activeClass) setGradeLevel(activeClass.grade_level);
                   setAddOpen(true);
                 }}
-                className="min-h-[42px] inline-flex items-center gap-1.5 rounded-xl bg-[var(--md-primary)] text-[var(--md-on-primary)] px-3.5 text-xs font-bold"
+                className="jh-btn jh-btn-primary text-xs"
               >
                 <Plus className="w-4 h-4" />
                 Tambah Siswa
@@ -288,7 +289,7 @@ export default function StudentsPage() {
               <button
                 type="button"
                 onClick={() => setCsvOpen(true)}
-                className="min-h-[42px] inline-flex items-center gap-1.5 rounded-xl bg-[var(--md-secondary-container)] text-[var(--md-on-secondary-container)] px-3.5 text-xs font-bold"
+                className="jh-btn jh-btn-soft text-xs"
               >
                 <Upload className="w-4 h-4" />
                 Impor CSV
@@ -296,14 +297,14 @@ export default function StudentsPage() {
               <button
                 type="button"
                 onClick={() => setClassModalOpen(true)}
-                className="min-h-[42px] inline-flex items-center gap-1.5 rounded-xl border border-[var(--md-outline)] bg-[var(--md-surface)] px-3.5 text-xs font-semibold"
+                className="jh-btn jh-btn-ghost text-xs"
               >
                 <FileSpreadsheet className="w-4 h-4" />
                 Tambah Kelas
               </button>
               <Link
                 href="/students/print"
-                className="min-h-[42px] inline-flex items-center gap-1.5 rounded-xl border border-[var(--md-outline)] bg-[var(--md-surface)] px-3.5 text-xs font-semibold"
+                className="jh-btn jh-btn-ghost text-xs"
               >
                 <Printer className="w-4 h-4" />
                 Cetak Kartu A4
@@ -318,22 +319,22 @@ export default function StudentsPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari siswa berdasarkan nama atau NIS..."
-              className="w-full min-h-[44px] rounded-xl border border-[var(--md-outline)] bg-[var(--md-surface)] pl-10 pr-4 text-sm"
+              className="jh-input pl-10 text-[13px]"
             />
           </div>
         </section>
 
         {statusMsg && (
-          <div className="rounded-2xl bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)] px-4 py-3 text-xs font-semibold flex items-center justify-between">
+          <div className="rounded-xl border border-[#C2E0D6] bg-[#E3F1EC] px-4 py-3 text-xs font-semibold text-[#0C5C50] flex items-center justify-between gap-3">
             <span>{statusMsg}</span>
-            <button type="button" onClick={() => setStatusMsg(null)} className="underline">
+            <button type="button" onClick={() => setStatusMsg(null)} className="underline shrink-0">
               Tutup
             </button>
           </div>
         )}
 
         {errorMsg && (
-          <div className="rounded-2xl bg-[var(--md-error-container)] text-[var(--md-on-error-container)] px-4 py-3 text-xs font-semibold">
+          <div className="rounded-xl bg-[var(--md-error-container)] text-[var(--md-on-error-container)] px-4 py-3 text-xs font-semibold">
             {errorMsg}
           </div>
         )}
@@ -343,7 +344,7 @@ export default function StudentsPage() {
             Memuat daftar siswa dan menghasilkan barcode...
           </div>
         ) : students.length === 0 ? (
-          <div className="rounded-3xl bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)] p-6 text-sm text-[var(--md-on-surface-variant)]">
+          <div className="rounded-2xl bg-[var(--md-surface-container)] border border-dashed border-[var(--md-outline-variant)] p-6 text-sm text-[var(--md-on-surface-variant)]">
             Belum ada siswa terdaftar di kelas {activeClass?.class_name}. Gunakan tombol Tambah Siswa atau Impor CSV di atas.
           </div>
         ) : (
@@ -357,36 +358,39 @@ export default function StudentsPage() {
               return (
                 <article
                   key={stu.id}
-                  className="rounded-3xl bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)] p-4 flex flex-col justify-between gap-4"
+                  className="rounded-2xl bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)] p-4 flex flex-col justify-between gap-3 transition hover:border-[var(--md-primary)]/50"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <span className="inline-block rounded-full bg-[var(--md-surface)] border border-[var(--md-outline-variant)] px-2 py-0.5 text-[11px] font-semibold">
-                        Kelas {stu.grade_level} | {stu.barcode_format}
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--md-surface)] border border-[var(--md-outline-variant)] px-2.5 py-0.5 text-[10.5px] font-bold tracking-wide text-[var(--md-on-surface-variant)]">
+                        Kelas {stu.grade_level} · {stu.barcode_format === "QR_CODE" ? "QR Code" : "Code 128"}
                       </span>
-                      <h2 className="mt-1.5 text-base font-bold leading-snug break-words">
+                      <h2 className="mt-1.5 text-[15px] font-semibold leading-snug break-words">
                         {stu.full_name}
                       </h2>
-                      <p className="text-xs font-mono-code text-[var(--md-on-surface-variant)]">
+                      <p className="text-[11px] font-mono-code text-[var(--md-on-surface-variant)]">
                         {stu.barcode_value}
                       </p>
                       {stu.parent_name && (
-                        <p className="mt-1 text-xs text-[var(--md-on-surface-variant)]">
+                        <p className="mt-1 text-[11px] text-[var(--md-on-surface-variant)]">
                           Wali: {stu.parent_name}
                         </p>
                       )}
                     </div>
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--md-primary-container)] text-[11px] font-bold text-[var(--md-on-primary-container)]">
+                      {stu.full_name.slice(0, 2).toUpperCase()}
+                    </span>
                   </div>
 
-                  <div className="flex justify-center py-1">
+                  <div className="flex justify-center rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] py-3">
                     <StudentBarcodeVisual
                       value={stu.barcode_value}
                       format={stu.barcode_format}
-                      size={118}
+                      size={112}
                     />
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
                       onClick={() =>
@@ -397,7 +401,7 @@ export default function StudentsPage() {
                           className: activeClass?.class_name ?? `Kelas ${stu.grade_level}`,
                         })
                       }
-                      className="flex-1 min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-[var(--md-primary)] text-[var(--md-on-primary)] px-3 text-xs font-semibold"
+                      className="jh-btn jh-btn-primary flex-1 min-h-[38px] px-3 text-[11.5px]"
                     >
                       <Download className="w-3.5 h-3.5" />
                       Unduh PNG
@@ -407,7 +411,7 @@ export default function StudentsPage() {
                         href={waCardLink}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="min-h-[40px] inline-flex items-center justify-center gap-1 rounded-xl bg-[var(--md-secondary-container)] text-[var(--md-on-secondary-container)] px-3 text-xs font-semibold"
+                        className="jh-btn jh-btn-soft min-h-[38px] px-3 text-[11.5px]"
                         title="Kirim info kartu ke WhatsApp Orang Tua"
                       >
                         <MessageCircle className="w-3.5 h-3.5" />
@@ -418,7 +422,7 @@ export default function StudentsPage() {
                       type="button"
                       onClick={() => void handleDeleteStudent(stu)}
                       aria-label={`Hapus ${stu.full_name}`}
-                      className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl border border-[var(--md-outline-variant)] hover:bg-[var(--md-error-container)] hover:text-[var(--md-on-error-container)]"
+                      className="jh-btn jh-btn-danger min-h-[38px] min-w-[38px] px-0"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -440,9 +444,9 @@ export default function StudentsPage() {
             if (e.target === e.currentTarget) setAddOpen(false);
           }}
         >
-          <div className="w-full max-w-md rounded-3xl bg-[var(--md-surface)] border border-[var(--md-outline-variant)] p-5 shadow-xl">
+          <div className="w-full max-w-md rounded-2xl bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)] p-5 shadow-xl">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-base font-bold">Tambah Siswa & Generate Barcode</h2>
+              <h2 className="jh-serif text-[19px] leading-tight">Tambah Siswa & Generate Barcode</h2>
               <button
                 type="button"
                 onClick={() => setAddOpen(false)}
@@ -462,7 +466,7 @@ export default function StudentsPage() {
                   value={nis}
                   onChange={(e) => setNis(e.target.value)}
                   placeholder="Contoh: 20260401"
-                  className="w-full min-h-[42px] rounded-xl border border-[var(--md-outline)] bg-[var(--md-surface-container)] px-3 text-sm font-mono-code"
+                  className="jh-input font-mono-code text-[13px]"
                 />
               </div>
               <div>
@@ -475,7 +479,7 @@ export default function StudentsPage() {
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Contoh: Aisyah Putri"
-                  className="w-full min-h-[42px] rounded-xl border border-[var(--md-outline)] bg-[var(--md-surface-container)] px-3 text-sm"
+                  className="jh-input text-[13px]"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -486,7 +490,7 @@ export default function StudentsPage() {
                   <select
                     value={gradeLevel}
                     onChange={(e) => setGradeLevel(Number(e.target.value))}
-                    className="w-full min-h-[42px] rounded-xl border border-[var(--md-outline)] bg-[var(--md-surface-container)] px-3 text-sm"
+                    className="jh-input text-[13px]"
                   >
                     {[1, 2, 3, 4, 5, 6].map((g) => (
                       <option key={g} value={g}>
@@ -504,7 +508,7 @@ export default function StudentsPage() {
                     onChange={(e) =>
                       setBarcodeFormat(e.target.value as BarcodeFormat)
                     }
-                    className="w-full min-h-[42px] rounded-xl border border-[var(--md-outline)] bg-[var(--md-surface-container)] px-3 text-sm"
+                    className="jh-input text-[13px]"
                   >
                     <option value="QR_CODE">QR Code (Rekomendasi)</option>
                     <option value="CODE_128">Code 128 Batang</option>
@@ -520,7 +524,7 @@ export default function StudentsPage() {
                   value={parentName}
                   onChange={(e) => setParentName(e.target.value)}
                   placeholder="Contoh: Ibu Dewi"
-                  className="w-full min-h-[42px] rounded-xl border border-[var(--md-outline)] bg-[var(--md-surface-container)] px-3 text-sm"
+                  className="jh-input text-[13px]"
                 />
               </div>
               <div>
@@ -532,21 +536,21 @@ export default function StudentsPage() {
                   value={parentWa}
                   onChange={(e) => setParentWa(e.target.value)}
                   placeholder="Contoh: 081234567890"
-                  className="w-full min-h-[42px] rounded-xl border border-[var(--md-outline)] bg-[var(--md-surface-container)] px-3 text-sm"
+                  className="jh-input text-[13px]"
                 />
               </div>
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setAddOpen(false)}
-                  className="min-h-[42px] rounded-xl border border-[var(--md-outline-variant)] px-4 text-xs font-semibold"
+                  className="jh-btn jh-btn-ghost text-xs"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={savingStudent}
-                  className="min-h-[42px] rounded-xl bg-[var(--md-primary)] text-[var(--md-on-primary)] px-4 text-xs font-bold"
+                  className="jh-btn jh-btn-primary text-xs"
                 >
                   {savingStudent ? "Menyimpan..." : "Simpan Siswa"}
                 </button>
@@ -566,9 +570,9 @@ export default function StudentsPage() {
             if (e.target === e.currentTarget) setCsvOpen(false);
           }}
         >
-          <div className="w-full max-w-lg rounded-3xl bg-[var(--md-surface)] border border-[var(--md-outline-variant)] p-5 shadow-xl space-y-3">
+          <div className="w-full max-w-lg rounded-2xl bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)] p-5 shadow-xl space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold">Impor Massal Siswa dari CSV</h2>
+              <h2 className="jh-serif text-[19px] leading-tight">Impor Massal Siswa dari CSV</h2>
               <button
                 type="button"
                 onClick={() => setCsvOpen(false)}
@@ -596,20 +600,20 @@ export default function StudentsPage() {
                 value={csvText}
                 onChange={(e) => setCsvText(e.target.value)}
                 placeholder="nis,full_name,grade_level,parent_name,parent_wa_number,barcode_format&#10;20260101,Nama Siswa,1,Nama Wali,081234567890,QR_CODE"
-                className="w-full rounded-xl border border-[var(--md-outline)] bg-[var(--md-surface-container)] p-3 text-xs font-mono-code"
+                className="jh-input min-h-[148px] py-2.5 font-mono-code text-xs leading-relaxed"
               />
               <div className="flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setCsvOpen(false)}
-                  className="min-h-[42px] rounded-xl border border-[var(--md-outline-variant)] px-4 text-xs font-semibold"
+                  className="jh-btn jh-btn-ghost text-xs"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={importingCsv}
-                  className="min-h-[42px] rounded-xl bg-[var(--md-primary)] text-[var(--md-on-primary)] px-4 text-xs font-bold"
+                  className="jh-btn jh-btn-primary text-xs"
                 >
                   {importingCsv ? "Mengimpor..." : "Proses Impor CSV"}
                 </button>
@@ -629,9 +633,9 @@ export default function StudentsPage() {
             if (e.target === e.currentTarget) setClassModalOpen(false);
           }}
         >
-          <div className="w-full max-w-md rounded-3xl bg-[var(--md-surface)] border border-[var(--md-outline-variant)] p-5 shadow-xl space-y-3">
+          <div className="w-full max-w-md rounded-2xl bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)] p-5 shadow-xl space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold">Tambah Kelas / Mapel Guru</h2>
+              <h2 className="jh-serif text-[19px] leading-tight">Tambah Kelas / Mapel Guru</h2>
               <button
                 type="button"
                 onClick={() => setClassModalOpen(false)}
@@ -648,7 +652,7 @@ export default function StudentsPage() {
                   onChange={(e) =>
                     setNewClassContext(e.target.value as SessionContext)
                   }
-                  className="w-full min-h-[42px] rounded-xl border border-[var(--md-outline)] bg-[var(--md-surface-container)] px-3 text-sm"
+                  className="jh-input text-[13px]"
                 >
                   <option value="HOMEROOM">Wali Kelas</option>
                   <option value="SUBJECT">Guru Bidang / Mata Pelajaran</option>
@@ -665,7 +669,7 @@ export default function StudentsPage() {
                     value={newClassName}
                     onChange={(e) => setNewClassName(e.target.value)}
                     placeholder="Contoh: Kelas 5A"
-                    className="w-full min-h-[42px] rounded-xl border border-[var(--md-outline)] bg-[var(--md-surface-container)] px-3 text-sm"
+                    className="jh-input text-[13px]"
                   />
                 </div>
                 <div>
@@ -675,7 +679,7 @@ export default function StudentsPage() {
                   <select
                     value={newClassGrade}
                     onChange={(e) => setNewClassGrade(Number(e.target.value))}
-                    className="w-full min-h-[42px] rounded-xl border border-[var(--md-outline)] bg-[var(--md-surface-container)] px-3 text-sm"
+                    className="jh-input text-[13px]"
                   >
                     {[1, 2, 3, 4, 5, 6].map((g) => (
                       <option key={g} value={g}>
@@ -696,7 +700,7 @@ export default function StudentsPage() {
                     value={newClassSubject}
                     onChange={(e) => setNewClassSubject(e.target.value)}
                     placeholder="Contoh: Matematika / PJOK"
-                    className="w-full min-h-[42px] rounded-xl border border-[var(--md-outline)] bg-[var(--md-surface-container)] px-3 text-sm"
+                    className="jh-input text-[13px]"
                   />
                 </div>
               )}
@@ -704,13 +708,13 @@ export default function StudentsPage() {
                 <button
                   type="button"
                   onClick={() => setClassModalOpen(false)}
-                  className="min-h-[42px] rounded-xl border border-[var(--md-outline-variant)] px-4 text-xs font-semibold"
+                  className="jh-btn jh-btn-ghost text-xs"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  className="min-h-[42px] rounded-xl bg-[var(--md-primary)] text-[var(--md-on-primary)] px-4 text-xs font-bold"
+                  className="jh-btn jh-btn-primary text-xs"
                 >
                   Simpan Kelas
                 </button>

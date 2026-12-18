@@ -102,6 +102,14 @@ export default function HistoryAndExportPage() {
     ? `/api/export/excel?classId=${encodeURIComponent(sessionState.selectedClassId)}&month=${month}&year=${year}`
     : "#";
 
+  const statusBadgeClass: Record<string, string> = {
+    H: "jh-badge jh-badge-ok",
+    T: "jh-badge jh-badge-warn",
+    S: "jh-badge jh-badge-info",
+    I: "jh-badge jh-badge-violet",
+    A: "jh-badge jh-badge-danger",
+  };
+
   return (
     <AppShell
       teacher={sessionState.teacher}
@@ -110,20 +118,18 @@ export default function HistoryAndExportPage() {
       onSelectClass={sessionState.setSelectedClassId}
     >
       <div className="space-y-5">
-        <section className="rounded-3xl bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)] p-5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        <section className="rounded-2xl bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)] p-4 sm:p-5 space-y-4">
+          <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <h1 className="text-xl font-bold tracking-tight">
-                Rekap Bulanan & Ekspor Excel
+              <span className="jh-eyebrow">Rekap &amp; Laporan</span>
+              <h1 className="jh-serif mt-1.5 text-[24px] leading-tight">
+                Rekap Bulanan &amp; Ekspor Excel
               </h1>
-              <p className="text-xs text-[var(--md-on-surface-variant)]">
+              <p className="mt-1 max-w-[62ch] text-xs leading-relaxed text-[var(--md-on-surface-variant)]">
                 Unduh laporan Excel 3 sheet (Rekap Bulanan dengan rumus COUNTIF, Log Keterangan, Data Barcode Siswa) khusus data milik Anda.
               </p>
             </div>
-            <a
-              href={exportUrl}
-              className="min-h-[44px] inline-flex items-center gap-2 rounded-2xl bg-[var(--md-primary)] text-[var(--md-on-primary)] px-4 text-sm font-bold"
-            >
+            <a href={exportUrl} className="jh-btn jh-btn-primary text-xs">
               <Download className="w-4 h-4" />
               Ekspor Excel (.xlsx)
             </a>
@@ -134,7 +140,7 @@ export default function HistoryAndExportPage() {
               aria-label="Pilih bulan"
               value={month}
               onChange={(e) => setMonth(Number(e.target.value))}
-              className="min-h-[42px] rounded-xl border border-[var(--md-outline)] bg-[var(--md-surface)] px-3 text-sm font-semibold"
+              className="jh-input w-auto min-w-[148px] text-xs font-semibold"
             >
               {MONTHS.map((name, i) => (
                 <option key={name} value={i + 1}>
@@ -149,12 +155,12 @@ export default function HistoryAndExportPage() {
               max={2035}
               value={year}
               onChange={(e) => setYear(Number(e.target.value))}
-              className="w-24 min-h-[42px] rounded-xl border border-[var(--md-outline)] bg-[var(--md-surface)] px-3 text-sm font-semibold tabular-nums"
+              className="jh-input w-24 text-xs font-semibold tabular-nums"
             />
             <button
               type="button"
               onClick={triggerRefresh}
-              className="min-h-[42px] inline-flex items-center gap-1.5 rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 text-xs font-semibold"
+              className="jh-btn jh-btn-ghost text-xs"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
               Segarkan
@@ -163,31 +169,34 @@ export default function HistoryAndExportPage() {
         </section>
 
         {errorMsg && (
-          <div className="rounded-2xl bg-[var(--md-error-container)] text-[var(--md-on-error-container)] p-4 text-xs font-medium">
+          <div className="rounded-xl bg-[var(--md-error-container)] text-[var(--md-on-error-container)] px-4 py-3 text-xs font-semibold">
             {errorMsg}
           </div>
         )}
 
         {/* Per-student Recap Table */}
-        <section className="rounded-3xl bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)] p-5 space-y-3">
-          <div className="flex items-center gap-2">
-            <FileSpreadsheet className="w-4 h-4 text-[var(--md-primary)]" />
-            <h2 className="text-base font-bold">
+        <section className="rounded-2xl bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)] overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4 sm:px-5">
+            <h2 className="flex items-center gap-2 text-sm font-semibold tracking-tight">
+              <FileSpreadsheet className="w-4 h-4 text-[var(--md-primary)]" />
               Ringkasan Kehadiran {MONTHS[month - 1]} {year}
             </h2>
+            <span className="jh-badge jh-badge-muted">
+              {studentRecap.length} siswa
+            </span>
           </div>
 
-          <div className="overflow-x-auto rounded-2xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)]">
-            <table className="w-full text-left border-collapse text-xs">
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full min-w-[560px] text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-[var(--md-outline-variant)] bg-[var(--md-surface-container-high)]">
-                  <th className="p-3 font-bold">Nama Siswa</th>
-                  <th className="p-3 font-bold">NIS</th>
-                  <th className="p-3 font-bold text-center">H</th>
-                  <th className="p-3 font-bold text-center">T</th>
-                  <th className="p-3 font-bold text-center">S</th>
-                  <th className="p-3 font-bold text-center">I</th>
-                  <th className="p-3 font-bold text-center">A</th>
+                <tr className="border-y border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[10px] uppercase tracking-[0.12em] text-[var(--md-on-surface-variant)]">
+                  <th className="px-4 py-2.5 font-bold sm:px-5">Nama Siswa</th>
+                  <th className="px-3 py-2.5 font-bold">NIS</th>
+                  <th className="px-3 py-2.5 font-bold text-center">H</th>
+                  <th className="px-3 py-2.5 font-bold text-center">T</th>
+                  <th className="px-3 py-2.5 font-bold text-center">S</th>
+                  <th className="px-3 py-2.5 font-bold text-center">I</th>
+                  <th className="px-3 py-2.5 pr-4 font-bold text-center sm:pr-5">A</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--md-outline-variant)]">
@@ -195,31 +204,33 @@ export default function HistoryAndExportPage() {
                   <tr>
                     <td
                       colSpan={7}
-                      className="p-4 text-center text-[var(--md-on-surface-variant)]"
+                      className="p-6 text-center text-[var(--md-on-surface-variant)]"
                     >
                       Belum ada siswa pada kelas ini.
                     </td>
                   </tr>
                 ) : (
                   studentRecap.map(({ student, counts }) => (
-                    <tr key={student.id}>
-                      <td className="p-3 font-semibold">{student.full_name}</td>
-                      <td className="p-3 font-mono-code text-[var(--md-on-surface-variant)]">
+                    <tr key={student.id} className="hover:bg-[var(--md-surface)]">
+                      <td className="px-4 py-2.5 font-semibold sm:px-5">
+                        {student.full_name}
+                      </td>
+                      <td className="px-3 py-2.5 font-mono-code text-[11px] text-[var(--md-on-surface-variant)]">
                         {student.nis}
                       </td>
-                      <td className="p-3 text-center tabular-nums font-bold">
+                      <td className="px-3 py-2.5 text-center tabular-nums font-bold text-[var(--jh-ok)]">
                         {counts.H}
                       </td>
-                      <td className="p-3 text-center tabular-nums font-bold">
+                      <td className="px-3 py-2.5 text-center tabular-nums font-bold text-[var(--jh-late)]">
                         {counts.T}
                       </td>
-                      <td className="p-3 text-center tabular-nums font-bold">
+                      <td className="px-3 py-2.5 text-center tabular-nums font-bold text-[var(--jh-sick)]">
                         {counts.S}
                       </td>
-                      <td className="p-3 text-center tabular-nums font-bold">
+                      <td className="px-3 py-2.5 text-center tabular-nums font-bold text-[var(--jh-permit)]">
                         {counts.I}
                       </td>
-                      <td className="p-3 text-center tabular-nums font-bold">
+                      <td className="px-3 py-2.5 pr-4 text-center tabular-nums font-bold text-[var(--jh-absent)] sm:pr-5">
                         {counts.A}
                       </td>
                     </tr>
@@ -231,35 +242,45 @@ export default function HistoryAndExportPage() {
         </section>
 
         {/* Chronological Logs */}
-        <section className="rounded-3xl bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)] p-5 space-y-3">
-          <h2 className="text-base font-bold">
-            Log Harian & Keterangan Manual ({logs.length})
-          </h2>
+        <section className="rounded-2xl bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)] p-4 sm:p-5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold tracking-tight">
+              Log Harian &amp; Keterangan Manual
+            </h2>
+            <span className="jh-badge jh-badge-muted">{logs.length} entri</span>
+          </div>
           {logs.length === 0 ? (
-            <div className="rounded-2xl bg-[var(--md-surface)] border border-[var(--md-outline-variant)] p-4 text-xs text-[var(--md-on-surface-variant)]">
+            <div className="rounded-xl bg-[var(--md-surface)] border border-[var(--md-outline-variant)] p-4 text-xs text-[var(--md-on-surface-variant)]">
               Belum ada aktivitas absensi pada bulan {MONTHS[month - 1]} {year}.
             </div>
           ) : (
-            <div className="divide-y divide-[var(--md-outline-variant)] rounded-2xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)]">
+            <div className="divide-y divide-[var(--md-outline-variant)] rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] overflow-hidden">
               {logs.map((log) => {
                 const stu = studentMap.get(log.student_id);
                 return (
                   <div
                     key={log.id}
-                    className="px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs"
+                    className="px-3.5 py-3 flex flex-wrap items-center justify-between gap-2 text-xs"
                   >
-                    <div>
-                      <div className="font-bold text-sm">
-                        {stu?.full_name ?? "Siswa"} ({log.session_date})
+                    <div className="min-w-0">
+                      <div className="text-[13px] font-semibold">
+                        {stu?.full_name ?? "Siswa"}{" "}
+                        <span className="font-normal text-[11px] text-[var(--md-on-surface-variant)]">
+                          · {log.session_date}
+                        </span>
                       </div>
-                      <div className="text-[var(--md-on-surface-variant)]">
+                      <div className="mt-0.5 text-[11px] text-[var(--md-on-surface-variant)]">
                         {log.input_method === "BARCODE_SCAN"
                           ? "Scan Barcode"
                           : "Input Manual"}
-                        {log.note ? ` | Keterangan: ${log.note}` : ""}
+                        {log.note ? ` · Ket: ${log.note}` : ""}
                       </div>
                     </div>
-                    <span className="rounded-full bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)] px-3 py-1 font-bold">
+                    <span
+                      className={
+                        statusBadgeClass[log.status] ?? "jh-badge jh-badge-muted"
+                      }
+                    >
                       {STATUS_LABELS[log.status]}
                     </span>
                   </div>

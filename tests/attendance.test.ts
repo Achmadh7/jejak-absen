@@ -176,7 +176,8 @@ describe("Legado MD3 theme generator", () => {
   it("builds Sora, GR, Teal, Lemon, WH, Custom presets and AMOLED surface", () => {
     const soraLight = buildLegadoMd3Tokens("sora", "light");
     expect(soraLight["--md-primary"]).toBe("#0D6E6E");
-    expect(soraLight["--md-surface"]).toBe("#FEFCF7");
+    expect(soraLight["--md-surface"]).toBe("#F7F5EE");
+    expect(soraLight["--md-surface-container"]).toBe("#FFFFFF");
 
     const amoled = buildLegadoMd3Tokens("gr", "amoled");
     expect(amoled["--md-surface"]).toBe("#000000");

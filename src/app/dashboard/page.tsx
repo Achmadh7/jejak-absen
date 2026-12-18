@@ -5,7 +5,6 @@ import {
   ClipboardEdit,
   Clock,
   MessageCircle,
-  QrCode,
   RefreshCw,
 } from "lucide-react";
 import Link from "next/link";
@@ -31,12 +30,29 @@ import {
 } from "@/lib/whatsapp";
 
 const BADGE_CLASSES: Record<AttendanceStatus, string> = {
-  H: "bg-emerald-100 text-emerald-900 border-emerald-300",
-  T: "bg-amber-100 text-amber-900 border-amber-300",
-  S: "bg-sky-100 text-sky-900 border-sky-300",
-  I: "bg-teal-100 text-teal-900 border-teal-300",
-  A: "bg-rose-100 text-rose-900 border-rose-300",
+  H: "jh-badge jh-badge-ok",
+  T: "jh-badge jh-badge-warn",
+  S: "jh-badge jh-badge-info",
+  I: "jh-badge jh-badge-violet",
+  A: "jh-badge jh-badge-danger",
 };
+
+function initialsOf(name: string) {
+  const parts = name
+    .replace(/[^A-Za-z\u00C0-\u00FF\s]/g, " ")
+    .split(/\s+/)
+    .filter(Boolean);
+  return `${parts[0]?.[0] ?? "S"}${parts[1]?.[0] ?? ""}`.toUpperCase();
+}
+
+const TILE_TONES = {
+  hadir: "var(--jh-ok)",
+  terlambat: "var(--jh-late)",
+  sakit: "var(--jh-sick)",
+  izin: "var(--jh-permit)",
+  alpa: "var(--jh-absent)",
+  belum: "var(--jh-muted-2)",
+} as const;
 
 export default function DashboardPage() {
   const sessionState = useTeacherSession();
@@ -156,43 +172,47 @@ export default function DashboardPage() {
     >
       <div className="space-y-5">
         {toastMsg && (
-          <div className="rounded-2xl bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)] px-4 py-3 text-sm font-medium flex items-center justify-between">
+          <div className="rounded-xl border border-[#C2E0D6] bg-[#E3F1EC] text-[#0C5C50] px-4 py-3 text-xs font-semibold flex items-center justify-between gap-3">
             <span>{toastMsg}</span>
             <button
               type="button"
               onClick={() => setToastMsg(null)}
-              className="text-xs font-bold underline"
+              className="text-[11px] font-bold underline shrink-0"
             >
               Tutup
             </button>
           </div>
         )}
 
-        {/* Top Action & Ring Summary Card */}
-        <section className="rounded-3xl bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)] p-5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        {/* Ringkasan kelas hari ini */}
+        <section className="rounded-2xl bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)] p-4 sm:p-5">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-4">
               <AttendanceRing
                 recordedCount={summary.recordedCount}
                 totalStudents={summary.totalStudents}
                 presentPercentage={summary.presentPercentage}
               />
-              <div>
-                <div className="text-xs font-semibold text-[var(--md-primary)] uppercase tracking-wide">
+              <div className="min-w-0">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#C2E0D6] bg-[#E3F1EC] px-2.5 py-0.5 text-[10.5px] font-bold tracking-wide text-[#0C5C50]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-current" />
+                  Hadir {summary.presentPercentage}%
+                </span>
+                <h1 className="jh-serif mt-1.5 text-[22px] leading-tight">
+                  {activeClass?.class_name ?? "Belum Ada Kelas"}
+                </h1>
+                <p className="mt-0.5 text-xs text-[var(--md-on-surface-variant)]">
                   {activeClass?.context_type === "SUBJECT"
                     ? `Sesi Guru Bidang (${activeClass.subject_name})`
                     : "Sesi Wali Kelas"}
-                </div>
-                <h1 className="text-xl font-bold tracking-tight">
-                  {activeClass?.class_name ?? "Belum Ada Kelas"}
-                </h1>
-                <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[var(--md-on-surface-variant)]">
+                </p>
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[var(--md-on-surface-variant)]">
                   <input
                     type="date"
                     aria-label="Tanggal absensi"
                     value={dateStr}
                     onChange={(e) => setDateStr(e.target.value)}
-                    className="rounded-lg border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-2 py-1 text-xs font-semibold text-[var(--md-on-surface)]"
+                    className="rounded-lg border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-2 py-1 text-[11px] font-semibold text-[var(--md-on-surface)]"
                   />
                   {activeClass?.context_type === "HOMEROOM" && (
                     <span className="inline-flex items-center gap-1">
@@ -205,13 +225,6 @@ export default function DashboardPage() {
             </div>
 
             <div className="flex flex-wrap gap-2">
-              <Link
-                href="/scanner"
-                className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-2xl bg-[var(--md-primary)] text-[var(--md-on-primary)] px-4 text-sm font-bold"
-              >
-                <QrCode className="w-4 h-4" />
-                Scan Barcode
-              </Link>
               <button
                 type="button"
                 disabled={!activeClass || students.length === 0}
@@ -219,7 +232,7 @@ export default function DashboardPage() {
                   setManualStudent(null);
                   setManualOpen(true);
                 }}
-                className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-2xl bg-[var(--md-secondary-container)] text-[var(--md-on-secondary-container)] px-4 text-sm font-bold disabled:opacity-50"
+                className="jh-btn jh-btn-soft flex-1 sm:flex-none"
               >
                 <ClipboardEdit className="w-4 h-4" />
                 Catat Tidak Masuk
@@ -228,49 +241,66 @@ export default function DashboardPage() {
                 type="button"
                 onClick={triggerRefresh}
                 aria-label="Muat ulang data absensi"
-                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-2xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)]"
+                className="jh-btn jh-btn-ghost w-11 px-0"
               >
-                <RefreshCw className={`w-4 h-4 ${loadingData ? "animate-spin" : ""}`} />
+                <RefreshCw
+                  className={`w-4 h-4 ${loadingData ? "animate-spin" : ""}`}
+                />
               </button>
             </div>
           </div>
 
-          <div className="mt-4 grid grid-cols-3 sm:grid-cols-6 gap-2">
+          <p className="mt-3 text-[11.5px] text-[var(--md-on-surface-variant)]">
+            {summary.unrecordedCount} siswa belum tercatat ·{" "}
+            {summary.recordedCount}/{summary.totalStudents} siswa sudah tercatat
+          </p>
+
+          <div className="mt-2.5 grid grid-cols-3 gap-2 sm:grid-cols-6">
             {[
-              { label: "Belum Absen", val: summary.unrecordedCount },
-              { label: "Hadir", val: summary.hadirCount },
-              { label: "Terlambat", val: summary.terlambatCount },
-              { label: "Sakit", val: summary.sakitCount },
-              { label: "Izin", val: summary.izinCount },
-              { label: "Alpa", val: summary.alpaCount },
+              { label: "Hadir", val: summary.hadirCount, tone: TILE_TONES.hadir },
+              { label: "Terlambat", val: summary.terlambatCount, tone: TILE_TONES.terlambat },
+              { label: "Sakit", val: summary.sakitCount, tone: TILE_TONES.sakit },
+              { label: "Izin", val: summary.izinCount, tone: TILE_TONES.izin },
+              { label: "Alpa", val: summary.alpaCount, tone: TILE_TONES.alpa },
+              { label: "Belum", val: summary.unrecordedCount, tone: TILE_TONES.belum },
             ].map((item) => (
               <div
                 key={item.label}
-                className="rounded-2xl bg-[var(--md-surface)] border border-[var(--md-outline-variant)] px-3 py-2"
+                className="relative overflow-hidden rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-2.5 py-2"
               >
-                <div className="text-[11px] text-[var(--md-on-surface-variant)]">
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-y-0 left-0 w-[3px]"
+                  style={{ background: item.tone }}
+                />
+                <span className="block truncate text-[9px] font-bold uppercase tracking-[0.1em] text-[var(--md-on-surface-variant)]">
                   {item.label}
-                </div>
-                <div className="text-lg font-bold tabular-nums">{item.val}</div>
+                </span>
+                <span className="block text-lg font-semibold leading-tight tabular-nums">
+                  {item.val}
+                </span>
               </div>
             ))}
           </div>
         </section>
 
         {dataError && (
-          <div className="rounded-2xl bg-[var(--md-error-container)] text-[var(--md-on-error-container)] p-4 text-sm font-medium">
+          <div className="rounded-xl bg-[var(--md-error-container)] text-[var(--md-on-error-container)] px-4 py-3 text-xs font-semibold">
             {dataError}
           </div>
         )}
 
         {/* Action-First List: Unrecorded Students Come First */}
-        <section className="rounded-3xl bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)] p-5 space-y-3">
-          <div className="flex items-center justify-between gap-2">
+        <section className="rounded-2xl bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)] p-4 sm:p-5 space-y-3">
+          <div className="flex items-start justify-between gap-2">
             <div>
-              <h2 className="text-base font-bold">
-                Belum Tercatat ({unrecordedStudents.length})
+              <h2 className="flex items-center gap-2 text-[15px] font-semibold tracking-tight">
+                Belum Tercatat
+                <span className="jh-badge jh-badge-danger">
+                  {unrecordedStudents.length}
+                </span>
               </h2>
-              <p className="text-xs text-[var(--md-on-surface-variant)]">
+              <p className="mt-0.5 text-xs text-[var(--md-on-surface-variant)]">
                 Scan kartu siswa atau ketuk Catat Manual untuk mengisi keterangan Sakit, Izin, atau Alpa.
               </p>
             </div>
@@ -308,12 +338,18 @@ export default function DashboardPage() {
                   key={stu.id}
                   className="px-4 py-3 flex items-center justify-between gap-3"
                 >
-                  <div className="min-w-0">
-                    <div className="text-sm font-semibold truncate">
-                      {stu.full_name}
-                    </div>
-                    <div className="text-xs text-[var(--md-on-surface-variant)] font-mono-code">
-                      NIS {stu.nis} | {stu.barcode_value}
+                  <div className="min-w-0 flex items-center gap-3">
+                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[var(--md-primary-container)] text-[10.5px] font-bold text-[var(--md-on-primary-container)]">
+                      {initialsOf(stu.full_name)}
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold truncate">
+                        {stu.full_name}
+                      </div>
+                      <div className="text-[11px] text-[var(--md-on-surface-variant)]">
+                        NIS {stu.nis} ·{" "}
+                        <span className="font-mono-code">{stu.barcode_value}</span>
+                      </div>
                     </div>
                   </div>
                   <button
@@ -322,7 +358,7 @@ export default function DashboardPage() {
                       setManualStudent(stu);
                       setManualOpen(true);
                     }}
-                    className="min-h-[40px] shrink-0 rounded-xl border border-[var(--md-outline)] px-3 text-xs font-semibold hover:bg-[var(--md-surface-container)]"
+                    className="jh-btn jh-btn-ghost min-h-[36px] shrink-0 px-3 text-[11.5px]"
                   >
                     Catat Manual
                   </button>
@@ -333,9 +369,12 @@ export default function DashboardPage() {
         </section>
 
         {/* Recorded Entries */}
-        <section className="rounded-3xl bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)] p-5 space-y-3">
-          <h2 className="text-base font-bold">
-            Sudah Tercatat Hari Ini ({recordedEntries.length})
+        <section className="rounded-2xl bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)] p-4 sm:p-5 space-y-3">
+          <h2 className="flex items-center gap-2 text-[15px] font-semibold tracking-tight">
+            Sudah Tercatat Hari Ini
+            <span className="jh-badge jh-badge-ok">
+              {recordedEntries.length}
+            </span>
           </h2>
 
           {recordedEntries.length === 0 ? (
@@ -378,22 +417,23 @@ export default function DashboardPage() {
                     className="px-4 py-3 flex flex-wrap items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
+                      <div className="flex items-center gap-2.5 flex-wrap">
+                        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[var(--md-primary-container)] text-[10px] font-bold text-[var(--md-on-primary-container)]">
+                          {initialsOf(student.full_name)}
+                        </span>
                         <span className="text-sm font-semibold">
                           {student.full_name}
                         </span>
-                        <span
-                          className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-bold ${BADGE_CLASSES[log.status]}`}
-                        >
+                        <span className={BADGE_CLASSES[log.status]}>
                           {STATUS_LABELS[log.status]}
                         </span>
                       </div>
-                      <div className="mt-0.5 text-xs text-[var(--md-on-surface-variant)]">
-                        {timeText} WIB |{" "}
+                      <div className="mt-1 pl-[38px] text-[11px] text-[var(--md-on-surface-variant)]">
+                        {timeText} WIB ·{" "}
                         {log.input_method === "BARCODE_SCAN"
                           ? "Scan Barcode"
                           : "Input Manual"}
-                        {log.note ? ` | Ket: ${log.note}` : ""}
+                        {log.note ? ` · Ket: ${log.note}` : ""}
                       </div>
                     </div>
 
@@ -403,7 +443,7 @@ export default function DashboardPage() {
                           href={waLink}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)] px-3 text-xs font-semibold"
+                          className="jh-btn jh-btn-soft min-h-[36px] px-3 text-[11.5px]"
                         >
                           <MessageCircle className="w-3.5 h-3.5" />
                           WA Wali
@@ -415,7 +455,7 @@ export default function DashboardPage() {
                           setManualStudent(student);
                           setManualOpen(true);
                         }}
-                        className="min-h-[38px] rounded-xl border border-[var(--md-outline-variant)] px-3 text-xs font-medium"
+                        className="jh-btn jh-btn-ghost min-h-[36px] px-3 text-[11.5px]"
                       >
                         Ubah
                       </button>

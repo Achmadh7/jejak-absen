@@ -201,11 +201,11 @@ export function AttendanceTrafficChart({
               const isSelected = activePoint?.date === pt.date;
 
               const segments: Array<{ count: number; color: string }> = [
-                { count: pt.hadir, color: "#059669" },
-                { count: pt.terlambat, color: "#D97706" },
-                { count: pt.sakit, color: "#0284C7" },
-                { count: pt.izin, color: "#0D9488" },
-                { count: pt.alpa, color: "#E11D48" },
+                { count: pt.hadir, color: "#12746A" },
+                { count: pt.terlambat, color: "#C08A2E" },
+                { count: pt.sakit, color: "#2F7FA8" },
+                { count: pt.izin, color: "#6C5CB0" },
+                { count: pt.alpa, color: "#B03A4A" },
               ];
 
               let currentY = PAD_TOP + innerH;
@@ -329,19 +329,19 @@ export function AttendanceTrafficChart({
         {/* Chart Legend */}
         <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-[var(--md-outline-variant)] pt-2.5 text-[11px] text-[var(--md-on-surface-variant)]">
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-sm bg-[#059669]" /> Hadir
+            <span className="h-2.5 w-2.5 rounded-sm bg-[#12746A]" /> Hadir
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-sm bg-[#D97706]" /> Terlambat
+            <span className="h-2.5 w-2.5 rounded-sm bg-[#C08A2E]" /> Terlambat
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-sm bg-[#0284C7]" /> Sakit
+            <span className="h-2.5 w-2.5 rounded-sm bg-[#2F7FA8]" /> Sakit
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-sm bg-[#0D9488]" /> Izin
+            <span className="h-2.5 w-2.5 rounded-sm bg-[#6C5CB0]" /> Izin
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-sm bg-[#E11D48]" /> Alpa
+            <span className="h-2.5 w-2.5 rounded-sm bg-[#B03A4A]" /> Alpa
           </span>
           <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--md-primary)]">
             <span className="h-0.5 w-4 rounded-full bg-[var(--md-primary)]" /> Garis Tren % Hadir
