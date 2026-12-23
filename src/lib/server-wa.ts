@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getDateStringInTimeZone } from "@/lib/attendance-rules";
-import { isSafeGatewayUrl } from "@/lib/server-attendance";
+import { assertSafeResolvedGatewayUrl } from "@/lib/server-attendance";
 import type {
   AttendanceStatus,
   StudentRecord,
@@ -81,13 +81,14 @@ export async function prepareParentNotification(
   const gatewayUrl = priv?.wa_gateway_url?.trim() ?? "";
   const gatewayToken = priv?.wa_gateway_token?.trim() ?? "";
 
-  if (!gatewayUrl || !isSafeGatewayUrl(gatewayUrl)) {
+  if (!gatewayUrl || !(await assertSafeResolvedGatewayUrl(gatewayUrl))) {
     return { waLink, waMessage, waStatus: "FAILED" };
   }
 
   try {
     const res = await fetch(gatewayUrl, {
       method: "POST",
+      redirect: "manual",
       headers: {
         "Content-Type": "application/json",
         ...(gatewayToken ? { Authorization: gatewayToken } : {}),
@@ -98,6 +99,10 @@ export async function prepareParentNotification(
       }),
       signal: AbortSignal.timeout(5000),
     });
+
+    if (res.status >= 300 && res.status < 400) {
+      return { waLink, waMessage, waStatus: "FAILED" };
+    }
 
     return {
       waLink,

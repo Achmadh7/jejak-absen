@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isSafeGatewayUrl } from "@/lib/server-attendance";
+import { assertSafeResolvedGatewayUrl } from "@/lib/server-attendance";
 import { requireAuthenticatedTeacher } from "@/lib/supabase/auth-guard";
 import type { WaMode } from "@/lib/types";
 import { normalizeIndonesianPhone } from "@/lib/whatsapp";
@@ -78,7 +78,7 @@ export async function PATCH(request: Request) {
       typeof body.wa_gateway_token === "string"
     ) {
       const urlVal = body.wa_gateway_url?.trim() ?? "";
-      if (urlVal && !isSafeGatewayUrl(urlVal)) {
+      if (urlVal && !(await assertSafeResolvedGatewayUrl(urlVal))) {
         return NextResponse.json(
           {
             error:

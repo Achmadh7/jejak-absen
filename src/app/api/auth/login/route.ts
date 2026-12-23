@@ -39,7 +39,18 @@ export async function POST(request: Request) {
 
     let loginEmail = parsed.normalized;
     if (parsed.kind === "username") {
-      const { data: resolvedEmail, error: rpcError } = await supabase.rpc(
+      const serviceClient = createServiceRoleSupabaseClient();
+      if (!serviceClient) {
+        return NextResponse.json(
+          {
+            error:
+              "Konfigurasi server (SUPABASE_SERVICE_ROLE_KEY) belum diatur oleh admin.",
+          },
+          { status: 503 }
+        );
+      }
+
+      const { data: resolvedEmail, error: rpcError } = await serviceClient.rpc(
         "resolve_login_email",
         { p_username: parsed.normalized }
       );

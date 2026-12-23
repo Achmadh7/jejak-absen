@@ -77,28 +77,33 @@ export async function POST(request: Request) {
         .maybeSingle(),
     ]);
 
-    if (teacherRow) {
-      const { error: updateTeacherError } = await supabase
-        .from("teachers")
-        .update({ is_default_password: false })
-        .eq("id", user.id);
-
-      if (updateTeacherError) {
-        return NextResponse.json(
-          { error: "Kata sandi berhasil diperbarui, tetapi status profil gagal diperbarui." },
-          { status: 500 }
-        );
-      }
-    } else if (parentRow) {
+    if (teacherRow || parentRow) {
       const { createServiceRoleSupabaseClient } = await import(
         "@/lib/supabase/server"
       );
       const adminClient = createServiceRoleSupabaseClient();
       if (adminClient) {
-        await adminClient
-          .from("parent_users")
-          .update({ is_default_password: false })
-          .eq("user_id", user.id);
+        if (teacherRow) {
+          const { error: updateTeacherError } = await adminClient
+            .from("teachers")
+            .update({ is_default_password: false })
+            .eq("id", user.id);
+
+          if (updateTeacherError) {
+            return NextResponse.json(
+              {
+                error:
+                  "Kata sandi berhasil diperbarui, tetapi status profil gagal diperbarui.",
+              },
+              { status: 500 }
+            );
+          }
+        } else if (parentRow) {
+          await adminClient
+            .from("parent_users")
+            .update({ is_default_password: false })
+            .eq("user_id", user.id);
+        }
       }
     }
 

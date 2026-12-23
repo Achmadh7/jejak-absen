@@ -29,6 +29,7 @@ private class InMemoryTokenStorage(
     private var access: String? = initialAccess
     private var refresh: String? = initialRefresh
     private var classId: String? = null
+    private var accountType: String? = null
     private val hasTokenFlow = MutableStateFlow(!initialAccess.isNullOrBlank())
 
     override fun getAccessTokenSync(): String? = access
@@ -49,6 +50,11 @@ private class InMemoryTokenStorage(
     override suspend fun getSelectedClassId(): String? = classId
     override suspend fun setSelectedClassId(classId: String) {
         this.classId = classId
+    }
+
+    override suspend fun getAccountType(): String? = accountType
+    override suspend fun setAccountType(accountType: String) {
+        this.accountType = accountType
     }
 }
 

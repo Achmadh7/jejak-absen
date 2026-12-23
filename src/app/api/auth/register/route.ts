@@ -100,6 +100,38 @@ export async function POST(request: Request) {
       );
     }
 
+    // SEC-01: Prevent hijacking an existing class's single HOMEROOM teacher slot
+    const homeroomAssignment = input.assignments.find(
+      (a) => a.contextType === "HOMEROOM"
+    );
+    if (homeroomAssignment) {
+      const { normalizeClassKey } = await import("@/lib/attendance-rules");
+      const classKey = normalizeClassKey(homeroomAssignment.className);
+      const { data: existingSc } = await adminClient
+        .from("school_classes")
+        .select("id")
+        .eq("class_key", classKey)
+        .maybeSingle();
+
+      if (existingSc) {
+        const { data: existingHomeroom } = await adminClient
+          .from("teacher_classes")
+          .select("id")
+          .eq("school_class_id", existingSc.id)
+          .eq("context_type", "HOMEROOM")
+          .maybeSingle();
+
+        if (existingHomeroom) {
+          return NextResponse.json(
+            {
+              error: `Kelas ${homeroomAssignment.className} sudah memiliki Wali Kelas. Hubungi Admin sekolah untuk perubahan penugasan.`,
+            },
+            { status: 409 }
+          );
+        }
+      }
+    }
+
     const { data: createdAuth, error: createAuthErr } =
       await adminClient.auth.admin.createUser({
         email: input.email,

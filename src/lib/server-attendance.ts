@@ -1,3 +1,5 @@
+import { lookup } from "node:dns/promises";
+import { isIP } from "node:net";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   formatCanonicalClassName,
@@ -349,6 +351,49 @@ export async function ensureAttendanceSession(
   return { session: inserted as AttendanceSession, error: null };
 }
 
+export function isPrivateOrReservedIp(rawIp: string): boolean {
+  const ip = rawIp.trim().toLowerCase();
+  if (!ip) return true;
+
+  // Handle IPv4-mapped IPv6 addresses like ::ffff:127.0.0.1
+  if (ip.startsWith("::ffff:")) {
+    const mapped = ip.slice(7);
+    if (isIP(mapped) === 4) {
+      return isPrivateOrReservedIp(mapped);
+    }
+    return true;
+  }
+
+  const version = isIP(ip);
+  if (version === 4) {
+    const parts = ip.split(".").map((p) => Number.parseInt(p, 10));
+    if (parts.length !== 4 || parts.some((n) => Number.isNaN(n) || n < 0 || n > 255)) {
+      return true;
+    }
+    const [a, b] = parts;
+    if (a === 0 || a === 10 || a === 127) return true; // unspecified, RFC1918, loopback
+    if (a === 100 && b >= 64 && b <= 127) return true; // CGNAT 100.64.0.0/10
+    if (a === 169 && b === 254) return true; // link-local / metadata
+    if (a === 172 && b >= 16 && b <= 31) return true; // RFC1918
+    if (a === 192 && b === 168) return true; // RFC1918
+    if (a === 192 && b === 0) return true; // IETF protocol / TEST-NET-1
+    if (a === 198 && (b === 18 || b === 19)) return true; // benchmarking
+    if (a >= 224) return true; // multicast & reserved
+    return false;
+  }
+
+  if (version === 6) {
+    if (ip === "::" || ip === "::1") return true; // unspecified / loopback
+    if (/^f[cd][0-9a-f]{2}:/.test(ip)) return true; // unique local fc00::/7
+    if (/^fe[89ab][0-9a-f]:/.test(ip)) return true; // link-local fe80::/10
+    if (/^ff[0-9a-f]{2}:/.test(ip)) return true; // multicast
+    if (ip.startsWith("2001:db8:")) return true; // documentation
+    return false;
+  }
+
+  return true;
+}
+
 export function isSafeGatewayUrl(rawUrl: string): boolean {
   if (!rawUrl.trim()) return true;
   try {
@@ -356,19 +401,41 @@ export function isSafeGatewayUrl(rawUrl: string): boolean {
     if (parsed.protocol !== "https:") {
       return false;
     }
-    const host = parsed.hostname.toLowerCase();
-    if (
-      host === "localhost" ||
-      host === "127.0.0.1" ||
-      host === "0.0.0.0" ||
-      host.startsWith("10.") ||
-      host.startsWith("192.168.") ||
-      host.startsWith("169.254.") ||
-      /^172\.(1[6-9]|2\d|3[0-1])\./.test(host)
-    ) {
+    if (parsed.username || parsed.password) {
+      return false;
+    }
+    const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+    if (!host || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local")) {
+      return false;
+    }
+    // Reject non-canonical integer / hex / octal IPv4 forms (e.g. 2130706433, 0x7f000001)
+    if (/^(0x[0-9a-f]+|\d+|(\d+\.){1,3}\d+)$/i.test(host) && isIP(host) === 0) {
+      return false;
+    }
+    if (isIP(host) !== 0 && isPrivateOrReservedIp(host)) {
       return false;
     }
     return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function assertSafeResolvedGatewayUrl(
+  rawUrl: string
+): Promise<boolean> {
+  if (!rawUrl.trim() || !isSafeGatewayUrl(rawUrl)) {
+    return false;
+  }
+  try {
+    const parsed = new URL(rawUrl.trim());
+    const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+    if (isIP(host) !== 0) {
+      return !isPrivateOrReservedIp(host);
+    }
+    const addresses = await lookup(host, { all: true, verbatim: true });
+    if (addresses.length === 0) return false;
+    return addresses.every((addr) => !isPrivateOrReservedIp(addr.address));
   } catch {
     return false;
   }

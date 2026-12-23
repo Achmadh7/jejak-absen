@@ -50,6 +50,16 @@ export async function POST(request: Request) {
       );
     }
 
+    if (contextType === "HOMEROOM") {
+      return NextResponse.json(
+        {
+          error:
+            "Penetapan Wali Kelas hanya dapat dilakukan oleh Admin sekolah. Guru hanya dapat menambahkan kelas bidang secara mandiri.",
+        },
+        { status: 403 }
+      );
+    }
+
     if (contextType === "SUBJECT" && !subjectName) {
       return NextResponse.json(
         { error: "Nama mata pelajaran wajib diisi untuk sesi Guru Bidang." },

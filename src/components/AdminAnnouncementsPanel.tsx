@@ -65,8 +65,39 @@ export function AdminAnnouncementsPanel({
   }, []);
 
   useEffect(() => {
-    loadAnnouncements();
-  }, [loadAnnouncements]);
+    let active = true;
+    const controller = new AbortController();
+    fetch("/api/admin/announcements", {
+      cache: "no-store",
+      signal: controller.signal,
+    })
+      .then(async (res) => {
+        if (!active) return;
+        const json = (await res.json()) as {
+          announcements?: SchoolAnnouncement[];
+          error?: string;
+        };
+        if (!active) return;
+        if (!res.ok) {
+          setErrorMsg(json.error ?? "Gagal memuat pengumuman.");
+          return;
+        }
+        setErrorMsg(null);
+        setItems(json.announcements ?? []);
+      })
+      .catch(() => {
+        if (active && !controller.signal.aborted) {
+          setErrorMsg("Koneksi terputus saat memuat pengumuman.");
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, []);
 
   async function handlePublish(e: React.FormEvent) {
     e.preventDefault();

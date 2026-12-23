@@ -1,26 +1,22 @@
-# Dokumentasi Resmi Jejak Hadir
+# Dokumentasi Jejak Absen
 
-[<- Kembali ke README Utama](../README.md)
+[<- Kembali ke README utama](../README.md)
 
-**Jejak Hadir** adalah sistem absensi siswa SD (`Kelas 1`–`Kelas 6`) berbasis scan barcode statis (`QR Code` & `Code 128`) yang memisahkan kanal akses **Website Portal Admin** dan **Aplikasi Android Guru** di atas backend **Next.js App Router + Supabase PostgreSQL**.
+Jejak Absen adalah sistem absensi siswa SD (kelas 1 sampai 6) berbasis scan barcode statis (`QR Code` dan `Code 128`). Satu backend Next.js App Router dan Supabase PostgreSQL melayani Website Portal Admin serta aplikasi Android native untuk guru dan wali murid.
 
----
+## Daftar dokumen
 
-## Daftar Dokumen
-
-| Dokumen | Target Pembaca | Isi Utama |
+| Dokumen | Target pembaca | Isi utama |
 | :--- | :--- | :--- |
-| **[ARSITEKTUR.md](./ARSITEKTUR.md)** | Developer, Tim Teknis, Maintainer | Stack teknologi, diagram arsitektur, pemisahan kanal Web vs APK, ERD database PostgreSQL + RLS, sinkronisasi kelas-siswa, katalog API, urutan migrasi DB, dan panduan build Docker/APK. |
-| **[PANDUAN_PENGGUNAAN.md](./PANDUAN_PENGGUNAAN.md)** | Admin Sekolah, Operator, Wali Kelas, Guru Bidang | Langkah penggunaan Website Admin dan Aplikasi Android Guru dari login, manajemen siswa, scan harian, hingga ekspor laporan Excel/PDF. |
+| [ARSITEKTUR.md](./ARSITEKTUR.md) | Developer, maintainer | Stack teknologi, diagram arsitektur, pemisahan akses web dan Android, alur dual-role dan izin online, ERD database dan RLS, pengamanan SSRF/logout/login RPC, katalog API, urutan migrasi, aturan WAF, serta perintah verifikasi. |
+| [PANDUAN_PENGGUNAAN.md](./PANDUAN_PENGGUNAAN.md) | Admin sekolah, operator, wali kelas, guru bidang | Langkah penggunaan Website Admin dan aplikasi Android dari login, kelola siswa, scan harian, sampai ekspor Excel dan PDF. |
 
----
+## Pembagian akses sistem
 
-## Ringkasan Pembagian Akses Sistem
-
-| Komponen | Kanal Akses | Pengguna | Fungsi Utama |
+| Komponen | Kanal akses | Pengguna | Fungsi utama |
 | :--- | :--- | :--- | :--- |
-| **Website Portal Admin** | Browser Laptop / PC | **Admin Sekolah Saja** | Pantau semua guru, lihat hasil scan aplikasi guru, lihat semua kelas & siswa, grafik trafik kehadiran, master CSV siswa, penugasan guru, ekspor Excel & PDF. |
-| **Aplikasi Android APK** | APK Android 8.0+ | **Guru Saja** (`Wali Kelas`, `Guru Bidang`, `Wali + Bidang`) | Login username, scan barcode siswa via kamera/NIS, input manual tidak masuk (`Sakit`/`Izin`/`Alpa`), notifikasi WA orang tua, cetak kartu barcode statis, ekspor Excel 3 sheet. |
+| Website Portal Admin | Browser web | Admin sekolah | Pantau semua guru, lihat hasil scan, kelola kelas dan mutasi siswa, kelola akun guru dan wali murid, terbitkan pengumuman sekolah, dan ekspor Excel/PDF. |
+| Aplikasi Android (mode guru) | APK Android 8.0+ | Guru (wali kelas, guru bidang, atau keduanya) | Login/daftar akun, scan barcode kamera atau input NIS, input manual sakit/izin/alpa, tinjau pengajuan izin wali murid, cetak kartu A4, isi nomor WA guru, dan ekspor Excel/PDF. |
+| Aplikasi Android (mode wali murid) | APK Android 8.0+ | Wali murid (1 akun untuk 1 anak) | Aktivasi mandiri dengan NIS dan nomor WA terdaftar, pantau kehadiran hari ini, lihat rekap bulanan, ajukan sakit/izin, baca info sekolah, dan hubungi guru via WhatsApp. |
 
-> [!NOTE]
-> Detail kredensial awal akun Admin maupun Guru dikelola secara internal oleh administrator sekolah dan wajib diganti melalui menu ubah kata sandi sebelum pemakaian produksi.
+Kredensial awal akun admin maupun guru dikelola internal oleh admin sekolah dan perlu segera diganti setelah login pertama.

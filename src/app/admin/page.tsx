@@ -198,10 +198,37 @@ export default function AdminDashboardPage() {
   }, []);
 
   useEffect(() => {
-    if (activeTab === "accounts" && accountSubTab === "parents") {
-      loadParentAccounts();
-    }
-  }, [activeTab, accountSubTab, refreshTick, loadParentAccounts]);
+    if (activeTab !== "accounts" || accountSubTab !== "parents") return;
+    let active = true;
+    const controller = new AbortController();
+    fetch("/api/admin/parents", { cache: "no-store", signal: controller.signal })
+      .then(async (res) => {
+        if (!active) return;
+        const json = (await res.json()) as {
+          parents?: AdminParentListItem[];
+          error?: string;
+        };
+        if (!active) return;
+        if (!res.ok) {
+          setParentError(json.error ?? "Gagal memuat akun Wali Murid.");
+          return;
+        }
+        setParentError(null);
+        setParentAccounts(json.parents ?? []);
+      })
+      .catch(() => {
+        if (active && !controller.signal.aborted) {
+          setParentError("Koneksi terputus saat memuat akun Wali Murid.");
+        }
+      })
+      .finally(() => {
+        if (active) setParentLoading(false);
+      });
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [activeTab, accountSubTab, refreshTick]);
 
   const silentRefresh = useCallback(() => {
     setRefreshTick((t) => t + 1);
