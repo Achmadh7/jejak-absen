@@ -112,8 +112,8 @@ fun ParentHomeScreen(
         item {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp),
-                color = Color(0xFF0C2328)
+                shape = RoundedCornerShape(24.dp),
+                color = JejakColors.Primary
             ) {
                 Column(
                     modifier = Modifier.padding(18.dp),
@@ -124,7 +124,7 @@ fun ParentHomeScreen(
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.sp,
-                        color = Color(0xFF8FE0D6)
+                        color = Color.White.copy(alpha = 0.80f)
                     )
                     Text(
                         text = student.fullName,
@@ -135,7 +135,7 @@ fun ParentHomeScreen(
                     Text(
                         text = "NIS ${student.nis} · Kelas ${student.className} (Tingkat ${student.gradeLevel})",
                         fontSize = 12.5.sp,
-                        color = Color(0xFFCBDCDA)
+                        color = Color.White.copy(alpha = 0.88f)
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Row(
@@ -146,7 +146,7 @@ fun ParentHomeScreen(
                         Row(
                             modifier = Modifier
                                 .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.12f))
+                                .background(Color.White.copy(alpha = 0.18f))
                                 .clickable { showDatePicker = true }
                                 .padding(horizontal = 12.dp, vertical = 7.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -155,7 +155,7 @@ fun ParentHomeScreen(
                             Icon(
                                 imageVector = Icons.Rounded.CalendarMonth,
                                 contentDescription = "Pilih tanggal",
-                                tint = Color(0xFF8FE0D6),
+                                tint = Color.White,
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
@@ -275,7 +275,7 @@ fun ParentHomeScreen(
                         .padding(vertical = 24.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(color = Color(0xFF0369A1))
+                    CircularProgressIndicator(color = Color(0xFF2A6DF4))
                 }
             }
         } else if (attendance.isEmpty()) {
@@ -328,7 +328,7 @@ fun ParentHomeScreen(
                         Icon(
                             imageVector = Icons.Rounded.Campaign,
                             contentDescription = null,
-                            tint = Color(0xFF0369A1),
+                            tint = Color(0xFF2A6DF4),
                             modifier = Modifier.size(18.dp)
                         )
                         Text(

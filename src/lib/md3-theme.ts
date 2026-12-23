@@ -27,11 +27,11 @@ export interface ThemePresetDefinition {
 export const LEGADO_THEME_PRESETS: ThemePresetDefinition[] = [
   {
     id: "sora",
-    label: "Sora",
-    subtitle: "Teal Sekolah & Kertas Hangat",
-    seedHex: "#0D6E6E",
-    lightPrimaryHex: "#0D6E6E",
-    lightSurfaceHex: "#F7F5EE",
+    label: "COUI Blue",
+    subtitle: "Biru Sistem & Netral Bersih",
+    seedHex: "#2A6DF4",
+    lightPrimaryHex: "#2A6DF4",
+    lightSurfaceHex: "#F5F6F8",
     lightSurfaceContainerHex: "#FFFFFF",
   },
   {

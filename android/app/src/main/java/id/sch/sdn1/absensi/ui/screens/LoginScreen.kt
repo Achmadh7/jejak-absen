@@ -80,6 +80,7 @@ import id.sch.sdn1.absensi.data.model.TeacherClass
 import id.sch.sdn1.absensi.data.model.TeacherProfile
 import id.sch.sdn1.absensi.data.repository.AttendanceRepository
 import id.sch.sdn1.absensi.data.repository.RepoResult
+import id.sch.sdn1.absensi.ui.components.LoginHero3D
 import id.sch.sdn1.absensi.ui.theme.JejakColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -345,7 +346,7 @@ fun LoginScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.White)
+            .background(JejakColors.Surface)
     ) {
         // Minimalist White Login / Register Screen
         Column(
@@ -389,6 +390,8 @@ fun LoginScreen(
 
                 if (selectedRole == LoginPortalRole.NONE) {
                     // Role Picker Home Screen (Android App Only)
+                    LoginHero3D(modifier = Modifier.padding(bottom = 4.dp))
+
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
                             text = "Pilih cara masuk",
@@ -441,8 +444,8 @@ fun LoginScreen(
                         title = "Masuk sebagai Wali Murid",
                         subtitle = "Pantau kehadiran anak hari ini, lihat rekap bulanan, ajukan izin/sakit, dan info sekolah.",
                         icon = Icons.Rounded.FamilyRestroom,
-                        accentBg = Color(0xFFE0F2FE),
-                        accentColor = Color(0xFF0369A1),
+                        accentBg = JejakColors.PrimaryContainer,
+                        accentColor = JejakColors.Primary,
                         onClick = {
                             selectedRole = LoginPortalRole.PARENT
                             isRegisterMode = false
@@ -466,14 +469,14 @@ fun LoginScreen(
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = "Ganti peran",
-                        tint = if (selectedRole == LoginPortalRole.PARENT) Color(0xFF0369A1) else JejakColors.Primary,
+                        tint = JejakColors.Primary,
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
                         text = "Ganti pilihan peran",
                         fontSize = 12.5.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (selectedRole == LoginPortalRole.PARENT) Color(0xFF0369A1) else JejakColors.Primary
+                        color = JejakColors.Primary
                     )
                 }
 
@@ -889,7 +892,7 @@ fun LoginScreen(
                         .height(50.dp),
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = if (selectedRole == LoginPortalRole.PARENT) Color(0xFF0369A1) else JejakColors.Primary,
+                        containerColor = JejakColors.Primary,
                         contentColor = JejakColors.OnPrimary
                     )
                 ) {
@@ -955,7 +958,7 @@ fun LoginScreen(
                             },
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
-                            color = if (isParent) Color(0xFF0369A1) else JejakColors.Primary,
+                            color = JejakColors.Primary,
                             modifier = Modifier.clickable {
                                 isRegisterMode = !isRegisterMode
                                 errorMsg = null

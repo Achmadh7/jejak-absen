@@ -1,5 +1,6 @@
 package id.sch.sdn1.absensi.ui.navigation
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -54,6 +55,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.sch.sdn1.absensi.data.repository.AttendanceRepository
 import id.sch.sdn1.absensi.ui.AppSessionUiState
+import id.sch.sdn1.absensi.ui.components.CouiFloatingBottomBar
+import id.sch.sdn1.absensi.ui.components.CouiNavItem
 import id.sch.sdn1.absensi.ui.screens.ChangePasswordDialog
 import id.sch.sdn1.absensi.ui.screens.DashboardScreen
 import id.sch.sdn1.absensi.ui.screens.HistoryScreen
@@ -61,6 +64,8 @@ import id.sch.sdn1.absensi.ui.screens.ScannerScreen
 import id.sch.sdn1.absensi.ui.screens.SettingsScreen
 import id.sch.sdn1.absensi.ui.screens.StudentsScreen
 import id.sch.sdn1.absensi.ui.theme.JejakColors
+import id.sch.sdn1.absensi.ui.theme.couiScreenTransition
+import id.sch.sdn1.absensi.ui.theme.couiTabTransition
 
 enum class TeacherTab(val label: String, val icon: ImageVector) {
     DASHBOARD("Dashboard", Icons.Rounded.Home),
@@ -82,21 +87,24 @@ fun MainTeacherApp(
     var settingsOpen by remember { mutableStateOf(false) }
     var changePwOpen by remember { mutableStateOf(false) }
 
-    if (settingsOpen) {
-        SettingsScreen(
-            repository = repository,
-            teacher = teacher,
-            privateSettings = sessionState.privateSettings,
-            onBack = { settingsOpen = false },
-            onSettingsSaved = onRefreshProfile,
-            onLogout = {
-                settingsOpen = false
-                onLogout()
-            }
-        )
-        return
-    }
-
+    AnimatedContent(
+        targetState = settingsOpen,
+        transitionSpec = { couiScreenTransition(forward = targetState) },
+        label = "teacher_settings_transition"
+    ) { isSettings ->
+        if (isSettings) {
+            SettingsScreen(
+                repository = repository,
+                teacher = teacher,
+                privateSettings = sessionState.privateSettings,
+                onBack = { settingsOpen = false },
+                onSettingsSaved = onRefreshProfile,
+                onLogout = {
+                    settingsOpen = false
+                    onLogout()
+                }
+            )
+        } else {
     Scaffold(
         containerColor = JejakColors.Surface,
         topBar = {
@@ -275,48 +283,13 @@ fun MainTeacherApp(
             }
         },
         bottomBar = {
-            Surface(
-                color = Color.White,
-                shadowElevation = 6.dp
-            ) {
-                Column(modifier = Modifier.navigationBarsPadding()) {
-                    HorizontalDivider(color = JejakColors.OutlineVariant)
-                    NavigationBar(
-                        containerColor = Color.White,
-                        tonalElevation = 0.dp,
-                        modifier = Modifier.height(64.dp)
-                    ) {
-                        TeacherTab.entries.forEach { tab ->
-                            val selected = activeTab == tab
-                            NavigationBarItem(
-                                selected = selected,
-                                onClick = { activeTab = tab },
-                                icon = {
-                                    Icon(
-                                        imageVector = tab.icon,
-                                        contentDescription = tab.label,
-                                        modifier = Modifier.size(21.dp)
-                                    )
-                                },
-                                label = {
-                                    Text(
-                                        text = tab.label,
-                                        fontSize = 11.sp,
-                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                                    )
-                                },
-                                colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = JejakColors.Primary,
-                                    selectedTextColor = JejakColors.Primary,
-                                    indicatorColor = JejakColors.PrimaryContainer,
-                                    unselectedIconColor = JejakColors.OnSurfaceVariant,
-                                    unselectedTextColor = JejakColors.OnSurfaceVariant
-                                )
-                            )
-                        }
-                    }
-                }
-            }
+            CouiFloatingBottomBar(
+                items = TeacherTab.entries.map { CouiNavItem(it, it.label, it.icon) },
+                selectedKey = activeTab,
+                onSelect = { activeTab = it },
+                activeBubbleColor = JejakColors.PrimaryContainer,
+                activeContentColor = JejakColors.Primary
+            )
         }
     ) { innerPadding: PaddingValues ->
         Box(
@@ -324,28 +297,36 @@ fun MainTeacherApp(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            when (activeTab) {
-                TeacherTab.DASHBOARD -> DashboardScreen(
-                    repository = repository,
-                    teacher = teacher,
-                    selectedClass = sessionState.selectedClass
-                )
-                TeacherTab.SCAN -> ScannerScreen(
-                    repository = repository,
-                    selectedClass = sessionState.selectedClass
-                )
-                TeacherTab.STUDENTS -> StudentsScreen(
-                    repository = repository,
-                    teacher = teacher,
-                    classes = sessionState.classes,
-                    selectedClass = sessionState.selectedClass,
-                    onClassesChanged = onRefreshProfile
-                )
-                TeacherTab.REKAP -> HistoryScreen(
-                    repository = repository,
-                    selectedClass = sessionState.selectedClass
-                )
+            AnimatedContent(
+                targetState = activeTab,
+                transitionSpec = { couiTabTransition(forward = targetState.ordinal >= initialState.ordinal) },
+                label = "teacher_tab_transition"
+            ) { tab ->
+                when (tab) {
+                    TeacherTab.DASHBOARD -> DashboardScreen(
+                        repository = repository,
+                        teacher = teacher,
+                        selectedClass = sessionState.selectedClass
+                    )
+                    TeacherTab.SCAN -> ScannerScreen(
+                        repository = repository,
+                        selectedClass = sessionState.selectedClass
+                    )
+                    TeacherTab.STUDENTS -> StudentsScreen(
+                        repository = repository,
+                        teacher = teacher,
+                        classes = sessionState.classes,
+                        selectedClass = sessionState.selectedClass,
+                        onClassesChanged = onRefreshProfile
+                    )
+                    TeacherTab.REKAP -> HistoryScreen(
+                        repository = repository,
+                        selectedClass = sessionState.selectedClass
+                    )
+                }
             }
+        }
+    }
         }
     }
 

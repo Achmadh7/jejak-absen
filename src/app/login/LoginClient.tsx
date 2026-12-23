@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import React, { useState } from "react";
+import { AdminLoginCardFan3D } from "@/components/AdminLoginCardFan3D";
 
 export function LoginClient({ isAndroidApp }: { isAndroidApp: boolean }) {
   const router = useRouter();
@@ -61,68 +62,76 @@ export function LoginClient({ isAndroidApp }: { isAndroidApp: boolean }) {
 
   return (
     <div
-      className="min-h-screen flex items-center justify-center bg-[#EFECE2] p-3 text-[var(--jh-ink)] sm:p-6"
+      className="min-h-screen flex items-center justify-center bg-[#F5F6F8] p-3 text-[var(--jh-ink)] sm:p-6"
       style={{
-        backgroundImage: "radial-gradient(#D6D0C1 1px, transparent 1px)",
+        backgroundImage: "radial-gradient(#DCE2EC 1px, transparent 1px)",
         backgroundSize: "22px 22px",
       }}
     >
-      <main className="grid w-full max-w-[1180px] overflow-hidden rounded-2xl border border-[var(--jh-line-strong)] bg-white shadow-[0_18px_50px_-18px_rgba(11,32,39,0.25),0_2px_6px_rgba(11,32,39,0.05)] lg:grid-cols-[1.02fr_1fr]">
-        {/* Brand panel */}
-        <section className="relative flex flex-col overflow-hidden bg-[#0C2328] px-6 py-7 text-[#E6EFEE] sm:px-11 sm:py-11 lg:px-12">
+      <main className="grid w-full max-w-[1180px] overflow-hidden rounded-[24px] border border-[var(--jh-line)] bg-white shadow-[0_22px_55px_-22px_rgba(30,79,191,0.28),0_2px_6px_rgba(17,24,39,0.04)] lg:grid-cols-[1.06fr_1fr]">
+        {/* Brand panel — COUI Blue + Interactive 3D Card Fan (K3) */}
+        <section
+          className="relative flex flex-col overflow-hidden px-6 py-7 text-white sm:px-11 sm:py-10 lg:px-12"
+          style={{
+            background:
+              "linear-gradient(145deg, #1E4FBF 0%, #2A6DF4 55%, #4F94FF 100%)",
+          }}
+        >
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0"
             style={{
               backgroundImage:
-                "linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px)",
-              backgroundSize: "44px 44px",
+                "radial-gradient(rgba(255,255,255,0.16) 1px, transparent 1px)",
+              backgroundSize: "26px 26px",
             }}
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -bottom-48 -right-40 h-[420px] w-[420px] rounded-full"
+            className="pointer-events-none absolute -bottom-44 -right-36 h-[380px] w-[380px] rounded-full"
             style={{
               background:
-                "radial-gradient(circle, rgba(13,110,110,0.55), transparent 68%)",
+                "radial-gradient(circle, rgba(125,211,252,0.45), transparent 68%)",
             }}
           />
 
           <div className="relative flex items-center gap-3">
-            <span className="grid h-10 w-10 place-items-center rounded-[10px] border border-white/15 bg-[#0D6E6E]/60 text-[#BFE6E1]">
+            <span className="grid h-10 w-10 place-items-center rounded-[12px] border border-white/25 bg-white/15 text-white backdrop-blur-sm">
               <QrCode className="h-5 w-5" />
             </span>
             <div>
-              <strong className="jh-serif block text-[19px] leading-tight text-white">
+              <strong className="block text-[19px] font-extrabold leading-tight tracking-tight text-white">
                 Jejak Absen
               </strong>
-              <small className="mt-0.5 block text-[9.5px] font-semibold uppercase tracking-[0.2em] text-[#7E9C99]">
+              <small className="mt-0.5 block text-[9.5px] font-semibold uppercase tracking-[0.2em] text-white/80">
                 {isAndroidApp ? "Aplikasi Guru" : "Portal Admin"}
               </small>
             </div>
           </div>
 
-          <h1 className="jh-serif relative mt-auto pt-10 text-[32px] font-medium leading-[1.14] tracking-[-0.015em] text-[#F6F9F8] sm:pt-14 sm:text-[42px]">
+          <h1 className="relative mt-7 text-[30px] font-extrabold leading-[1.14] tracking-[-0.02em] text-white sm:text-[38px]">
             {isAndroidApp ? (
               <>
                 Absensi kelas, cukup dengan{" "}
-                <em className="not-italic text-[#8FE0D6]">{accentWord}</em>
+                <em className="not-italic text-[#BAE6FD]">{accentWord}</em>
               </>
             ) : (
               <>
                 Kehadiran tertib, data yang{" "}
-                <em className="not-italic text-[#8FE0D6]">{accentWord}</em>
+                <em className="not-italic text-[#BAE6FD]">{accentWord}</em>
               </>
             )}
           </h1>
 
-          <p className="relative mt-4 max-w-[42ch] text-[13.5px] leading-relaxed text-[#A9C0BD]">
+          <p className="relative mt-3 max-w-[44ch] text-[13.5px] leading-relaxed text-white/85">
             {isAndroidApp
               ? "Scan kartu siswa, catat siswa tidak masuk, dan pantau kehadiran kelas Anda langsung dari ponsel."
               : "Satu tempat untuk memantau presensi seluruh rombel, aktivitas guru, dan laporan bulanan sekolah."}
           </p>
 
-          <ul className="relative mt-7 hidden flex-col gap-2.5 sm:flex">
+          <AdminLoginCardFan3D />
+
+          <ul className="relative mt-2 hidden flex-col gap-2 sm:flex">
             {(isAndroidApp
               ? [
                   "Scan QR Code / Code 128 kartu siswa langsung dari kamera.",
@@ -131,15 +140,15 @@ export function LoginClient({ isAndroidApp }: { isAndroidApp: boolean }) {
                 ]
               : [
                   "Rekap otomatis dari scan barcode dan input manual guru.",
-                  "Data terisolasi per guru dengan kontrol akses berlapis.",
+                  "Data terisolasi per peran dengan kontrol RLS berlapis.",
                   "Ekspor Excel dan PDF siap diserahkan ke dinas pendidikan.",
                 ]
             ).map((point) => (
               <li
                 key={point}
-                className="flex items-start gap-2.5 text-[12.5px] leading-snug text-[#CBDCDA]"
+                className="flex items-start gap-2.5 text-[12px] leading-snug text-white/90"
               >
-                <span className="mt-px grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full bg-[#8FE0D6]/15 text-[#8FE0D6]">
+                <span className="mt-px grid h-[17px] w-[17px] shrink-0 place-items-center rounded-full bg-white/20 text-white">
                   <Check className="h-3 w-3" strokeWidth={2.6} />
                 </span>
                 <span>{point}</span>
@@ -147,7 +156,7 @@ export function LoginClient({ isAndroidApp }: { isAndroidApp: boolean }) {
             ))}
           </ul>
 
-          <div className="relative mt-auto flex flex-wrap justify-between gap-3 pt-8 text-[10.5px] uppercase tracking-[0.06em] text-[#708B88]">
+          <div className="relative mt-auto flex flex-wrap justify-between gap-3 pt-6 text-[10.5px] uppercase tracking-[0.06em] text-white/75">
             <span>
               {isAndroidApp ? "Aplikasi Guru Android" : "Portal Admin Sekolah"}
             </span>
@@ -268,7 +277,7 @@ export function LoginClient({ isAndroidApp }: { isAndroidApp: boolean }) {
               <span className="h-px flex-1 bg-[var(--jh-line)]" />
             </div>
 
-            <div className="flex items-start gap-2.5 rounded-[10px] border border-[var(--jh-line)] bg-[#FBF9F3] px-3 py-3 text-[11.5px] leading-relaxed text-[var(--jh-muted)]">
+            <div className="flex items-start gap-2.5 rounded-[14px] border border-[var(--jh-line)] bg-[#F5F6F8] px-3 py-3 text-[11.5px] leading-relaxed text-[var(--jh-muted)]">
               {isAndroidApp ? (
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--jh-brand)]" />
               ) : (

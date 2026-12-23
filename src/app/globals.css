@@ -1,25 +1,25 @@
 @import "tailwindcss";
 
 :root {
-  --md-primary: #0D6E6E;
+  --md-primary: #2A6DF4;
   --md-on-primary: #FFFFFF;
-  --md-primary-container: #E7F1F0;
-  --md-on-primary-container: #0A5353;
-  --md-secondary: #4A6363;
+  --md-primary-container: #EAF1FF;
+  --md-on-primary-container: #1E54C7;
+  --md-secondary: #475569;
   --md-on-secondary: #FFFFFF;
-  --md-secondary-container: #F1EEE6;
-  --md-on-secondary-container: #0B2027;
-  --md-surface: #F7F5EE;
+  --md-secondary-container: #EEF1F6;
+  --md-on-secondary-container: #111827;
+  --md-surface: #F5F6F8;
   --md-surface-container: #FFFFFF;
-  --md-surface-container-high: #F1EEE6;
-  --md-on-surface: #0B2027;
-  --md-on-surface-variant: #5E6A6C;
-  --md-outline: #8A9492;
-  --md-outline-variant: #E4E0D6;
-  --md-error: #BA1A1A;
+  --md-surface-container-high: #EEF1F6;
+  --md-on-surface: #111827;
+  --md-on-surface-variant: #64748B;
+  --md-outline: #94A3B8;
+  --md-outline-variant: #E6E9EF;
+  --md-error: #DC2626;
   --md-on-error: #FFFFFF;
-  --md-error-container: #FFDAD6;
-  --md-on-error-container: #410002;
+  --md-error-container: #FEE2E2;
+  --md-on-error-container: #991B1B;
 }
 
 html,
@@ -92,25 +92,25 @@ body {
 }
 
 /* ============================================================
-   JEJAK HADIR — Corporate UI (implementasi mockup v1)
+   JEJAK ABSEN — COUI Light Blue Theme (ref: suqi8/coui)
    ============================================================ */
 :root {
-  --jh-brand: #0D6E6E;
-  --jh-brand-dark: #0A5353;
-  --jh-brand-tint: #E7F1F0;
-  --jh-ink: #0B2027;
-  --jh-ink-2: #173239;
-  --jh-muted: #5E6A6C;
-  --jh-muted-2: #8A9492;
-  --jh-line: #E4E0D6;
-  --jh-line-strong: #CFCABD;
-  --jh-canvas: #F7F5EE;
+  --jh-brand: #2A6DF4;
+  --jh-brand-dark: #1E54C7;
+  --jh-brand-tint: #EAF1FF;
+  --jh-ink: #111827;
+  --jh-ink-2: #1F2937;
+  --jh-muted: #64748B;
+  --jh-muted-2: #94A3B8;
+  --jh-line: #E6E9EF;
+  --jh-line-strong: #D1D5DB;
+  --jh-canvas: #F5F6F8;
   --jh-panel: #FFFFFF;
-  --jh-ok: #12746A;
-  --jh-late: #B7791F;
-  --jh-sick: #2F7FA8;
-  --jh-permit: #6C5CB0;
-  --jh-absent: #B03A4A;
+  --jh-ok: #059669;
+  --jh-late: #B45309;
+  --jh-sick: #0284C7;
+  --jh-permit: #7C3AED;
+  --jh-absent: #E11D48;
 }
 
 @layer components {
@@ -147,13 +147,12 @@ body {
   .jh-card {
     background: var(--jh-panel);
     border: 1px solid var(--jh-line);
-    border-radius: 14px;
+    border-radius: 18px;
   }
-  /* md3-card sebelumnya dipakai di halaman admin tapi belum punya definisi CSS */
   .md3-card {
     background: var(--md-surface-container);
     border: 1px solid var(--md-outline-variant);
-    border-radius: 16px;
+    border-radius: 20px;
   }
   .jh-btn {
     display: inline-flex;
@@ -247,7 +246,7 @@ body {
   .jh-input {
     min-height: 44px;
     width: 100%;
-    border-radius: 10px;
+    border-radius: 14px;
     border: 1px solid var(--jh-line-strong);
     background: #fff;
     padding: 0 12px;
@@ -260,7 +259,7 @@ body {
   .jh-input:focus {
     outline: none;
     border-color: var(--jh-brand);
-    box-shadow: 0 0 0 3px rgba(13, 110, 110, 0.12);
+    box-shadow: 0 0 0 3px rgba(42, 109, 244, 0.14);
   }
   .jh-laser {
     position: absolute;
@@ -296,32 +295,32 @@ body {
   }
 }
 
-/* Token corporate yang di-scope khusus Portal Admin (tidak mengganggu tema aplikasi guru) */
+/* Token COUI Light Blue yang di-scope khusus Portal Admin */
 .jh-admin {
-  --md-primary: #0d6e6e;
+  --md-primary: #2a6df4;
   --md-on-primary: #ffffff;
-  --md-primary-container: #e7f1f0;
-  --md-on-primary-container: #0a5353;
-  --md-secondary: #4a6363;
+  --md-primary-container: #eaf1ff;
+  --md-on-primary-container: #1e54c7;
+  --md-secondary: #475569;
   --md-on-secondary: #ffffff;
-  --md-secondary-container: #f1eee6;
-  --md-on-secondary-container: #0b2027;
-  --md-surface: #f7f5ee;
+  --md-secondary-container: #eef1f6;
+  --md-on-secondary-container: #111827;
+  --md-surface: #f5f6f8;
   --md-surface-container: #ffffff;
-  --md-surface-container-high: #f1eee6;
-  --md-on-surface: #0b2027;
-  --md-on-surface-variant: #5e6a6c;
-  --md-outline: #8a9492;
-  --md-outline-variant: #e4e0d6;
-  --md-error: #ba1a1a;
+  --md-surface-container-high: #eef1f6;
+  --md-on-surface: #111827;
+  --md-on-surface-variant: #64748b;
+  --md-outline: #94a3b8;
+  --md-outline-variant: #e6e9ef;
+  --md-error: #dc2626;
   --md-on-error: #ffffff;
-  --md-error-container: #f7e3e5;
-  --md-on-error-container: #8e2a3a;
-  background: #f7f5ee;
-  color: #0b2027;
+  --md-error-container: #fee2e2;
+  --md-on-error-container: #991b1b;
+  background: #f5f6f8;
+  color: #111827;
 }
 .jh-admin h1 {
-  font-family: var(--font-serif, Georgia), Georgia, "Times New Roman", serif;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-family: var(--font-jakarta), system-ui, -apple-system, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.02em;
 }

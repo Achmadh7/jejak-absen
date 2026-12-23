@@ -168,7 +168,7 @@ fun ParentLeaveScreen(
                         Icon(
                             imageVector = Icons.Rounded.CalendarMonth,
                             contentDescription = null,
-                            tint = Color(0xFF0369A1),
+                            tint = JejakColors.Primary,
                             modifier = Modifier.size(18.dp)
                         )
                         Column {
@@ -219,7 +219,7 @@ fun ParentLeaveScreen(
                             .fillMaxWidth()
                             .height(48.dp),
                         shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0369A1))
+                        colors = ButtonDefaults.buttonColors(containerColor = JejakColors.Primary)
                     ) {
                         if (submitting) {
                             CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = Color.White)
@@ -249,7 +249,7 @@ fun ParentLeaveScreen(
                         .padding(vertical = 20.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(color = Color(0xFF0369A1))
+                    CircularProgressIndicator(color = JejakColors.Primary)
                 }
             }
         } else if (requests.isEmpty()) {

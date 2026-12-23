@@ -177,7 +177,7 @@ fun ParentHistoryScreen(
                                 style = Stroke(width = 10.dp.toPx(), cap = StrokeCap.Round)
                             )
                             drawArc(
-                                color = Color(0xFF0369A1),
+                                color = JejakColors.Primary,
                                 startAngle = -90f,
                                 sweepAngle = sweep,
                                 useCenter = false,
@@ -189,7 +189,7 @@ fun ParentHistoryScreen(
                                 text = "${summary.presentPercentage}%",
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = Color(0xFF0369A1)
+                                color = JejakColors.Primary
                             )
                             Text(
                                 text = "Hadir",
@@ -234,8 +234,8 @@ fun ParentHistoryScreen(
                         onClick = { statusFilter = code },
                         label = { Text(label, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) },
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = Color(0xFFE0F2FE),
-                            selectedLabelColor = Color(0xFF0369A1)
+                            selectedContainerColor = JejakColors.PrimaryContainer,
+                            selectedLabelColor = JejakColors.Primary
                         )
                     )
                 }
@@ -264,7 +264,7 @@ fun ParentHistoryScreen(
                         .padding(vertical = 24.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(color = Color(0xFF0369A1))
+                    CircularProgressIndicator(color = JejakColors.Primary)
                 }
             }
         } else if (filteredItems.isEmpty()) {

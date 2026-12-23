@@ -11,7 +11,7 @@ Sistem absensi siswa SD berbasis barcode statis yang memisahkan Website Admin da
 [![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL_%2B_RLS-3ECF8E?style=flat-square&logo=supabase)](supabase/migrations)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4.3.5-06B6D4?style=flat-square&logo=tailwindcss)](package.json)
 
-[Arsitektur](docs/ARSITEKTUR.md) · [Panduan Penggunaan](docs/PANDUAN_PENGGUNAAN.md) · [Indeks Docs](docs/README.md)
+[Arsitektur](docs/ARSITEKTUR.md) · [Panduan Arsitektur](docs/PANDUAN_ARSITEKTUR.md) · [Panduan Penggunaan](docs/PANDUAN_PENGGUNAAN.md) · [Indeks Docs](docs/README.md)
 
 </div>
 
@@ -94,4 +94,5 @@ Hasil build tersimpan di `android/app/build/outputs/apk/debug/app-debug.apk`. Wo
 ## Dokumentasi lain
 
 - [docs/ARSITEKTUR.md](docs/ARSITEKTUR.md): diagram arsitektur, alur dual-role dan pengajuan izin, ERD database, urutan migrasi SQL, katalog endpoint API, variabel lingkungan, hardening keamanan, dan deploy.
+- [docs/PANDUAN_ARSITEKTUR.md](docs/PANDUAN_ARSITEKTUR.md): panduan praktis membaca repo, alur hidup request, aturan keamanan, resep menambah fitur baru, daftar cek rilis, dan troubleshooting.
 - [docs/PANDUAN_PENGGUNAAN.md](docs/PANDUAN_PENGGUNAAN.md): langkah penggunaan harian untuk admin sekolah dan guru.

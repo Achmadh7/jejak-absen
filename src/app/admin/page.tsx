@@ -550,7 +550,7 @@ export default function AdminDashboardPage() {
         <header className="flex h-[58px] items-center justify-between gap-2 rounded-full border border-[#E4E0D6]/90 bg-white/88 px-3 shadow-[0_10px_30px_-12px_rgba(11,32,39,0.14),0_2px_6px_-2px_rgba(11,32,39,0.06)] backdrop-blur-xl md:px-4">
           {/* Brand */}
           <div className="flex min-w-0 items-center gap-2.5">
-            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#0D6E6E] text-white shadow-sm">
+            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#2A6DF4] text-white shadow-sm">
               <ShieldCheck className="h-[18px] w-[18px]" />
             </div>
             <div className="min-w-0">
@@ -617,7 +617,7 @@ export default function AdminDashboardPage() {
                   aria-current={active ? "page" : undefined}
                   className={`flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-semibold whitespace-nowrap transition-all duration-150 focus-visible:outline-2 focus-visible:outline-[#0D6E6E] xl:px-3.5 ${
                     active
-                      ? "bg-[#0D6E6E] text-white shadow-sm"
+                      ? "bg-[#2A6DF4] text-white shadow-sm"
                       : "text-[var(--md-on-surface-variant)] hover:bg-white/80 hover:text-[var(--md-on-surface)]"
                   }`}
                 >

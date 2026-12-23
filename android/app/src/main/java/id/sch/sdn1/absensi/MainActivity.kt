@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.Lifecycle
@@ -17,6 +18,7 @@ import id.sch.sdn1.absensi.ui.navigation.MainParentApp
 import id.sch.sdn1.absensi.ui.navigation.MainTeacherApp
 import id.sch.sdn1.absensi.ui.screens.LoginScreen
 import id.sch.sdn1.absensi.ui.theme.JejakHadirTheme
+import id.sch.sdn1.absensi.ui.theme.couiScreenTransition
 import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
@@ -53,13 +55,20 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                when {
-                    uiState.checkingAuth -> {
-                        StartupSkeletonScreen()
-                    }
-
-                    !uiState.isLoggedIn -> {
-                        LoginScreen(
+                val routeKey = when {
+                    uiState.checkingAuth -> 0
+                    !uiState.isLoggedIn -> 1
+                    uiState.accountType == "PARENT" -> 2
+                    else -> 3
+                }
+                AnimatedContent(
+                    targetState = routeKey,
+                    transitionSpec = { couiScreenTransition(forward = targetState >= initialState) },
+                    label = "root_screen_transition"
+                ) { key ->
+                    when (key) {
+                        0 -> StartupSkeletonScreen()
+                        1 -> LoginScreen(
                             repository = appContainer.repository,
                             initialBannerError = uiState.sessionError,
                             onLoginSuccess = { teacher, classes ->
@@ -69,19 +78,13 @@ class MainActivity : ComponentActivity() {
                                 mainVm.onParentLoginSuccess(parent, student)
                             }
                         )
-                    }
-
-                    uiState.accountType == "PARENT" -> {
-                        MainParentApp(
+                        2 -> MainParentApp(
                             repository = appContainer.repository,
                             sessionState = uiState,
                             onRefreshProfile = { mainVm.refreshProfileSilent() },
                             onLogout = { mainVm.logout() }
                         )
-                    }
-
-                    else -> {
-                        MainTeacherApp(
+                        else -> MainTeacherApp(
                             repository = appContainer.repository,
                             sessionState = uiState,
                             onSelectClass = { mainVm.selectClass(it) },

@@ -27,7 +27,7 @@ export function LegadoThemeProvider({
 }) {
   const presetId: ThemePresetId = "sora";
   const surfaceMode: SurfaceMode = "light";
-  const customSeedHex = "#0D6E6E";
+  const customSeedHex = "#2A6DF4";
 
   const tokens = useMemo(
     () => buildLegadoMd3Tokens(presetId, surfaceMode, customSeedHex),

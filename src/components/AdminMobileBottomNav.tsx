@@ -27,19 +27,21 @@ const TAB_ITEMS: Array<{
   { key: "accounts", label: "Akun", icon: KeyRound },
 ];
 
+/**
+ * Standard docked bottom navigation bar for the Web Admin portal on mobile.
+ * Floating capsule ("bun") navbar is reserved strictly for the Android app.
+ */
 export function AdminMobileBottomNav({
   activeItem,
   onSelectTab,
 }: AdminMobileBottomNavProps) {
   return (
-    <div
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 md:hidden"
-      style={{ paddingBottom: "calc(12px + env(safe-area-inset-bottom))" }}
+    <nav
+      aria-label="Navigasi Portal Admin Ponsel"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--md-outline-variant)] bg-white text-[var(--md-on-surface)] md:hidden"
+      style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
-      <nav
-        aria-label="Navigasi Portal Admin Ponsel"
-        className="pointer-events-auto mx-auto grid h-[62px] max-w-md grid-cols-5 items-center gap-0.5 rounded-full border border-[#E4E0D6]/90 bg-white/92 px-1.5 text-[var(--md-on-surface)] shadow-[0_12px_32px_-8px_rgba(11,32,39,0.18),0_2px_6px_-2px_rgba(11,32,39,0.06)] backdrop-blur-xl"
-      >
+      <div className="mx-auto grid h-[60px] max-w-lg grid-cols-5 items-center px-1">
         {TAB_ITEMS.map((item) => {
           const active = activeItem === item.key;
           const Icon = item.icon;
@@ -49,18 +51,18 @@ export function AdminMobileBottomNav({
               type="button"
               onClick={() => onSelectTab(item.key)}
               aria-current={active ? "page" : undefined}
-              className={`flex h-[48px] flex-col items-center justify-center gap-0.5 rounded-full text-[10px] transition-all duration-150 ${
+              className={`flex h-full flex-col items-center justify-center gap-0.5 text-[10px] transition-colors ${
                 active
-                  ? "bg-[#E7F1F0] font-bold text-[#0D6E6E]"
-                  : "font-semibold text-[var(--md-on-surface-variant)] hover:bg-[#F7F5EE] hover:text-[#0D6E6E]"
+                  ? "font-bold text-[#2A6DF4]"
+                  : "font-semibold text-[var(--md-on-surface-variant)] hover:text-[#2A6DF4]"
               }`}
             >
-              <Icon className="h-[18px] w-[18px]" strokeWidth={active ? 2.3 : 1.85} />
+              <Icon className="h-[19px] w-[19px]" strokeWidth={active ? 2.3 : 1.85} />
               <span className="leading-none">{item.label}</span>
             </button>
           );
         })}
-      </nav>
-    </div>
+      </div>
+    </nav>
   );
 }

@@ -1,5 +1,6 @@
 package id.sch.sdn1.absensi.ui.navigation
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -53,12 +54,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.sch.sdn1.absensi.data.repository.AttendanceRepository
 import id.sch.sdn1.absensi.ui.AppSessionUiState
+import id.sch.sdn1.absensi.ui.components.CouiFloatingBottomBar
+import id.sch.sdn1.absensi.ui.components.CouiNavItem
 import id.sch.sdn1.absensi.ui.screens.ChangePasswordDialog
 import id.sch.sdn1.absensi.ui.screens.parent.ParentHistoryScreen
 import id.sch.sdn1.absensi.ui.screens.parent.ParentHomeScreen
 import id.sch.sdn1.absensi.ui.screens.parent.ParentInfoScreen
 import id.sch.sdn1.absensi.ui.screens.parent.ParentLeaveScreen
 import id.sch.sdn1.absensi.ui.theme.JejakColors
+import id.sch.sdn1.absensi.ui.theme.couiTabTransition
 
 enum class ParentTab(val label: String, val icon: ImageVector) {
     BERANDA("Beranda", Icons.Rounded.Home),
@@ -104,13 +108,13 @@ fun MainParentApp(
                                 modifier = Modifier
                                     .size(34.dp)
                                     .clip(RoundedCornerShape(10.dp))
-                                    .background(Color(0xFFE0F2FE)),
+                                    .background(JejakColors.PrimaryContainer),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.FamilyRestroom,
                                     contentDescription = null,
-                                    tint = Color(0xFF0369A1),
+                                    tint = JejakColors.Primary,
                                     modifier = Modifier.size(19.dp)
                                 )
                             }
@@ -149,13 +153,13 @@ fun MainParentApp(
                                     modifier = Modifier
                                         .size(22.dp)
                                         .clip(CircleShape)
-                                        .background(Color(0xFFE0F2FE)),
+                                        .background(JejakColors.PrimaryContainer),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
                                         imageVector = Icons.Rounded.Person,
                                         contentDescription = null,
-                                        tint = Color(0xFF0369A1),
+                                        tint = JejakColors.Primary,
                                         modifier = Modifier.size(14.dp)
                                     )
                                 }
@@ -250,48 +254,13 @@ fun MainParentApp(
             }
         },
         bottomBar = {
-            Surface(
-                color = Color.White,
-                shadowElevation = 6.dp
-            ) {
-                Column(modifier = Modifier.navigationBarsPadding()) {
-                    HorizontalDivider(color = JejakColors.OutlineVariant)
-                    NavigationBar(
-                        containerColor = Color.White,
-                        tonalElevation = 0.dp,
-                        modifier = Modifier.height(64.dp)
-                    ) {
-                        ParentTab.entries.forEach { tab ->
-                            val selected = activeTab == tab
-                            NavigationBarItem(
-                                selected = selected,
-                                onClick = { activeTab = tab },
-                                icon = {
-                                    Icon(
-                                        imageVector = tab.icon,
-                                        contentDescription = tab.label,
-                                        modifier = Modifier.size(21.dp)
-                                    )
-                                },
-                                label = {
-                                    Text(
-                                        text = tab.label,
-                                        fontSize = 11.sp,
-                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                                    )
-                                },
-                                colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = Color(0xFF0369A1),
-                                    selectedTextColor = Color(0xFF0369A1),
-                                    indicatorColor = Color(0xFFE0F2FE),
-                                    unselectedIconColor = JejakColors.OnSurfaceVariant,
-                                    unselectedTextColor = JejakColors.OnSurfaceVariant
-                                )
-                            )
-                        }
-                    }
-                }
-            }
+            CouiFloatingBottomBar(
+                items = ParentTab.entries.map { CouiNavItem(it, it.label, it.icon) },
+                selectedKey = activeTab,
+                onSelect = { activeTab = it },
+                activeBubbleColor = JejakColors.PrimaryContainer,
+                activeContentColor = JejakColors.Primary
+            )
         }
     ) { innerPadding: PaddingValues ->
         Box(
@@ -299,25 +268,31 @@ fun MainParentApp(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            when (activeTab) {
-                ParentTab.BERANDA -> ParentHomeScreen(
-                    repository = repository,
-                    student = student,
-                    onOpenLeaveTab = { activeTab = ParentTab.IZIN },
-                    onOpenInfoTab = { activeTab = ParentTab.INFO }
-                )
-                ParentTab.REKAP -> ParentHistoryScreen(
-                    repository = repository,
-                    student = student
-                )
-                ParentTab.IZIN -> ParentLeaveScreen(
-                    repository = repository,
-                    student = student
-                )
-                ParentTab.INFO -> ParentInfoScreen(
-                    repository = repository,
-                    student = student
-                )
+            AnimatedContent(
+                targetState = activeTab,
+                transitionSpec = { couiTabTransition(forward = targetState.ordinal >= initialState.ordinal) },
+                label = "parent_tab_transition"
+            ) { tab ->
+                when (tab) {
+                    ParentTab.BERANDA -> ParentHomeScreen(
+                        repository = repository,
+                        student = student,
+                        onOpenLeaveTab = { activeTab = ParentTab.IZIN },
+                        onOpenInfoTab = { activeTab = ParentTab.INFO }
+                    )
+                    ParentTab.REKAP -> ParentHistoryScreen(
+                        repository = repository,
+                        student = student
+                    )
+                    ParentTab.IZIN -> ParentLeaveScreen(
+                        repository = repository,
+                        student = student
+                    )
+                    ParentTab.INFO -> ParentInfoScreen(
+                        repository = repository,
+                        student = student
+                    )
+                }
             }
         }
     }

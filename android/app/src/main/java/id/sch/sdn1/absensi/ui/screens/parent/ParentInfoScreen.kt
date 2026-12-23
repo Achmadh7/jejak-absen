@@ -95,7 +95,7 @@ fun ParentInfoScreen(
                 Icon(
                     imageVector = Icons.Rounded.School,
                     contentDescription = null,
-                    tint = Color(0xFF0369A1),
+                    tint = JejakColors.Primary,
                     modifier = Modifier.size(20.dp)
                 )
                 Text(
@@ -128,7 +128,7 @@ fun ParentInfoScreen(
                         .padding(vertical = 24.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(color = Color(0xFF0369A1))
+                    CircularProgressIndicator(color = JejakColors.Primary)
                 }
             }
         }
@@ -214,7 +214,7 @@ fun ParentInfoScreen(
                 Icon(
                     imageVector = Icons.Rounded.Campaign,
                     contentDescription = null,
-                    tint = Color(0xFF0369A1),
+                    tint = JejakColors.Primary,
                     modifier = Modifier.size(20.dp)
                 )
                 Text(
