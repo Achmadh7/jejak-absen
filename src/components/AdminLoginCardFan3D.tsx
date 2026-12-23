@@ -71,20 +71,20 @@ export function AdminLoginCardFan3D() {
       onPointerLeave={() => setPointer({ x: 0, y: 0 })}
     >
       <div
-        className="relative flex h-full w-full items-center justify-center"
+        className="relative flex h-full w-full scale-[0.86] items-center justify-center md:scale-100"
         style={{ transformStyle: "preserve-3d" }}
       >
         {FAN_CARDS.map((card, i) => {
           const isFlipped = flippedIdx === i;
           const d = i - mid;
-          const tx = d * 78 + pointer.x * (8 + i * 2);
-          const ty = Math.abs(d) * 14 + pointer.y * 6;
-          const rz = d * 10;
-          const tz = -Math.abs(d) * 20;
+          const tx = d * 104 + pointer.x * (6 + i * 1.5);
+          const ty = Math.abs(d) * 10 + pointer.y * 5;
+          const rz = d * 6;
+          const tz = -Math.abs(d) * 18;
 
           const transform = isFlipped
-            ? "translate3d(0px, -8px, 90px) rotateY(180deg) scale(1.12)"
-            : `translate3d(${tx}px, ${ty}px, ${tz}px) rotateZ(${rz}deg) rotateY(${pointer.x * 10}deg)`;
+            ? "translate3d(0px, -8px, 90px) rotateY(180deg) scale(1.16)"
+            : `translate3d(${tx}px, ${ty}px, ${tz}px) rotateZ(${rz}deg) rotateY(${pointer.x * 8}deg)`;
 
           return (
             <button
@@ -93,7 +93,7 @@ export function AdminLoginCardFan3D() {
               onClick={() => setFlippedIdx(isFlipped ? null : i)}
               aria-pressed={isFlipped}
               aria-label={`${card.tag}: ${card.title}. Klik untuk membalik kartu`}
-              className="absolute h-[156px] w-[122px] cursor-pointer text-left focus-visible:outline-white"
+              className="absolute h-[146px] w-[108px] cursor-pointer text-left focus-visible:outline-white"
               style={{
                 zIndex: isFlipped ? 20 : 10 - Math.round(Math.abs(d)),
                 transformStyle: "preserve-3d",
@@ -104,7 +104,7 @@ export function AdminLoginCardFan3D() {
             >
               {/* Front */}
               <div
-                className="absolute inset-0 flex flex-col justify-between rounded-[20px] border border-white/50 p-3.5 shadow-2xl"
+                className="absolute inset-0 flex flex-col justify-between rounded-[18px] border border-white/50 p-3 shadow-2xl"
                 style={{
                   background: card.frontBg,
                   color: card.frontFg,
@@ -118,15 +118,15 @@ export function AdminLoginCardFan3D() {
                 >
                   {card.tag}
                 </span>
-                <strong className="text-[17px] font-black leading-tight">
+                <strong className="text-[15px] font-black leading-tight">
                   {card.title}
                 </strong>
-                <span className="text-[10px] opacity-75">Klik untuk balik</span>
+                <span className="text-[9.5px] opacity-75">Klik untuk balik</span>
               </div>
 
               {/* Back */}
               <div
-                className="absolute inset-0 flex flex-col justify-between rounded-[20px] border border-white/70 bg-white p-3.5 text-[#111827] shadow-2xl"
+                className="absolute inset-0 flex flex-col justify-between rounded-[18px] border border-white/70 bg-white p-3 text-[#111827] shadow-2xl"
                 style={{
                   transform: "rotateY(180deg)",
                   backfaceVisibility: "hidden",
@@ -136,10 +136,10 @@ export function AdminLoginCardFan3D() {
                 <span className="text-[10px] font-extrabold tracking-[0.08em] text-[#2A6DF4]">
                   {card.tag}
                 </span>
-                <p className="text-[11px] font-semibold leading-snug text-[#334155]">
+                <p className="text-[10.5px] font-semibold leading-snug text-[#334155]">
                   {card.back}
                 </p>
-                <span className="text-[9.5px] text-[#94A3B8]">
+                <span className="text-[9px] text-[#94A3B8]">
                   Klik untuk tutup
                 </span>
               </div>
