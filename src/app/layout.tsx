@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import { LegadoThemeProvider } from "@/components/LegadoThemeProvider";
 import "./globals.css";
 
@@ -31,6 +32,7 @@ export default function RootLayout({
     <html lang="id" className={inter.variable}>
       <body className="min-h-screen antialiased">
         <LegadoThemeProvider>{children}</LegadoThemeProvider>
+        <SpeedInsights />
       </body>
     </html>
   );
