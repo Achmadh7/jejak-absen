@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { invalidateAdminOverviewCache } from "@/lib/admin-overview-cache";
 import {
   buildAdminStudentInsertPayload,
   formatStudentConstraintError,
@@ -89,6 +90,7 @@ export async function POST(request: Request) {
       );
     }
 
+    invalidateAdminOverviewCache();
     return NextResponse.json({ student: data }, { status: 201 });
   } catch {
     return NextResponse.json(

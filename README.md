@@ -35,7 +35,7 @@ Di browser web, halaman login tetap khusus admin. Pilihan peran guru dan wali mu
 - Kelola kelas dan siswa: tambah, edit, pindah kelas, tandai keluar (`is_active = false`), dan aktifkan ulang. Riwayat absensi lama tetap utuh setelah siswa pindah kelas atau keluar.
 - Tab Akun memuat dua sub-tab, Akun Guru dan Akun Wali Murid. Admin bisa mengubah username, mereset kata sandi, atau menghapus tautan NIS pada akun wali murid agar wali bisa aktivasi ulang bila perlu.
 - Panel Info dan Pengumuman Sekolah di tab Ringkasan untuk mengirim pengumuman (info, kegiatan, libur, atau penting) ke semua kelas atau kelas tertentu.
-- Sinkronisasi otomatis lewat `useAutoSync` menyegarkan `/admin` saat tab kembali aktif atau tiap 25 detik, termasuk menampilkan pemberitahuan bila ada guru baru mendaftar.
+- Sinkronisasi otomatis lewat `useAutoSync` menyegarkan `/admin` saat tab kembali aktif atau tiap 25 detik, termasuk menampilkan pemberitahuan bila ada guru baru mendaftar. Endpoint `GET /api/admin/overview` memakai cache in-memory 15 detik dengan deduplikasi request bersamaan dan invalidasi otomatis saat admin mengubah data siswa atau kredensial guru.
 - Ekspor laporan Excel (`.xlsx`) dan PDF (`.pdf`) tingkat sekolah maupun per guru.
 - Navigasi responsif berupa sidebar di desktop/tablet dan bottom navbar di ponsel.
 

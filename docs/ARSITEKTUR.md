@@ -23,17 +23,17 @@ Versi diambil langsung dari [package.json](../package.json), [android/build.grad
 flowchart LR
     subgraph ClientChannels ["Saluran klien"]
         Browser["Browser Web Admin\n(UA browser standar)"]
-        ApkTeacher["Android App: Mode Guru\n(UA JejakHadirApp/2.0)"]
-        ApkParent["Android App: Mode Wali Murid\n(UA JejakHadirApp/2.0)"]
+        Apk["Android App (Guru & Wali Murid)\n(UA JejakHadirApp/2.0)"]
     end
 
+    WAF["Vercel Firewall WAF\n(Rate limit & bot block)"]
+
     subgraph NextServer ["Next.js 16 Server (Vercel / Docker)"]
-        Proxy["src/proxy.ts\n+ platform-guard.ts"]
-        PagesAdmin["Portal Admin\n/admin, /login, /app-only"]
-        ApiAuth["Auth API\n/api/auth/*"]
-        ApiAdmin["Admin API\n/api/admin/*"]
-        ApiTeacher["Teacher API\n/api/classes, /api/students*,\n/api/attendance/*, /api/leave-requests*,\n/api/export/*, /api/ai/*"]
-        ApiParent["Parent API\n/api/parent/*"]
+        Direct["Rute tanpa proxy.ts\n/, /login, /app-only,\n/api/auth/*, /api/me"]
+        Proxy["src/proxy.ts + platform-guard.ts\n(cek string stateless < 0.1 ms)"]
+        AdminHandlers["Portal Admin\n/admin, /api/admin/*"]
+        TeacherHandlers["Teacher API & Halaman\n/dashboard.. /api/attendance/*,\n/api/students*, /api/leave-requests*,\n/api/export/*, /api/ai/*"]
+        ParentHandlers["Parent API\n/api/parent/*"]
     end
 
     subgraph SupabaseCloud ["Supabase PostgreSQL + Auth"]
@@ -41,32 +41,28 @@ flowchart LR
         DbTables["Tabel + RLS\nschool_classes, teachers, teacher_classes,\nstudents, attendance_sessions, attendance_logs,\nparent_users, leave_requests,\nschool_announcements, admin_users"]
     end
 
-    Browser -->|"/admin, /api/admin/*"| Proxy
-    ApkTeacher -->|"Bearer JWT + API guru"| Proxy
-    ApkParent -->|"Bearer JWT + API wali murid"| Proxy
+    Browser --> WAF
+    Apk --> WAF
+    WAF --> Direct
+    WAF --> Proxy
 
-    Proxy -->|"WEB + path guru/wali -> /app-only / 403"| Browser
-    Proxy -->|"ANDROID_APP + path admin -> /login / 403"| ApkTeacher
-    Proxy -->|"ANDROID_APP + path admin -> /login / 403"| ApkParent
+    Proxy -->|"ANDROID_APP + path admin -> /login / 403"| AdminHandlers
+    Proxy -->|"WEB + path guru -> /app-only / 403"| TeacherHandlers
+    Proxy -->|"WEB + path wali -> 403"| ParentHandlers
 
-    Proxy --> PagesAdmin
-    Proxy --> ApiAuth
-    Proxy --> ApiAdmin
-    Proxy --> ApiTeacher
-    Proxy --> ApiParent
-
-    ApiAuth --> SupaAuth
-    ApiAdmin --> DbTables
-    ApiTeacher --> DbTables
-    ApiParent --> DbTables
+    Direct --> SupaAuth
+    AdminHandlers --> DbTables
+    TeacherHandlers --> DbTables
+    ParentHandlers --> DbTables
 ```
 
 ## 3. Pemisahan saluran dan peran (Web Admin vs Android Guru dan Wali Murid)
 
 1. Identitas aplikasi Android di [android/app/build.gradle](../android/app/build.gradle) menetapkan `BuildConfig.API_BASE_URL` ke `https://jejak-absen.vercel.app` dan `BuildConfig.APP_USER_AGENT` ke `JejakHadirApp/2.0 (Android Native)`.
-2. Guard route Next.js 16 di [src/proxy.ts](../src/proxy.ts) dan [src/lib/platform-guard.ts](../src/lib/platform-guard.ts) memisahkan jalur UX antar platform:
+2. Guard route Next.js 16 di [src/proxy.ts](../src/proxy.ts) dan [src/lib/platform-guard.ts](../src/lib/platform-guard.ts) memisahkan jalur UX antar platform memakai cek string stateless (`User-Agent` dan prefix path) tanpa query database, network call, atau operasi kriptografi:
    - Browser biasa yang membuka `/dashboard`, `/scanner`, `/students`, `/history`, atau `/settings` diarahkan ke `/app-only`. Panggilan ke API guru (termasuk `/api/leave-requests/*`) atau API wali murid (`/api/parent/*`) ditolak `403`.
    - Klien `JejakHadirApp/` yang mengakses `/admin` atau `/api/admin/*` dialihkan ke `/login` atau ditolak `403`.
+   - Rute `/`, `/login`, `/app-only`, `/api/auth/*`, `/api/me`, dan aset statis tidak masuk `config.matcher`, jadi langsung diteruskan ke route handler.
    - Karena `User-Agent` dapat dipalsukan dari klien HTTP, batas keamanan sebenarnya tetap dijaga oleh RBAC server dan RLS Supabase.
 3. Guard autentikasi dan peran di [auth-guard.ts](../src/lib/supabase/auth-guard.ts) membedakan tiga jenis akun secara tegas:
    - `requireAdminUser()`: khusus browser dan harus terdaftar di `public.admin_users`.
@@ -280,10 +276,10 @@ erDiagram
 - `GET /api/me`: mengembalikan profil sesuai peran (`ADMIN`, `TEACHER`, atau `PARENT`).
 
 ### Portal Website Admin (khusus browser admin)
-- `GET /api/admin/overview?date=YYYY-MM-DD&range=7|14|30`: ringkasan sekolah, daftar guru, kelas dan siswa aktif/nonaktif, serta grafik trafik melalui [admin-reports.ts](../src/lib/admin-reports.ts).
+- `GET /api/admin/overview?date=YYYY-MM-DD&range=7|14|30&fresh=1`: ringkasan sekolah, daftar guru, kelas dan siswa aktif/nonaktif, serta grafik trafik melalui [admin-reports.ts](../src/lib/admin-reports.ts). Dilengkapi cache in-memory 15 detik (`admin-overview-cache.ts`) per `admin.user_id`, tanggal valid, dan rentang (`7`, `14`, atau `30`). Request paralel untuk key yang sama digabung ke satu query Supabase, header HTTP tetap `Cache-Control: private, no-store` agar data privat tidak tersimpan di CDN atau browser, dan parameter `fresh=1` melewati cache. Header `X-Overview-Cache` mencatat status `HIT`, `MISS`, atau `BYPASS`.
 - `GET /api/admin/teacher-attendance?teacherId=...&classId=...&date=YYYY-MM-DD`: detail kehadiran siswa dari guru terpilih.
-- `POST /api/admin/students` dan `PATCH/DELETE /api/admin/students/[id]`: tambah, edit, pindah kelas, tandai keluar, atau aktifkan ulang siswa ([student-admin.ts](../src/lib/student-admin.ts)).
-- `PATCH /api/admin/teachers/[id]/credentials`: ubah username dan/atau reset sandi guru.
+- `POST /api/admin/students` dan `PATCH/DELETE /api/admin/students/[id]`: tambah, edit, pindah kelas, tandai keluar, atau aktifkan ulang siswa ([student-admin.ts](../src/lib/student-admin.ts)). Perubahan sukses otomatis memanggil `invalidateAdminOverviewCache()`.
+- `PATCH /api/admin/teachers/[id]/credentials`: ubah username dan/atau reset sandi guru, lalu memanggil `invalidateAdminOverviewCache()`.
 - `GET /api/admin/parents` dan `PATCH/DELETE /api/admin/parents/[id]`: lihat daftar akun wali murid, ubah username, reset sandi, atau hapus akun untuk membuka kembali tautan NIS.
 - `GET/POST /api/admin/announcements` dan `DELETE /api/admin/announcements/[id]`: kelola info dan pengumuman sekolah untuk aplikasi wali murid.
 - `GET /api/admin/export/excel?scope=SCHOOL|TEACHER&...` dan `GET /api/admin/export/pdf?scope=SCHOOL|TEACHER&...`: ekspor `.xlsx` dan `.pdf`.
@@ -306,7 +302,7 @@ erDiagram
 
 ### Modul utama kode sumber
 - Web admin: [src/app/admin/page.tsx](../src/app/admin/page.tsx), [AdminMobileBottomNav.tsx](../src/components/AdminMobileBottomNav.tsx), [AdminStudentModal.tsx](../src/components/AdminStudentModal.tsx), [AdminTeacherAccountModal.tsx](../src/components/AdminTeacherAccountModal.tsx), [AdminParentAccountModal.tsx](../src/components/AdminParentAccountModal.tsx), [AdminAnnouncementsPanel.tsx](../src/components/AdminAnnouncementsPanel.tsx), [AttendanceTrafficChart.tsx](../src/components/AttendanceTrafficChart.tsx), [useAutoSyncTick.ts](../src/hooks/useAutoSyncTick.ts).
-- Logika server: [admin-reports.ts](../src/lib/admin-reports.ts), [attendance-rules.ts](../src/lib/attendance-rules.ts), [registration.ts](../src/lib/registration.ts), [parent-registration.ts](../src/lib/parent-registration.ts), [student-admin.ts](../src/lib/student-admin.ts), [server-attendance.ts](../src/lib/server-attendance.ts), [server-parent.ts](../src/lib/server-parent.ts), [server-wa.ts](../src/lib/server-wa.ts), [server-ai.ts](../src/lib/server-ai.ts), [supabase/auth-guard.ts](../src/lib/supabase/auth-guard.ts), [supabase/server.ts](../src/lib/supabase/server.ts).
+- Logika server: [admin-overview-cache.ts](../src/lib/admin-overview-cache.ts), [admin-reports.ts](../src/lib/admin-reports.ts), [attendance-rules.ts](../src/lib/attendance-rules.ts), [registration.ts](../src/lib/registration.ts), [parent-registration.ts](../src/lib/parent-registration.ts), [student-admin.ts](../src/lib/student-admin.ts), [server-attendance.ts](../src/lib/server-attendance.ts), [server-parent.ts](../src/lib/server-parent.ts), [server-wa.ts](../src/lib/server-wa.ts), [server-ai.ts](../src/lib/server-ai.ts), [supabase/auth-guard.ts](../src/lib/supabase/auth-guard.ts), [supabase/server.ts](../src/lib/supabase/server.ts).
 - Android Compose (guru dan navigasi utama): [MainActivity.kt](../android/app/src/main/java/id/sch/sdn1/absensi/MainActivity.kt), [MainViewModel.kt](../android/app/src/main/java/id/sch/sdn1/absensi/ui/MainViewModel.kt), [MainAppScaffold.kt](../android/app/src/main/java/id/sch/sdn1/absensi/ui/navigation/MainAppScaffold.kt), [MainParentApp.kt](../android/app/src/main/java/id/sch/sdn1/absensi/ui/navigation/MainParentApp.kt), [LoginScreen.kt](../android/app/src/main/java/id/sch/sdn1/absensi/ui/screens/LoginScreen.kt), [DashboardScreen.kt](../android/app/src/main/java/id/sch/sdn1/absensi/ui/screens/DashboardScreen.kt), [ScannerScreen.kt](../android/app/src/main/java/id/sch/sdn1/absensi/ui/screens/ScannerScreen.kt), [StudentsScreen.kt](../android/app/src/main/java/id/sch/sdn1/absensi/ui/screens/StudentsScreen.kt), [HistoryScreen.kt](../android/app/src/main/java/id/sch/sdn1/absensi/ui/screens/HistoryScreen.kt), [SettingsScreen.kt](../android/app/src/main/java/id/sch/sdn1/absensi/ui/screens/SettingsScreen.kt).
 - Android Compose (wali murid): [ParentHomeScreen.kt](../android/app/src/main/java/id/sch/sdn1/absensi/ui/screens/parent/ParentHomeScreen.kt), [ParentHistoryScreen.kt](../android/app/src/main/java/id/sch/sdn1/absensi/ui/screens/parent/ParentHistoryScreen.kt), [ParentLeaveScreen.kt](../android/app/src/main/java/id/sch/sdn1/absensi/ui/screens/parent/ParentLeaveScreen.kt), [ParentInfoScreen.kt](../android/app/src/main/java/id/sch/sdn1/absensi/ui/screens/parent/ParentInfoScreen.kt).
 - Data dan jaringan Android: [Models.kt](../android/app/src/main/java/id/sch/sdn1/absensi/data/model/Models.kt), [SessionStore.kt](../android/app/src/main/java/id/sch/sdn1/absensi/data/local/SessionStore.kt), [ApiClient.kt](../android/app/src/main/java/id/sch/sdn1/absensi/data/remote/ApiClient.kt), [JejakHadirApi.kt](../android/app/src/main/java/id/sch/sdn1/absensi/data/remote/JejakHadirApi.kt), [AttendanceRepository.kt](../android/app/src/main/java/id/sch/sdn1/absensi/data/repository/AttendanceRepository.kt), [AppHelpers.kt](../android/app/src/main/java/id/sch/sdn1/absensi/util/AppHelpers.kt).

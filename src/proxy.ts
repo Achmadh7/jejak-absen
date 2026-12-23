@@ -34,7 +34,7 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL("/app-only", request.url));
   }
 
-  // Android APK: Teachers only. Block all admin pages and admin APIs.
+  // Android APK: Teachers & Parents only. Block all admin pages and admin APIs.
   if (isAndroidApp && isAdminOnlyPath(pathname)) {
     if (pathname.startsWith("/api/")) {
       return NextResponse.json(

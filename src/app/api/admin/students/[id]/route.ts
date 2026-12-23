@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { invalidateAdminOverviewCache } from "@/lib/admin-overview-cache";
 import {
   buildAdminStudentUpdatePatch,
   formatStudentConstraintError,
@@ -78,6 +79,7 @@ export async function PATCH(
       );
     }
 
+    invalidateAdminOverviewCache();
     return NextResponse.json({
       student: updated,
       targetClassName: targetClass?.class_name ?? null,

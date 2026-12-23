@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { invalidateAdminOverviewCache } from "@/lib/admin-overview-cache";
 import { parseLoginIdentifier } from "@/lib/attendance-rules";
 import { requireAdminUser } from "@/lib/supabase/auth-guard";
 import { createServiceRoleSupabaseClient } from "@/lib/supabase/server";
@@ -136,6 +137,7 @@ export async function PATCH(
       updatedTeacher = updated;
     }
 
+    invalidateAdminOverviewCache();
     return NextResponse.json({
       ok: true,
       teacher: updatedTeacher,
