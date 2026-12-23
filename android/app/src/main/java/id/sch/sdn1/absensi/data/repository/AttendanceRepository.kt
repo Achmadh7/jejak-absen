@@ -3,14 +3,22 @@ package id.sch.sdn1.absensi.data.repository
 import id.sch.sdn1.absensi.data.local.TokenStorage
 import id.sch.sdn1.absensi.data.model.ChangePasswordRequest
 import id.sch.sdn1.absensi.data.model.CreateClassRequest
+import id.sch.sdn1.absensi.data.model.CreateLeaveRequestBody
+import id.sch.sdn1.absensi.data.model.CreateLeaveRequestResponse
 import id.sch.sdn1.absensi.data.model.CreateStudentRequest
 import id.sch.sdn1.absensi.data.model.HistoryResponse
+import id.sch.sdn1.absensi.data.model.LeaveRequestRecord
 import id.sch.sdn1.absensi.data.model.LoginRequest
 import id.sch.sdn1.absensi.data.model.LoginResponse
 import id.sch.sdn1.absensi.data.model.ManualAttendanceRequest
 import id.sch.sdn1.absensi.data.model.ManualAttendanceResponse
 import id.sch.sdn1.absensi.data.model.MeResponse
+import id.sch.sdn1.absensi.data.model.ParentDashboardResponse
+import id.sch.sdn1.absensi.data.model.ParentHistoryResponse
+import id.sch.sdn1.absensi.data.model.ParentInfoResponse
+import id.sch.sdn1.absensi.data.model.RegisterParentRequest
 import id.sch.sdn1.absensi.data.model.RegisterRequest
+import id.sch.sdn1.absensi.data.model.ReviewLeaveRequestBody
 import id.sch.sdn1.absensi.data.model.ScanRequest
 import id.sch.sdn1.absensi.data.model.ScanResponse
 import id.sch.sdn1.absensi.data.model.StudentRecord
@@ -39,6 +47,9 @@ class AttendanceRepository(
     private val todayCache = ConcurrentHashMap<String, TodayAttendanceResponse>()
     private val studentsCache = ConcurrentHashMap<String, List<StudentRecord>>()
     private val historyCache = ConcurrentHashMap<String, HistoryResponse>()
+    private val parentDashboardCache = ConcurrentHashMap<String, ParentDashboardResponse>()
+    private val parentHistoryCache = ConcurrentHashMap<String, ParentHistoryResponse>()
+    private var parentInfoCache: ParentInfoResponse? = null
 
     fun getCachedToday(classId: String, dateStr: String): TodayAttendanceResponse? =
         todayCache["$classId:$dateStr"]
@@ -48,6 +59,14 @@ class AttendanceRepository(
 
     fun getCachedHistory(classId: String, month: Int, year: Int): HistoryResponse? =
         historyCache["$classId:$month:$year"]
+
+    fun getCachedParentDashboard(dateStr: String): ParentDashboardResponse? =
+        parentDashboardCache[dateStr]
+
+    fun getCachedParentHistory(month: Int, year: Int): ParentHistoryResponse? =
+        parentHistoryCache["$month:$year"]
+
+    fun getCachedParentInfo(): ParentInfoResponse? = parentInfoCache
 
     private fun invalidateAttendanceCaches(classId: String) {
         val prefix = "$classId:"
@@ -59,6 +78,9 @@ class AttendanceRepository(
         todayCache.clear()
         studentsCache.clear()
         historyCache.clear()
+        parentDashboardCache.clear()
+        parentHistoryCache.clear()
+        parentInfoCache = null
     }
 
     fun hasSavedToken(): Boolean = !tokenStorage.getAccessTokenSync().isNullOrBlank()
@@ -69,9 +91,19 @@ class AttendanceRepository(
         tokenStorage.setSelectedClassId(classId)
     }
 
-    suspend fun login(username: String, password: String): RepoResult<LoginResponse> {
+    suspend fun login(
+        username: String,
+        password: String,
+        expectedRole: String? = null
+    ): RepoResult<LoginResponse> {
         return safeCall("Username atau kata sandi salah.") {
-            val res = api.login(LoginRequest(username = username.trim(), password = password))
+            val res = api.login(
+                LoginRequest(
+                    username = username.trim(),
+                    password = password,
+                    expectedRole = expectedRole
+                )
+            )
             val body = res.body()
             if (!res.isSuccessful || body == null) {
                 val msg = parseErrorMessage(res.errorBody()?.string(), "Login gagal.")
@@ -82,6 +114,7 @@ class AttendanceRepository(
                 return@safeCall RepoResult.Error("Token sesi tidak diterima dari server.")
             }
             tokenStorage.saveTokens(session)
+            tokenStorage.setAccountType(body.accountType)
             RepoResult.Success(body)
         }
     }
@@ -99,6 +132,25 @@ class AttendanceRepository(
                 return@safeCall RepoResult.Error("Akun dibuat tetapi token sesi belum diterima.")
             }
             tokenStorage.saveTokens(session)
+            tokenStorage.setAccountType("TEACHER")
+            RepoResult.Success(body)
+        }
+    }
+
+    suspend fun registerParent(request: RegisterParentRequest): RepoResult<LoginResponse> {
+        return safeCall("Gagal mengaktivasi akun Wali Murid.") {
+            val res = api.registerParent(request)
+            val body = res.body()
+            if (!res.isSuccessful || body == null) {
+                val msg = parseErrorMessage(res.errorBody()?.string(), "Aktivasi akun Wali Murid gagal.")
+                return@safeCall RepoResult.Error(msg, res.code())
+            }
+            val session = body.session
+            if (session == null || session.accessToken.isBlank()) {
+                return@safeCall RepoResult.Error("Akun dibuat tetapi token sesi belum diterima.")
+            }
+            tokenStorage.saveTokens(session)
+            tokenStorage.setAccountType("PARENT")
             RepoResult.Success(body)
         }
     }
@@ -304,6 +356,109 @@ class AttendanceRepository(
             RepoResult.Error(e.localizedMessage ?: "Gagal mengunduh file laporan.")
         }
     }
+
+    suspend fun fetchTeacherLeaveRequests(
+        classId: String,
+        status: String = "ALL"
+    ): RepoResult<List<LeaveRequestRecord>> =
+        safeCall("Gagal memuat pengajuan izin siswa.") {
+            val res = api.getTeacherLeaveRequests(classId = classId, status = status)
+            val body = res.body()
+            if (!res.isSuccessful || body == null) {
+                val msg = parseErrorMessage(res.errorBody()?.string(), "Gagal memuat pengajuan izin.")
+                return@safeCall RepoResult.Error(msg, res.code())
+            }
+            RepoResult.Success(body.requests)
+        }
+
+    suspend fun reviewLeaveRequest(
+        id: String,
+        action: String,
+        reviewNote: String,
+        classId: String
+    ): RepoResult<String> =
+        safeCall("Gagal memproses pengajuan izin.") {
+            val res = api.reviewLeaveRequest(
+                id = id,
+                request = ReviewLeaveRequestBody(action = action, reviewNote = reviewNote)
+            )
+            val body = res.body()
+            if (!res.isSuccessful || body == null) {
+                val msg = parseErrorMessage(res.errorBody()?.string(), "Gagal menyimpan keputusan izin.")
+                return@safeCall RepoResult.Error(msg, res.code())
+            }
+            invalidateAttendanceCaches(classId)
+            RepoResult.Success(body.message ?: "Keputusan berhasil disimpan.")
+        }
+
+    suspend fun fetchParentDashboard(dateStr: String): RepoResult<ParentDashboardResponse> =
+        safeCall("Koneksi gagal saat memuat beranda anak.") {
+            val res = api.getParentDashboard(dateStr)
+            val body = res.body()
+            if (!res.isSuccessful || body == null) {
+                val msg = parseErrorMessage(res.errorBody()?.string(), "Gagal memuat kehadiran hari ini.")
+                return@safeCall RepoResult.Error(msg, res.code())
+            }
+            parentDashboardCache[dateStr] = body
+            RepoResult.Success(body)
+        }
+
+    suspend fun fetchParentHistory(month: Int, year: Int): RepoResult<ParentHistoryResponse> =
+        safeCall("Koneksi gagal saat memuat rekap bulanan.") {
+            val res = api.getParentHistory(month, year)
+            val body = res.body()
+            if (!res.isSuccessful || body == null) {
+                val msg = parseErrorMessage(res.errorBody()?.string(), "Gagal memuat rekap bulanan anak.")
+                return@safeCall RepoResult.Error(msg, res.code())
+            }
+            parentHistoryCache["$month:$year"] = body
+            RepoResult.Success(body)
+        }
+
+    suspend fun fetchParentLeaveRequests(): RepoResult<List<LeaveRequestRecord>> =
+        safeCall("Gagal memuat riwayat pengajuan izin.") {
+            val res = api.getParentLeaveRequests()
+            val body = res.body()
+            if (!res.isSuccessful || body == null) {
+                val msg = parseErrorMessage(res.errorBody()?.string(), "Gagal memuat daftar izin.")
+                return@safeCall RepoResult.Error(msg, res.code())
+            }
+            RepoResult.Success(body.requests)
+        }
+
+    suspend fun submitParentLeaveRequest(
+        requestDate: String,
+        status: String,
+        reason: String
+    ): RepoResult<CreateLeaveRequestResponse> =
+        safeCall("Gagal mengirim pengajuan izin.") {
+            val res = api.createParentLeaveRequest(
+                CreateLeaveRequestBody(
+                    requestDate = requestDate,
+                    status = status,
+                    reason = reason
+                )
+            )
+            val body = res.body()
+            if (!res.isSuccessful || body == null) {
+                val msg = parseErrorMessage(res.errorBody()?.string(), "Pengajuan izin gagal dikirim.")
+                return@safeCall RepoResult.Error(msg, res.code())
+            }
+            parentDashboardCache.remove(requestDate)
+            RepoResult.Success(body)
+        }
+
+    suspend fun fetchParentInfo(): RepoResult<ParentInfoResponse> =
+        safeCall("Gagal memuat info sekolah & kontak guru.") {
+            val res = api.getParentInfo()
+            val body = res.body()
+            if (!res.isSuccessful || body == null) {
+                val msg = parseErrorMessage(res.errorBody()?.string(), "Gagal memuat info sekolah.")
+                return@safeCall RepoResult.Error(msg, res.code())
+            }
+            parentInfoCache = body
+            RepoResult.Success(body)
+        }
 
     private suspend inline fun <T> safeCall(
         networkFallback: String,

@@ -28,7 +28,100 @@ data class TeacherProfile(
     @SerialName("school_name") val schoolName: String = "",
     @SerialName("late_cutoff_time") val lateCutoffTime: String = "07:15",
     @SerialName("wa_mode") val waMode: String = "WA_LINK",
+    @SerialName("phone_number") val phoneNumber: String = "",
     @SerialName("is_default_password") val isDefaultPassword: Boolean = false,
+    @SerialName("created_at") val createdAt: String = ""
+)
+
+@Serializable
+data class ParentProfile(
+    @SerialName("user_id") val userId: String = "",
+    @SerialName("student_id") val studentId: String = "",
+    val username: String = "",
+    val email: String = "",
+    @SerialName("full_name") val fullName: String = "",
+    @SerialName("phone_number") val phoneNumber: String = "",
+    @SerialName("is_default_password") val isDefaultPassword: Boolean = false,
+    @SerialName("created_at") val createdAt: String = ""
+)
+
+@Serializable
+data class ParentLinkedStudent(
+    val id: String = "",
+    val nis: String = "",
+    @SerialName("full_name") val fullName: String = "",
+    @SerialName("grade_level") val gradeLevel: Int = 1,
+    @SerialName("school_class_id") val schoolClassId: String = "",
+    @SerialName("class_name") val className: String = "",
+    @SerialName("school_name") val schoolName: String = "",
+    @SerialName("parent_name") val parentName: String? = null,
+    @SerialName("parent_wa_number") val parentWaNumber: String? = null,
+    @SerialName("is_active") val isActive: Boolean = true
+)
+
+@Serializable
+data class ParentTeacherContact(
+    @SerialName("teacher_id") val teacherId: String = "",
+    val name: String = "",
+    @SerialName("role_type") val roleType: String = "HOMEROOM",
+    @SerialName("context_type") val contextType: String = "HOMEROOM",
+    @SerialName("subject_name") val subjectName: String? = null,
+    @SerialName("phone_number") val phoneNumber: String = ""
+)
+
+@Serializable
+data class ParentAttendanceItem(
+    val id: String = "",
+    @SerialName("session_date") val sessionDate: String = "",
+    @SerialName("context_type") val contextType: String = "HOMEROOM",
+    @SerialName("subject_name") val subjectName: String? = null,
+    @SerialName("teacher_name") val teacherName: String = "",
+    val status: String = "H",
+    @SerialName("recorded_at") val recordedAt: String = "",
+    @SerialName("input_method") val inputMethod: String = "BARCODE_SCAN",
+    val note: String? = null
+)
+
+@Serializable
+data class ParentMonthlySummary(
+    val totalRecorded: Int = 0,
+    val hadirCount: Int = 0,
+    val sakitCount: Int = 0,
+    val izinCount: Int = 0,
+    val alpaCount: Int = 0,
+    val presentPercentage: Int = 0
+)
+
+@Serializable
+data class LeaveRequestRecord(
+    val id: String = "",
+    @SerialName("parent_id") val parentId: String = "",
+    @SerialName("student_id") val studentId: String = "",
+    @SerialName("school_class_id") val schoolClassId: String = "",
+    @SerialName("request_date") val requestDate: String = "",
+    val status: String = "I",
+    val reason: String = "",
+    @SerialName("review_status") val reviewStatus: String = "PENDING",
+    @SerialName("reviewed_by_teacher_id") val reviewedByTeacherId: String? = null,
+    @SerialName("review_note") val reviewNote: String = "",
+    @SerialName("reviewed_at") val reviewedAt: String? = null,
+    @SerialName("created_at") val createdAt: String = "",
+    @SerialName("student_name") val studentName: String? = null,
+    @SerialName("student_nis") val studentNis: String? = null,
+    @SerialName("parent_name") val parentName: String? = null,
+    @SerialName("reviewed_by_name") val reviewedByName: String? = null
+)
+
+@Serializable
+data class SchoolAnnouncement(
+    val id: String = "",
+    val title: String = "",
+    val body: String = "",
+    val category: String = "INFO",
+    @SerialName("target_school_class_id") val targetSchoolClassId: String? = null,
+    @SerialName("target_class_name") val targetClassName: String? = null,
+    @SerialName("is_pinned") val isPinned: Boolean = false,
+    @SerialName("published_at") val publishedAt: String = "",
     @SerialName("created_at") val createdAt: String = ""
 )
 
@@ -114,6 +207,17 @@ data class ClassAttendanceSummary(
 @Serializable
 data class LoginRequest(
     val username: String,
+    val password: String,
+    val expectedRole: String? = null
+)
+
+@Serializable
+data class RegisterParentRequest(
+    val nis: String,
+    val parentWaNumber: String,
+    val fullName: String,
+    val email: String,
+    val username: String,
     val password: String
 )
 
@@ -141,6 +245,8 @@ data class LoginResponse(
     val accountType: String = "TEACHER",
     val teacher: TeacherProfile? = null,
     val classes: List<TeacherClass> = emptyList(),
+    val parent: ParentProfile? = null,
+    val student: ParentLinkedStudent? = null,
     val session: AuthSessionTokens? = null,
     val error: String? = null
 )
@@ -152,6 +258,7 @@ data class RefreshRequest(
 
 @Serializable
 data class RefreshResponse(
+    val accountType: String? = null,
     val session: AuthSessionTokens? = null,
     val error: String? = null
 )
@@ -161,7 +268,65 @@ data class MeResponse(
     val accountType: String = "TEACHER",
     val teacher: TeacherProfile? = null,
     val classes: List<TeacherClass> = emptyList(),
+    val parent: ParentProfile? = null,
+    val student: ParentLinkedStudent? = null,
     val privateSettings: PrivateSettingsSummary = PrivateSettingsSummary(),
+    val error: String? = null
+)
+
+@Serializable
+data class ParentDashboardResponse(
+    val date: String = "",
+    val parent: ParentProfile? = null,
+    val student: ParentLinkedStudent? = null,
+    val teachers: List<ParentTeacherContact> = emptyList(),
+    val attendance: List<ParentAttendanceItem> = emptyList(),
+    val leaveRequest: LeaveRequestRecord? = null,
+    val announcements: List<SchoolAnnouncement> = emptyList(),
+    val error: String? = null
+)
+
+@Serializable
+data class ParentHistoryResponse(
+    val month: Int = 1,
+    val year: Int = 2026,
+    val student: ParentLinkedStudent? = null,
+    val summary: ParentMonthlySummary = ParentMonthlySummary(),
+    val items: List<ParentAttendanceItem> = emptyList(),
+    val error: String? = null
+)
+
+@Serializable
+data class LeaveRequestsResponse(
+    val requests: List<LeaveRequestRecord> = emptyList(),
+    val error: String? = null
+)
+
+@Serializable
+data class CreateLeaveRequestBody(
+    val requestDate: String,
+    val status: String,
+    val reason: String
+)
+
+@Serializable
+data class CreateLeaveRequestResponse(
+    val message: String = "",
+    val request: LeaveRequestRecord? = null,
+    val error: String? = null
+)
+
+@Serializable
+data class ReviewLeaveRequestBody(
+    val action: String,
+    val reviewNote: String = ""
+)
+
+@Serializable
+data class ParentInfoResponse(
+    val student: ParentLinkedStudent? = null,
+    val teachers: List<ParentTeacherContact> = emptyList(),
+    val announcements: List<SchoolAnnouncement> = emptyList(),
     val error: String? = null
 )
 
@@ -280,6 +445,7 @@ data class HistoryResponse(
 data class UpdateSettingsRequest(
     val name: String,
     @SerialName("school_name") val schoolName: String,
+    @SerialName("phone_number") val phoneNumber: String = "",
     @SerialName("wa_mode") val waMode: String,
     @SerialName("wa_gateway_url") val waGatewayUrl: String,
     @SerialName("wa_gateway_token") val waGatewayToken: String

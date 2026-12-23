@@ -27,12 +27,21 @@ const TEACHER_ONLY_PREFIXES = [
   "/api/export",
   "/api/settings",
   "/api/ai",
+  "/api/leave-requests",
 ];
+
+const PARENT_ONLY_PREFIXES = ["/api/parent"];
 
 const ADMIN_ONLY_PREFIXES = ["/admin", "/api/admin"];
 
 export function isTeacherOnlyPath(pathname: string): boolean {
   return TEACHER_ONLY_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+  );
+}
+
+export function isParentOnlyPath(pathname: string): boolean {
+  return PARENT_ONLY_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
   );
 }

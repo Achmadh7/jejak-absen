@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { isSafeGatewayUrl } from "@/lib/server-attendance";
 import { requireAuthenticatedTeacher } from "@/lib/supabase/auth-guard";
 import type { WaMode } from "@/lib/types";
+import { normalizeIndonesianPhone } from "@/lib/whatsapp";
 
 export async function PATCH(request: Request) {
   const auth = await requireAuthenticatedTeacher(request);
@@ -13,6 +14,7 @@ export async function PATCH(request: Request) {
     const body = (await request.json()) as {
       name?: string;
       school_name?: string;
+      phone_number?: string;
       late_cutoff_time?: string;
       wa_mode?: WaMode;
       wa_gateway_url?: string;
@@ -25,6 +27,24 @@ export async function PATCH(request: Request) {
     }
     if (typeof body.school_name === "string" && body.school_name.trim()) {
       teacherPatch.school_name = body.school_name.trim();
+    }
+    if (typeof body.phone_number === "string") {
+      const rawPhone = body.phone_number.trim();
+      if (!rawPhone) {
+        teacherPatch.phone_number = "";
+      } else {
+        const normalized = normalizeIndonesianPhone(rawPhone);
+        if (!normalized) {
+          return NextResponse.json(
+            {
+              error:
+                "Nomor WhatsApp guru tidak valid (contoh: 081234567890).",
+            },
+            { status: 400 }
+          );
+        }
+        teacherPatch.phone_number = normalized;
+      }
     }
     if (typeof body.late_cutoff_time === "string") {
       if (!/^([01]?\d|2[0-3]):([0-5]\d)$/.test(body.late_cutoff_time.trim())) {

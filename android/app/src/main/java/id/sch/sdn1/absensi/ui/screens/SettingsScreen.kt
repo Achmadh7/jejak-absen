@@ -72,6 +72,7 @@ fun SettingsScreen(
 
     var name by remember(teacher.name) { mutableStateOf(teacher.name) }
     var schoolName by remember(teacher.schoolName) { mutableStateOf(teacher.schoolName) }
+    var phoneNumber by remember(teacher.phoneNumber) { mutableStateOf(teacher.phoneNumber) }
     var waMode by remember(teacher.waMode) { mutableStateOf(teacher.waMode) }
     var gatewayUrl by remember(privateSettings.waGatewayUrl) {
         mutableStateOf(privateSettings.waGatewayUrl)
@@ -168,6 +169,18 @@ fun SettingsScreen(
                         singleLine = true,
                         shape = RoundedCornerShape(14.dp)
                     )
+                    OutlinedTextField(
+                        value = phoneNumber,
+                        onValueChange = { phoneNumber = it },
+                        label = { Text("Nomor WhatsApp Guru (opsional)") },
+                        placeholder = { Text("Contoh: 081234567890") },
+                        supportingText = {
+                            Text("Ditampilkan sebagai tombol kontak cepat di aplikasi Wali Murid.")
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp)
+                    )
 
                     Text(
                         text = "Mode Kirim Pesan Orang Tua",
@@ -231,6 +244,7 @@ fun SettingsScreen(
                                     UpdateSettingsRequest(
                                         name = name.trim(),
                                         schoolName = schoolName.trim(),
+                                        phoneNumber = phoneNumber.trim(),
                                         waMode = waMode,
                                         waGatewayUrl = gatewayUrl.trim(),
                                         waGatewayToken = gatewayToken.trim()

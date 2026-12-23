@@ -49,7 +49,29 @@ export async function POST(request: Request) {
       );
     }
 
+    const { data: parentRow } = await supabase
+      .from("parent_users")
+      .select("user_id")
+      .eq("user_id", data.user.id)
+      .maybeSingle();
+
+    const { data: teacherRow } = parentRow
+      ? { data: null }
+      : await supabase
+          .from("teachers")
+          .select("id")
+          .eq("id", data.user.id)
+          .maybeSingle();
+
+    if (!parentRow && !teacherRow) {
+      return NextResponse.json(
+        { error: "Profil akun tidak ditemukan. Silakan masuk kembali." },
+        { status: 403 }
+      );
+    }
+
     return NextResponse.json({
+      accountType: parentRow ? "PARENT" : "TEACHER",
       session: {
         accessToken: data.session.access_token,
         refreshToken: data.session.refresh_token,

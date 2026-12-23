@@ -13,6 +13,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import id.sch.sdn1.absensi.di.AppContainer
 import id.sch.sdn1.absensi.ui.MainViewModel
 import id.sch.sdn1.absensi.ui.components.StartupSkeletonScreen
+import id.sch.sdn1.absensi.ui.navigation.MainParentApp
 import id.sch.sdn1.absensi.ui.navigation.MainTeacherApp
 import id.sch.sdn1.absensi.ui.screens.LoginScreen
 import id.sch.sdn1.absensi.ui.theme.JejakHadirTheme
@@ -63,7 +64,19 @@ class MainActivity : ComponentActivity() {
                             initialBannerError = uiState.sessionError,
                             onLoginSuccess = { teacher, classes ->
                                 mainVm.onLoginSuccess(teacher, classes)
+                            },
+                            onParentLoginSuccess = { parent, student ->
+                                mainVm.onParentLoginSuccess(parent, student)
                             }
+                        )
+                    }
+
+                    uiState.accountType == "PARENT" -> {
+                        MainParentApp(
+                            repository = appContainer.repository,
+                            sessionState = uiState,
+                            onRefreshProfile = { mainVm.refreshProfileSilent() },
+                            onLogout = { mainVm.logout() }
                         )
                     }
 

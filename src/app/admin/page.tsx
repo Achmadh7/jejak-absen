@@ -34,6 +34,8 @@ import {
   AdminStudentModal,
   type AdminStudentModalMode,
 } from "@/components/AdminStudentModal";
+import { AdminAnnouncementsPanel } from "@/components/AdminAnnouncementsPanel";
+import { AdminParentAccountModal } from "@/components/AdminParentAccountModal";
 import { AdminTeacherAccountModal } from "@/components/AdminTeacherAccountModal";
 import { AttendanceTrafficChart } from "@/components/AttendanceTrafficChart";
 import { ChangePasswordModal } from "@/components/ChangePasswordModal";
@@ -44,6 +46,7 @@ import {
   STATUS_LABELS,
 } from "@/lib/attendance-rules";
 import type {
+  AdminParentListItem,
   AdminProfile,
   AttendanceLog,
   AttendanceStatus,
@@ -159,9 +162,46 @@ export default function AdminDashboardPage() {
   const [showInactiveStudents, setShowInactiveStudents] = useState(false);
   const [reactivatingId, setReactivatingId] = useState<string | null>(null);
   const [accountQuery, setAccountQuery] = useState("");
+  const [accountSubTab, setAccountSubTab] = useState<"teachers" | "parents">(
+    "teachers"
+  );
+  const [parentAccounts, setParentAccounts] = useState<AdminParentListItem[]>(
+    []
+  );
+  const [parentLoading, setParentLoading] = useState(false);
+  const [parentError, setParentError] = useState<string | null>(null);
   const [editingAccountTeacher, setEditingAccountTeacher] =
     useState<TeacherProfile | null>(null);
+  const [editingAccountParent, setEditingAccountParent] =
+    useState<AdminParentListItem | null>(null);
   const seenTeacherIdsRef = useRef<Set<string> | null>(null);
+
+  const loadParentAccounts = useCallback(async () => {
+    setParentLoading(true);
+    try {
+      const res = await fetch("/api/admin/parents", { cache: "no-store" });
+      const json = (await res.json()) as {
+        parents?: AdminParentListItem[];
+        error?: string;
+      };
+      if (!res.ok) {
+        setParentError(json.error ?? "Gagal memuat akun Wali Murid.");
+        return;
+      }
+      setParentError(null);
+      setParentAccounts(json.parents ?? []);
+    } catch {
+      setParentError("Koneksi terputus saat memuat akun Wali Murid.");
+    } finally {
+      setParentLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (activeTab === "accounts" && accountSubTab === "parents") {
+      loadParentAccounts();
+    }
+  }, [activeTab, accountSubTab, refreshTick, loadParentAccounts]);
 
   const silentRefresh = useCallback(() => {
     setRefreshTick((t) => t + 1);
@@ -534,7 +574,7 @@ export default function AdminDashboardPage() {
                 {
                   key: "accounts" as const,
                   labelShort: "Akun",
-                  labelFull: "Akun Guru",
+                  labelFull: "Akun",
                   icon: KeyRound,
                   count: overview?.teachers.length ?? 0,
                 },
@@ -602,14 +642,14 @@ export default function AdminDashboardPage() {
                 {activeTab === "teachers" && "Monitoring Guru"}
                 {activeTab === "classes" && "Kelas & Siswa"}
                 {activeTab === "export" && `Ekspor Laporan · ${dateStr}`}
-                {activeTab === "accounts" && "Akun Guru"}
+                {activeTab === "accounts" && "Akun Pengguna"}
               </span>
               <h2 className="jh-serif mt-1.5 text-[26px] leading-tight sm:text-[30px]">
                 {activeTab === "overview" && "Kehadiran sekolah hari ini"}
                 {activeTab === "teachers" && "Data absen dari setiap guru"}
                 {activeTab === "classes" && "Semua kelas beserta nama siswa"}
                 {activeTab === "export" && "Unduh laporan Excel & PDF"}
-                {activeTab === "accounts" && "Kelola akun & kata sandi guru"}
+                {activeTab === "accounts" && "Kelola akun guru & wali murid"}
               </h2>
               <p className="mt-1 max-w-[68ch] text-xs leading-relaxed text-[var(--md-on-surface-variant)]">
                 {activeTab === "overview" &&
@@ -871,6 +911,13 @@ export default function AdminDashboardPage() {
                   </table>
                 </div>
               </section>
+
+              <AdminAnnouncementsPanel
+                schoolClasses={(overview?.schoolClassesOverview ?? []).map(
+                  (c) => c.schoolClass
+                )}
+                onNotice={(msg) => setNotice(msg)}
+              />
             </div>
           )}
 
@@ -1653,9 +1700,171 @@ export default function AdminDashboardPage() {
               </div>
             </section>
           )}
-          {/* SECTION 5: TEACHER ACCOUNTS & CREDENTIAL MANAGEMENT */}
+          {/* SECTION 5: TEACHER & PARENT ACCOUNTS MANAGEMENT */}
           {activeTab === "accounts" && (
             <section className="mt-5 md3-card p-4 sm:p-5 space-y-4">
+              <div className="flex flex-wrap items-center gap-2 border-b border-[var(--md-outline-variant)] pb-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAccountSubTab("teachers");
+                    setAccountQuery("");
+                  }}
+                  className={`min-h-[36px] rounded-full px-4 text-xs font-bold transition ${
+                    accountSubTab === "teachers"
+                      ? "bg-[var(--md-primary)] text-[var(--md-on-primary)]"
+                      : "border border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[var(--md-on-surface-variant)]"
+                  }`}
+                >
+                  Akun Guru ({overview?.teachers.length ?? 0})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAccountSubTab("parents");
+                    setAccountQuery("");
+                  }}
+                  className={`min-h-[36px] rounded-full px-4 text-xs font-bold transition ${
+                    accountSubTab === "parents"
+                      ? "bg-[var(--md-primary)] text-[var(--md-on-primary)]"
+                      : "border border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[var(--md-on-surface-variant)]"
+                  }`}
+                >
+                  Akun Wali Murid ({parentAccounts.length})
+                </button>
+              </div>
+
+              {accountSubTab === "parents" ? (
+                <>
+                  <div className="flex flex-wrap items-end justify-between gap-3">
+                    <div>
+                      <h3 className="flex items-center gap-2 text-lg font-extrabold tracking-tight">
+                        <KeyRound className="h-5 w-5 text-[var(--md-primary)]" />
+                        Daftar Akun Wali Murid ({parentAccounts.length})
+                      </h3>
+                      <p className="mt-1 max-w-[68ch] text-xs leading-relaxed text-[var(--md-on-surface-variant)]">
+                        Akun yang diaktivasi Wali Murid melalui aplikasi Android (1 akun = 1 anak). Gunakan <strong>Kelola Akun</strong> untuk mengubah username, mereset kata sandi, atau menghapus tautan NIS jika perlu aktivasi ulang.
+                      </p>
+                    </div>
+                    <div className="flex w-full items-center gap-2 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 py-2 sm:w-72">
+                      <Search className="h-4 w-4 shrink-0 text-[var(--md-on-surface-variant)]" />
+                      <input
+                        value={accountQuery}
+                        onChange={(e) => setAccountQuery(e.target.value)}
+                        placeholder="Cari wali, anak, NIS, kelas..."
+                        className="w-full bg-transparent text-xs outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  {parentError && (
+                    <div className="rounded-xl border border-[#EBC7CC] bg-[#F7E3E5] px-3 py-2 text-xs font-semibold text-[#8E2A3A]">
+                      {parentError}
+                    </div>
+                  )}
+
+                  {parentLoading ? (
+                    <AdminTableSkeleton rows={4} cols={6} />
+                  ) : (
+                    <div className="overflow-x-auto rounded-2xl border border-[var(--md-outline-variant)]">
+                      <table className="w-full min-w-[760px] text-left text-xs">
+                        <thead className="bg-[var(--md-surface)] text-[11px] uppercase text-[var(--md-on-surface-variant)]">
+                          <tr>
+                            <th className="p-3 w-12">No</th>
+                            <th className="p-3">Nama Wali</th>
+                            <th className="p-3">Username / Email</th>
+                            <th className="p-3">Anak &amp; Kelas</th>
+                            <th className="p-3">Status Sandi</th>
+                            <th className="p-3 text-right">Aksi</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[var(--md-outline-variant)] bg-[var(--md-surface)]">
+                          {(() => {
+                            const q = accountQuery.trim().toLowerCase();
+                            const rows = parentAccounts.filter((p) => {
+                              if (!q) return true;
+                              return (
+                                p.full_name.toLowerCase().includes(q) ||
+                                p.username.toLowerCase().includes(q) ||
+                                p.email.toLowerCase().includes(q) ||
+                                p.student_name.toLowerCase().includes(q) ||
+                                p.student_nis.toLowerCase().includes(q) ||
+                                p.class_name.toLowerCase().includes(q)
+                              );
+                            });
+                            if (rows.length === 0) {
+                              return (
+                                <tr>
+                                  <td
+                                    colSpan={6}
+                                    className="p-6 text-center text-[var(--md-on-surface-variant)]"
+                                  >
+                                    Belum ada akun Wali Murid yang cocok.
+                                  </td>
+                                </tr>
+                              );
+                            }
+                            return rows.map((p, idx) => (
+                              <tr key={p.user_id}>
+                                <td className="p-3 tabular-nums text-[var(--md-on-surface-variant)]">
+                                  {idx + 1}
+                                </td>
+                                <td className="p-3">
+                                  <div className="font-semibold">{p.full_name}</div>
+                                  {p.phone_number && (
+                                    <div className="mt-0.5 text-[10.5px] text-[var(--md-on-surface-variant)]">
+                                      WA: {p.phone_number}
+                                    </div>
+                                  )}
+                                </td>
+                                <td className="p-3">
+                                  <span className="rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-2.5 py-0.5 font-mono-code text-[11px] font-semibold">
+                                    {p.username}
+                                  </span>
+                                  <div className="mt-0.5 text-[10.5px] text-[var(--md-on-surface-variant)]">
+                                    {p.email}
+                                  </div>
+                                </td>
+                                <td className="p-3">
+                                  <div className="font-semibold text-[var(--md-primary)]">
+                                    {p.student_name}
+                                  </div>
+                                  <div className="mt-0.5 text-[10.5px] text-[var(--md-on-surface-variant)]">
+                                    NIS {p.student_nis} · Kelas {p.class_name}
+                                    {!p.student_is_active ? " (Nonaktif)" : ""}
+                                  </div>
+                                </td>
+                                <td className="p-3">
+                                  {p.is_default_password ? (
+                                    <span className="inline-flex rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[10.5px] font-bold text-amber-800">
+                                      Reset Admin
+                                    </span>
+                                  ) : (
+                                    <span className="inline-flex rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-0.5 text-[10.5px] font-bold text-emerald-800">
+                                      Sandi Pribadi
+                                    </span>
+                                  )}
+                                </td>
+                                <td className="p-3 text-right">
+                                  <button
+                                    type="button"
+                                    onClick={() => setEditingAccountParent(p)}
+                                    className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-3 text-[11px] font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
+                                  >
+                                    <KeyRound className="h-3 w-3 text-[var(--md-primary)]" />
+                                    Kelola Akun
+                                  </button>
+                                </td>
+                              </tr>
+                            ));
+                          })()}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <>
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
                   <h3 className="flex items-center gap-2 text-lg font-extrabold tracking-tight">
@@ -1799,10 +2008,24 @@ export default function AdminDashboardPage() {
                 </table>
               </div>
               )}
+                </>
+              )}
             </section>
           )}
           </div>
         </main>
+
+      {editingAccountParent && (
+        <AdminParentAccountModal
+          key={editingAccountParent.user_id}
+          parent={editingAccountParent}
+          onClose={() => setEditingAccountParent(null)}
+          onSaved={(msg) => {
+            setNotice(msg);
+            loadParentAccounts();
+          }}
+        />
+      )}
 
       {editingAccountTeacher && (
         <AdminTeacherAccountModal

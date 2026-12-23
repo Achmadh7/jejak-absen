@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import {
   isAdminOnlyPath,
   isAndroidAppUserAgent,
+  isParentOnlyPath,
   isTeacherOnlyPath,
 } from "@/lib/platform-guard";
 
@@ -9,7 +10,17 @@ export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const isAndroidApp = isAndroidAppUserAgent(request.headers.get("user-agent"));
 
-  // Website browser: Admin only. Block all teacher pages and teacher APIs.
+  // Website browser: Admin only. Block all teacher/parent pages and APIs.
+  if (!isAndroidApp && isParentOnlyPath(pathname)) {
+    return NextResponse.json(
+      {
+        error:
+          "Portal Wali Murid hanya tersedia melalui aplikasi Android Jejak Absen.",
+      },
+      { status: 403 }
+    );
+  }
+
   if (!isAndroidApp && isTeacherOnlyPath(pathname)) {
     if (pathname.startsWith("/api/")) {
       return NextResponse.json(
@@ -55,5 +66,7 @@ export const config = {
     "/api/export/:path*",
     "/api/settings/:path*",
     "/api/ai/:path*",
+    "/api/leave-requests/:path*",
+    "/api/parent/:path*",
   ],
 };

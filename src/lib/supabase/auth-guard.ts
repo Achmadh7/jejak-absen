@@ -6,7 +6,7 @@ import {
   createServerSupabaseClient,
   getSupabasePublicEnv,
 } from "@/lib/supabase/server";
-import type { AdminProfile } from "@/lib/types";
+import type { AdminProfile, ParentProfile } from "@/lib/types";
 
 export interface AuthenticatedContext {
   supabase: SupabaseClient;
@@ -116,7 +116,76 @@ export async function requireAuthenticatedTeacher(
     };
   }
 
+  const { data: teacherRow } = await session.ctx.supabase
+    .from("teachers")
+    .select("id")
+    .eq("id", session.ctx.user.id)
+    .maybeSingle();
+
+  if (!teacherRow) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        {
+          error:
+            "Akses ditolak. Fitur ini khusus untuk akun Guru yang terdaftar.",
+        },
+        { status: 403 }
+      ),
+    };
+  }
+
   return session;
+}
+
+export async function requireAuthenticatedParent(
+  request?: Request
+): Promise<
+  | { ok: true; ctx: AuthenticatedContext & { parent: ParentProfile } }
+  | { ok: false; response: NextResponse }
+> {
+  const session = await requireAuthenticatedSession(request);
+  if (!session.ok) return session;
+
+  if (!session.ctx.isAndroidApp) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        {
+          error:
+            "Portal Wali Murid hanya tersedia melalui aplikasi Android Jejak Absen.",
+        },
+        { status: 403 }
+      ),
+    };
+  }
+
+  const { data: parentRow } = await session.ctx.supabase
+    .from("parent_users")
+    .select("*")
+    .eq("user_id", session.ctx.user.id)
+    .maybeSingle();
+
+  if (!parentRow) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        {
+          error:
+            "Akses ditolak. Fitur ini khusus untuk akun Wali Murid di aplikasi Android.",
+        },
+        { status: 403 }
+      ),
+    };
+  }
+
+  return {
+    ok: true,
+    ctx: {
+      ...session.ctx,
+      parent: parentRow as ParentProfile,
+    },
+  };
 }
 
 export async function requireAdminUser(

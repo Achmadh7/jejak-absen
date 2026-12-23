@@ -5,7 +5,14 @@ export type InputMethod = "BARCODE_SCAN" | "MANUAL";
 export type BarcodeFormat = "QR_CODE" | "CODE_128";
 export type WaMode = "OFF" | "WA_LINK" | "GATEWAY";
 export type WaNotifyStatus = "SKIPPED" | "PENDING" | "SENT" | "FAILED";
-export type AccountType = "TEACHER" | "ADMIN";
+export type AccountType = "TEACHER" | "ADMIN" | "PARENT";
+export type LeaveRequestStatus = "S" | "I";
+export type LeaveReviewStatus = "PENDING" | "APPROVED" | "REJECTED";
+export type SchoolAnnouncementCategory =
+  | "INFO"
+  | "KEGIATAN"
+  | "LIBUR"
+  | "PENTING";
 
 export interface SchoolClass {
   id: string;
@@ -38,8 +45,102 @@ export interface TeacherRosterItem {
 export interface TeacherProfile extends TeacherRosterItem {
   late_cutoff_time: string;
   wa_mode: WaMode;
+  phone_number?: string;
   is_default_password: boolean;
   created_at: string;
+}
+
+export interface ParentProfile {
+  user_id: string;
+  student_id: string;
+  username: string;
+  email: string;
+  full_name: string;
+  phone_number: string;
+  is_default_password: boolean;
+  created_at: string;
+}
+
+export interface ParentLinkedStudent {
+  id: string;
+  nis: string;
+  full_name: string;
+  grade_level: number;
+  school_class_id: string;
+  class_name: string;
+  school_name: string;
+  parent_name: string | null;
+  parent_wa_number: string | null;
+  is_active: boolean;
+}
+
+export interface ParentTeacherContact {
+  teacher_id: string;
+  name: string;
+  role_type: TeacherRole;
+  context_type: SessionContext;
+  subject_name: string | null;
+  phone_number: string;
+}
+
+export interface ParentAttendanceItem {
+  id: string;
+  session_date: string;
+  context_type: SessionContext;
+  subject_name: string | null;
+  teacher_name: string;
+  status: AttendanceStatus;
+  recorded_at: string;
+  input_method: InputMethod;
+  note: string | null;
+}
+
+export interface ParentMonthlySummary {
+  totalRecorded: number;
+  hadirCount: number;
+  sakitCount: number;
+  izinCount: number;
+  alpaCount: number;
+  presentPercentage: number;
+}
+
+export interface LeaveRequestRecord {
+  id: string;
+  parent_id: string;
+  student_id: string;
+  school_class_id: string;
+  request_date: string;
+  status: LeaveRequestStatus;
+  reason: string;
+  review_status: LeaveReviewStatus;
+  reviewed_by_teacher_id: string | null;
+  review_note: string;
+  reviewed_at: string | null;
+  created_at: string;
+  student_name?: string;
+  student_nis?: string;
+  parent_name?: string;
+  reviewed_by_name?: string | null;
+}
+
+export interface SchoolAnnouncement {
+  id: string;
+  title: string;
+  body: string;
+  category: SchoolAnnouncementCategory;
+  target_school_class_id: string | null;
+  target_class_name?: string | null;
+  is_pinned: boolean;
+  published_at: string;
+  created_at: string;
+}
+
+export interface AdminParentListItem extends ParentProfile {
+  student_name: string;
+  student_nis: string;
+  class_name: string;
+  grade_level: number;
+  student_is_active: boolean;
 }
 
 export interface TeacherPrivateSettings {

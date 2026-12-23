@@ -3,6 +3,8 @@ package id.sch.sdn1.absensi.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import id.sch.sdn1.absensi.data.model.ParentLinkedStudent
+import id.sch.sdn1.absensi.data.model.ParentProfile
 import id.sch.sdn1.absensi.data.model.PrivateSettingsSummary
 import id.sch.sdn1.absensi.data.model.TeacherClass
 import id.sch.sdn1.absensi.data.model.TeacherProfile
@@ -18,9 +20,12 @@ import kotlinx.coroutines.launch
 data class AppSessionUiState(
     val checkingAuth: Boolean = true,
     val isLoggedIn: Boolean = false,
+    val accountType: String = "TEACHER", // "TEACHER" | "PARENT"
     val teacher: TeacherProfile? = null,
     val classes: List<TeacherClass> = emptyList(),
     val selectedClassId: String = "",
+    val parent: ParentProfile? = null,
+    val linkedStudent: ParentLinkedStudent? = null,
     val privateSettings: PrivateSettingsSummary = PrivateSettingsSummary(),
     val sessionError: String? = null
 ) {
@@ -75,12 +80,30 @@ class MainViewModel(
             _uiState.value = AppSessionUiState(
                 checkingAuth = false,
                 isLoggedIn = true,
+                accountType = "TEACHER",
                 teacher = teacher,
                 classes = classes,
                 selectedClassId = nextClassId,
                 sessionError = null
             )
             // Pull full profile + privateSettings silently
+            loadProfile(forceLoading = false)
+        }
+    }
+
+    fun onParentLoginSuccess(
+        parent: ParentProfile,
+        student: ParentLinkedStudent
+    ) {
+        viewModelScope.launch {
+            _uiState.value = AppSessionUiState(
+                checkingAuth = false,
+                isLoggedIn = true,
+                accountType = "PARENT",
+                parent = parent,
+                linkedStudent = student,
+                sessionError = null
+            )
             loadProfile(forceLoading = false)
         }
     }
@@ -106,6 +129,29 @@ class MainViewModel(
         when (val result = repository.fetchMe()) {
             is RepoResult.Success -> {
                 val me = result.data
+                if (me.accountType == "PARENT") {
+                    val parent = me.parent
+                    val student = me.student
+                    if (parent == null || student == null) {
+                        repository.logout()
+                        _uiState.value = AppSessionUiState(
+                            checkingAuth = false,
+                            isLoggedIn = false,
+                            sessionError = "Data anak untuk akun Wali Murid tidak ditemukan."
+                        )
+                        return
+                    }
+                    _uiState.value = AppSessionUiState(
+                        checkingAuth = false,
+                        isLoggedIn = true,
+                        accountType = "PARENT",
+                        parent = parent,
+                        linkedStudent = student,
+                        sessionError = null
+                    )
+                    return
+                }
+
                 val teacher = me.teacher
                 if (teacher == null) {
                     repository.logout()
@@ -126,6 +172,7 @@ class MainViewModel(
                 _uiState.value = AppSessionUiState(
                     checkingAuth = false,
                     isLoggedIn = true,
+                    accountType = "TEACHER",
                     teacher = teacher,
                     classes = me.classes,
                     selectedClassId = nextId,

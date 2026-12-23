@@ -63,6 +63,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import id.sch.sdn1.absensi.data.model.AttendanceLog
 import id.sch.sdn1.absensi.data.model.ClassAttendanceSummary
+import id.sch.sdn1.absensi.data.model.LeaveRequestRecord
 import id.sch.sdn1.absensi.data.model.StudentRecord
 import id.sch.sdn1.absensi.data.model.TeacherClass
 import id.sch.sdn1.absensi.data.model.TeacherProfile
@@ -98,13 +99,16 @@ fun DashboardScreen(
     var historicalStudents by remember { mutableStateOf<List<StudentRecord>>(emptyList()) }
     var logs by remember { mutableStateOf<List<AttendanceLog>>(emptyList()) }
     var summary by remember { mutableStateOf(ClassAttendanceSummary()) }
+    var pendingLeaves by remember { mutableStateOf<List<LeaveRequestRecord>>(emptyList()) }
 
     var showDatePicker by remember { mutableStateOf(false) }
+    var leaveSheetOpen by remember { mutableStateOf(false) }
     var manualSheetOpen by remember { mutableStateOf(false) }
     var manualInitialStudent by remember { mutableStateOf<StudentRecord?>(null) }
     var refreshTick by remember { mutableIntStateOf(0) }
 
     val classId = selectedClass?.id.orEmpty()
+    val isHomeroomClass = selectedClass?.contextType == "HOMEROOM"
 
     LaunchedEffect(classId, dateStr, refreshTick) {
         if (classId.isEmpty()) return@LaunchedEffect
@@ -129,6 +133,14 @@ fun DashboardScreen(
             is RepoResult.Error -> {
                 errorMsg = res.message
             }
+        }
+        if (isHomeroomClass) {
+            when (val leaveRes = repository.fetchTeacherLeaveRequests(classId, "PENDING")) {
+                is RepoResult.Success -> pendingLeaves = leaveRes.data
+                is RepoResult.Error -> {}
+            }
+        } else {
+            pendingLeaves = emptyList()
         }
         loading = false
     }
@@ -207,6 +219,42 @@ fun DashboardScreen(
                         fontWeight = FontWeight.SemiBold,
                         color = JejakColors.OnErrorContainer
                     )
+                }
+            }
+        }
+
+        if (isHomeroomClass && pendingLeaves.isNotEmpty()) {
+            item {
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(1.dp, Color(0xFFFCD34D), RoundedCornerShape(16.dp))
+                        .clickable { leaveSheetOpen = true },
+                    shape = RoundedCornerShape(16.dp),
+                    color = JejakColors.WarningBg
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "${pendingLeaves.size} Pengajuan Izin Menunggu",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = JejakColors.WarningText
+                            )
+                            Text(
+                                text = "Ketuk untuk meninjau & menyetujui izin sakit/izin dari wali murid.",
+                                fontSize = 11.5.sp,
+                                color = JejakColors.WarningText.copy(alpha = 0.85f)
+                            )
+                        }
+                        TextButton(onClick = { leaveSheetOpen = true }) {
+                            Text("Tinjau", fontWeight = FontWeight.Bold, color = JejakColors.WarningText)
+                        }
+                    }
                 }
             }
         }
@@ -591,6 +639,32 @@ fun DashboardScreen(
         }
     }
 
+    if (leaveSheetOpen) {
+        ModalBottomSheet(
+            onDismissRequest = { leaveSheetOpen = false },
+            containerColor = JejakColors.SurfaceContainer
+        ) {
+            LeaveReviewSheetContent(
+                requests = pendingLeaves,
+                onDecision = { reqId, action, note ->
+                    scope.launch {
+                        when (val res = repository.reviewLeaveRequest(reqId, action, note, classId)) {
+                            is RepoResult.Success -> {
+                                toastMsg = res.data
+                                pendingLeaves = pendingLeaves.filterNot { it.id == reqId }
+                                if (pendingLeaves.isEmpty()) leaveSheetOpen = false
+                                refreshTick++
+                            }
+                            is RepoResult.Error -> {
+                                errorMsg = res.message
+                            }
+                        }
+                    }
+                }
+            )
+        }
+    }
+
     if (showDatePicker) {
         val pickerState = rememberDatePickerState()
         DatePickerDialog(
@@ -909,6 +983,111 @@ private fun ManualAttendanceBottomSheet(
             ) {
                 Text("Simpan Kehadiran", fontWeight = FontWeight.Bold)
             }
+        }
+    }
+}
+
+@Composable
+private fun LeaveReviewSheetContent(
+    requests: List<LeaveRequestRecord>,
+    onDecision: (id: String, action: String, reviewNote: String) -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text(
+            text = "Pengajuan Izin Wali Murid (${requests.size})",
+            fontSize = 16.sp,
+            fontWeight = FontWeight.ExtraBold
+        )
+        if (requests.isEmpty()) {
+            Text(
+                text = "Semua pengajuan sudah diproses.",
+                fontSize = 12.5.sp,
+                color = JejakColors.OnSurfaceVariant,
+                modifier = Modifier.padding(bottom = 18.dp)
+            )
+        } else {
+            requests.forEach { req ->
+                var note by remember(req.id) { mutableStateOf("") }
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(16.dp)),
+                    shape = RoundedCornerShape(16.dp),
+                    color = JejakColors.Surface
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = req.studentName ?: "Siswa",
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = "${req.requestDate} · Wali: ${req.parentName ?: "-"}",
+                                    fontSize = 11.sp,
+                                    color = JejakColors.OnSurfaceVariant
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(if (req.status == "S") JejakColors.SickContainer else JejakColors.PermitContainer)
+                                    .padding(horizontal = 10.dp, vertical = 4.dp)
+                            ) {
+                                Text(
+                                    text = AttendanceLabels.labelOf(req.status),
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (req.status == "S") JejakColors.Sick else JejakColors.Permit
+                                )
+                            }
+                        }
+                        Text(text = req.reason, fontSize = 12.sp)
+                        OutlinedTextField(
+                            value = note,
+                            onValueChange = { note = it },
+                            label = { Text("Catatan balasan (opsional)", fontSize = 11.5.sp) },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = { onDecision(req.id, "REJECT", note.trim()) },
+                                shape = CircleShape,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("Tolak", color = JejakColors.Error, fontWeight = FontWeight.Bold)
+                            }
+                            Button(
+                                onClick = { onDecision(req.id, "APPROVE", note.trim()) },
+                                shape = CircleShape,
+                                colors = ButtonDefaults.buttonColors(containerColor = JejakColors.Ok),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("Setujui", fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(14.dp))
         }
     }
 }

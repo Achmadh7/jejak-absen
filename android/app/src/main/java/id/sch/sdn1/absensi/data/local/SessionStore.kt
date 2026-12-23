@@ -24,6 +24,8 @@ interface TokenStorage {
     fun observeHasToken(): Flow<Boolean>
     suspend fun getSelectedClassId(): String?
     suspend fun setSelectedClassId(classId: String)
+    suspend fun getAccountType(): String?
+    suspend fun setAccountType(accountType: String)
 }
 
 class SessionPreferences(private val context: Context) : TokenStorage {
@@ -32,6 +34,7 @@ class SessionPreferences(private val context: Context) : TokenStorage {
         val ACCESS_TOKEN = stringPreferencesKey("access_token")
         val REFRESH_TOKEN = stringPreferencesKey("refresh_token")
         val SELECTED_CLASS_ID = stringPreferencesKey("selected_class_id")
+        val ACCOUNT_TYPE = stringPreferencesKey("account_type")
     }
 
     @Volatile
@@ -68,6 +71,7 @@ class SessionPreferences(private val context: Context) : TokenStorage {
             prefs.remove(Keys.ACCESS_TOKEN)
             prefs.remove(Keys.REFRESH_TOKEN)
             prefs.remove(Keys.SELECTED_CLASS_ID)
+            prefs.remove(Keys.ACCOUNT_TYPE)
         }
     }
 
@@ -80,6 +84,15 @@ class SessionPreferences(private val context: Context) : TokenStorage {
     override suspend fun setSelectedClassId(classId: String) {
         context.sessionDataStore.edit { prefs ->
             prefs[Keys.SELECTED_CLASS_ID] = classId
+        }
+    }
+
+    override suspend fun getAccountType(): String? =
+        context.sessionDataStore.data.first()[Keys.ACCOUNT_TYPE]
+
+    override suspend fun setAccountType(accountType: String) {
+        context.sessionDataStore.edit { prefs ->
+            prefs[Keys.ACCOUNT_TYPE] = accountType
         }
     }
 }

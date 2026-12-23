@@ -4,16 +4,24 @@ import id.sch.sdn1.absensi.data.model.ChangePasswordRequest
 import id.sch.sdn1.absensi.data.model.ClassesResponse
 import id.sch.sdn1.absensi.data.model.CreateClassRequest
 import id.sch.sdn1.absensi.data.model.CreateClassResponse
+import id.sch.sdn1.absensi.data.model.CreateLeaveRequestBody
+import id.sch.sdn1.absensi.data.model.CreateLeaveRequestResponse
 import id.sch.sdn1.absensi.data.model.CreateStudentRequest
 import id.sch.sdn1.absensi.data.model.HistoryResponse
+import id.sch.sdn1.absensi.data.model.LeaveRequestsResponse
 import id.sch.sdn1.absensi.data.model.LoginRequest
 import id.sch.sdn1.absensi.data.model.LoginResponse
 import id.sch.sdn1.absensi.data.model.ManualAttendanceRequest
 import id.sch.sdn1.absensi.data.model.ManualAttendanceResponse
 import id.sch.sdn1.absensi.data.model.MeResponse
+import id.sch.sdn1.absensi.data.model.ParentDashboardResponse
+import id.sch.sdn1.absensi.data.model.ParentHistoryResponse
+import id.sch.sdn1.absensi.data.model.ParentInfoResponse
 import id.sch.sdn1.absensi.data.model.RefreshRequest
 import id.sch.sdn1.absensi.data.model.RefreshResponse
+import id.sch.sdn1.absensi.data.model.RegisterParentRequest
 import id.sch.sdn1.absensi.data.model.RegisterRequest
+import id.sch.sdn1.absensi.data.model.ReviewLeaveRequestBody
 import id.sch.sdn1.absensi.data.model.ScanRequest
 import id.sch.sdn1.absensi.data.model.ScanResponse
 import id.sch.sdn1.absensi.data.model.SimpleOkResponse
@@ -40,6 +48,9 @@ interface JejakHadirApi {
 
     @POST("api/auth/register")
     suspend fun register(@Body request: RegisterRequest): Response<LoginResponse>
+
+    @POST("api/auth/register-parent")
+    suspend fun registerParent(@Body request: RegisterParentRequest): Response<LoginResponse>
 
     @POST("api/auth/refresh")
     suspend fun refresh(@Body request: RefreshRequest): Response<RefreshResponse>
@@ -108,4 +119,40 @@ interface JejakHadirApi {
         @Query("month") month: Int,
         @Query("year") year: Int
     ): Response<ResponseBody>
+
+    // Teacher leave-request review endpoints
+    @GET("api/leave-requests")
+    suspend fun getTeacherLeaveRequests(
+        @Query("classId") classId: String,
+        @Query("status") status: String = "ALL"
+    ): Response<LeaveRequestsResponse>
+
+    @PATCH("api/leave-requests/{id}")
+    suspend fun reviewLeaveRequest(
+        @Path("id") id: String,
+        @Body request: ReviewLeaveRequestBody
+    ): Response<SimpleOkResponse>
+
+    // Parent Portal (Wali Murid) endpoints
+    @GET("api/parent/dashboard")
+    suspend fun getParentDashboard(
+        @Query("date") date: String
+    ): Response<ParentDashboardResponse>
+
+    @GET("api/parent/history")
+    suspend fun getParentHistory(
+        @Query("month") month: Int,
+        @Query("year") year: Int
+    ): Response<ParentHistoryResponse>
+
+    @GET("api/parent/leave-requests")
+    suspend fun getParentLeaveRequests(): Response<LeaveRequestsResponse>
+
+    @POST("api/parent/leave-requests")
+    suspend fun createParentLeaveRequest(
+        @Body request: CreateLeaveRequestBody
+    ): Response<CreateLeaveRequestResponse>
+
+    @GET("api/parent/info")
+    suspend fun getParentInfo(): Response<ParentInfoResponse>
 }

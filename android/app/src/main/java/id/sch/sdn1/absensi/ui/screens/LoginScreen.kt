@@ -28,8 +28,12 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.FamilyRestroom
+import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Button
@@ -67,7 +71,10 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import id.sch.sdn1.absensi.data.model.ParentLinkedStudent
+import id.sch.sdn1.absensi.data.model.ParentProfile
 import id.sch.sdn1.absensi.data.model.RegisterClassInput
+import id.sch.sdn1.absensi.data.model.RegisterParentRequest
 import id.sch.sdn1.absensi.data.model.RegisterRequest
 import id.sch.sdn1.absensi.data.model.TeacherClass
 import id.sch.sdn1.absensi.data.model.TeacherProfile
@@ -92,13 +99,21 @@ private fun inferGradeFromClassName(className: String, current: Int): Int {
     return digit ?: current
 }
 
+private enum class LoginPortalRole {
+    NONE,
+    TEACHER,
+    PARENT
+}
+
 @Composable
 fun LoginScreen(
     repository: AttendanceRepository,
     initialBannerError: String?,
-    onLoginSuccess: (TeacherProfile, List<TeacherClass>) -> Unit
+    onLoginSuccess: (TeacherProfile, List<TeacherClass>) -> Unit,
+    onParentLoginSuccess: (ParentProfile, ParentLinkedStudent) -> Unit
 ) {
     val scope = rememberCoroutineScope()
+    var selectedRole by remember { mutableStateOf(LoginPortalRole.NONE) }
     var isRegisterMode by remember { mutableStateOf(false) }
 
     // 01: Scale + Fade splash-to-login animation
@@ -132,6 +147,10 @@ fun LoginScreen(
     var homeroomGrade by remember { mutableIntStateOf(1) }
     val subjectDrafts = remember { mutableStateListOf(SubjectClassDraft()) }
 
+    // Parent registration fields
+    var parentNis by remember { mutableStateOf("") }
+    var parentWaNumber by remember { mutableStateOf("") }
+
     var loading by remember { mutableStateOf(false) }
     var errorMsg by remember(initialBannerError) { mutableStateOf(initialBannerError) }
 
@@ -141,16 +160,86 @@ fun LoginScreen(
             errorMsg = "Masukkan username dan kata sandi dengan benar."
             return
         }
+        val expectedRole = if (selectedRole == LoginPortalRole.PARENT) "PARENT" else "TEACHER"
         scope.launch {
             loading = true
             errorMsg = null
-            when (val res = repository.login(cleanUser, password)) {
+            when (val res = repository.login(cleanUser, password, expectedRole = expectedRole)) {
                 is RepoResult.Success -> {
-                    val teacher = res.data.teacher
-                    if (teacher == null) {
-                        errorMsg = "Profil guru tidak ditemukan pada respons server."
+                    if (res.data.accountType == "PARENT") {
+                        val parent = res.data.parent
+                        val student = res.data.student
+                        if (parent == null || student == null) {
+                            errorMsg = "Data anak untuk akun Wali Murid tidak ditemukan."
+                        } else {
+                            onParentLoginSuccess(parent, student)
+                        }
                     } else {
-                        onLoginSuccess(teacher, res.data.classes)
+                        val teacher = res.data.teacher
+                        if (teacher == null) {
+                            errorMsg = "Profil guru tidak ditemukan pada respons server."
+                        } else {
+                            onLoginSuccess(teacher, res.data.classes)
+                        }
+                    }
+                }
+                is RepoResult.Error -> errorMsg = res.message
+            }
+            loading = false
+        }
+    }
+
+    fun submitParentRegister() {
+        val cleanNis = parentNis.trim()
+        val cleanWa = parentWaNumber.trim()
+        val cleanName = fullName.trim()
+        val cleanEmail = email.trim()
+        val cleanUser = username.trim().replace(Regex("\\s+"), " ")
+
+        if (cleanNis.length < 3 || cleanNis.contains(" ")) {
+            errorMsg = "Masukkan NIS siswa yang valid (minimal 3 karakter tanpa spasi)."
+            return
+        }
+        if (cleanWa.length < 9) {
+            errorMsg = "Masukkan nomor WhatsApp wali yang terdaftar di sekolah."
+            return
+        }
+        if (cleanName.length < 2) {
+            errorMsg = "Nama lengkap wali murid minimal 2 karakter."
+            return
+        }
+        if (!cleanEmail.contains("@") || !cleanEmail.contains(".")) {
+            errorMsg = "Masukkan alamat email yang valid."
+            return
+        }
+        if (cleanUser.contains("@") || cleanUser.length < 4) {
+            errorMsg = "Username minimal 4 karakter, boleh spasi, dan tanpa tanda @."
+            return
+        }
+        if (password.length < 6) {
+            errorMsg = "Kata sandi minimal 6 karakter."
+            return
+        }
+
+        scope.launch {
+            loading = true
+            errorMsg = null
+            val request = RegisterParentRequest(
+                nis = cleanNis,
+                parentWaNumber = cleanWa,
+                fullName = cleanName,
+                email = cleanEmail,
+                username = cleanUser,
+                password = password
+            )
+            when (val res = repository.registerParent(request)) {
+                is RepoResult.Success -> {
+                    val parent = res.data.parent
+                    val student = res.data.student
+                    if (parent == null || student == null) {
+                        errorMsg = "Akun diaktivasi, tetapi data anak belum termuat."
+                    } else {
+                        onParentLoginSuccess(parent, student)
                     }
                 }
                 is RepoResult.Error -> errorMsg = res.message
@@ -298,20 +387,117 @@ fun LoginScreen(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
+                if (selectedRole == LoginPortalRole.NONE) {
+                    // Role Picker Home Screen (Android App Only)
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            text = "Pilih cara masuk",
+                            fontSize = 27.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = (-0.5).sp,
+                            color = Color(0xFF0F172A)
+                        )
+                        Text(
+                            text = "Silakan pilih peran Anda untuk mengakses fitur yang sesuai di aplikasi Jejak Absen.",
+                            fontSize = 13.5.sp,
+                            lineHeight = 19.sp,
+                            color = Color(0xFF64748B)
+                        )
+                    }
+
+                    if (!errorMsg.isNullOrBlank()) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(JejakColors.ErrorContainer)
+                                .padding(horizontal = 14.dp, vertical = 10.dp)
+                        ) {
+                            Text(
+                                text = errorMsg!!,
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = JejakColors.OnErrorContainer
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    RoleOptionCard(
+                        title = "Masuk sebagai Guru",
+                        subtitle = "Scan kartu siswa, input absensi kelas, rekap bulanan, dan kelola pengajuan izin.",
+                        icon = Icons.Rounded.School,
+                        accentBg = JejakColors.PrimaryContainer,
+                        accentColor = JejakColors.Primary,
+                        onClick = {
+                            selectedRole = LoginPortalRole.TEACHER
+                            isRegisterMode = false
+                            errorMsg = null
+                        }
+                    )
+
+                    RoleOptionCard(
+                        title = "Masuk sebagai Wali Murid",
+                        subtitle = "Pantau kehadiran anak hari ini, lihat rekap bulanan, ajukan izin/sakit, dan info sekolah.",
+                        icon = Icons.Rounded.FamilyRestroom,
+                        accentBg = Color(0xFFE0F2FE),
+                        accentColor = Color(0xFF0369A1),
+                        onClick = {
+                            selectedRole = LoginPortalRole.PARENT
+                            isRegisterMode = false
+                            errorMsg = null
+                        }
+                    )
+                } else {
+                // Back to role picker
+                Row(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .clickable {
+                            selectedRole = LoginPortalRole.NONE
+                            isRegisterMode = false
+                            errorMsg = null
+                        }
+                        .padding(vertical = 4.dp, horizontal = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = "Ganti peran",
+                        tint = if (selectedRole == LoginPortalRole.PARENT) Color(0xFF0369A1) else JejakColors.Primary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = "Ganti pilihan peran",
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (selectedRole == LoginPortalRole.PARENT) Color(0xFF0369A1) else JejakColors.Primary
+                    )
+                }
+
                 // Heading Block
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    val isParent = selectedRole == LoginPortalRole.PARENT
                     Text(
-                        text = if (isRegisterMode) "Buat akun guru" else "Selamat datang",
-                        fontSize = 27.sp,
+                        text = when {
+                            isParent && isRegisterMode -> "Aktivasi akun wali murid"
+                            isParent -> "Portal Wali Murid"
+                            isRegisterMode -> "Buat akun guru"
+                            else -> "Masuk sebagai Guru"
+                        },
+                        fontSize = 26.sp,
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = (-0.5).sp,
                         color = Color(0xFF0F172A)
                     )
                     Text(
-                        text = if (isRegisterMode) {
-                            "Isi data akun & kelas mengajar secara manual, langsung tersinkron."
-                        } else {
-                            "Masuk dengan akun guru untuk melanjutkan"
+                        text = when {
+                            isParent && isRegisterMode -> "Verifikasi menggunakan NIS dan nomor WhatsApp wali yang terdaftar di sekolah."
+                            isParent -> "Pantau kehadiran anak dan ajukan izin langsung dari aplikasi."
+                            isRegisterMode -> "Isi data akun & kelas mengajar secara manual, langsung tersinkron."
+                            else -> "Masuk dengan akun guru untuk melanjutkan"
                         },
                         fontSize = 13.5.sp,
                         lineHeight = 19.sp,
@@ -338,7 +524,62 @@ fun LoginScreen(
                     }
                 }
 
-                if (isRegisterMode) {
+                if (isRegisterMode && selectedRole == LoginPortalRole.PARENT) {
+                    TextField(
+                        value = parentNis,
+                        onValueChange = { parentNis = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = { Text("NIS Anak (contoh: 20260101)", fontSize = 13.5.sp) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Number,
+                            imeAction = ImeAction.Next
+                        ),
+                        colors = fieldColors
+                    )
+
+                    TextField(
+                        value = parentWaNumber,
+                        onValueChange = { parentWaNumber = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = { Text("Nomor WA Wali Terdaftar (0812...)", fontSize = 13.5.sp) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Phone,
+                            imeAction = ImeAction.Next
+                        ),
+                        colors = fieldColors
+                    )
+
+                    TextField(
+                        value = fullName,
+                        onValueChange = { fullName = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = { Text("Nama Lengkap Wali Murid", fontSize = 13.5.sp) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                        colors = fieldColors
+                    )
+
+                    TextField(
+                        value = email,
+                        onValueChange = { email = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = { Text("Email (untuk pemulihan akun)", fontSize = 13.5.sp) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Email,
+                            imeAction = ImeAction.Next
+                        ),
+                        colors = fieldColors
+                    )
+                }
+
+                if (isRegisterMode && selectedRole == LoginPortalRole.TEACHER) {
                     TextField(
                         value = fullName,
                         onValueChange = { fullName = it },
@@ -371,10 +612,10 @@ fun LoginScreen(
                     modifier = Modifier.fillMaxWidth(),
                     placeholder = {
                         Text(
-                            text = if (isRegisterMode) {
-                                "Username (min 12 karakter, boleh spasi)"
-                            } else {
-                                "Username"
+                            text = when {
+                                isRegisterMode && selectedRole == LoginPortalRole.PARENT -> "Username Wali (min 4 karakter)"
+                                isRegisterMode -> "Username (min 12 karakter, boleh spasi)"
+                                else -> "Username atau Email"
                             },
                             fontSize = 13.5.sp
                         )
@@ -434,7 +675,7 @@ fun LoginScreen(
                     )
                 }
 
-                if (isRegisterMode) {
+                if (isRegisterMode && selectedRole == LoginPortalRole.TEACHER) {
                     TextField(
                         value = registrationCode,
                         onValueChange = { registrationCode = it },
@@ -635,14 +876,20 @@ fun LoginScreen(
                 Spacer(modifier = Modifier.height(6.dp))
 
                 Button(
-                    onClick = { if (isRegisterMode) submitRegister() else submitLogin() },
+                    onClick = {
+                        when {
+                            isRegisterMode && selectedRole == LoginPortalRole.PARENT -> submitParentRegister()
+                            isRegisterMode -> submitRegister()
+                            else -> submitLogin()
+                        }
+                    },
                     enabled = !loading,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(50.dp),
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = JejakColors.Primary,
+                        containerColor = if (selectedRole == LoginPortalRole.PARENT) Color(0xFF0369A1) else JejakColors.Primary,
                         contentColor = JejakColors.OnPrimary
                     )
                 ) {
@@ -654,52 +901,78 @@ fun LoginScreen(
                         )
                     } else {
                         Text(
-                            text = if (isRegisterMode) "Buat Akun & Masuk" else "Masuk Sekarang",
+                            text = when {
+                                isRegisterMode && selectedRole == LoginPortalRole.PARENT -> "Aktivasi & Masuk"
+                                isRegisterMode -> "Buat Akun & Masuk"
+                                else -> "Masuk Sekarang"
+                            },
                             fontSize = 14.5.sp,
                             fontWeight = FontWeight.Bold
                         )
                     }
                 }
+                }
             }
 
             // Minimal Footer Mode Switch
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 28.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+            if (selectedRole != LoginPortalRole.NONE) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 28.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    HorizontalDivider(modifier = Modifier.weight(1f), color = SubtleLineColor)
-                    Text(text = "atau", fontSize = 11.5.sp, color = Color(0xFF94A3B8))
-                    HorizontalDivider(modifier = Modifier.weight(1f), color = SubtleLineColor)
-                }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        HorizontalDivider(modifier = Modifier.weight(1f), color = SubtleLineColor)
+                        Text(text = "atau", fontSize = 11.5.sp, color = Color(0xFF94A3B8))
+                        HorizontalDivider(modifier = Modifier.weight(1f), color = SubtleLineColor)
+                    }
 
-                Row(
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = if (isRegisterMode) "Sudah punya akun? " else "Belum punya akun guru? ",
-                        fontSize = 13.sp,
-                        color = Color(0xFF64748B)
-                    )
-                    Text(
-                        text = if (isRegisterMode) "Masuk di sini" else "Buat akun baru",
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = JejakColors.Primary,
-                        modifier = Modifier.clickable {
-                            isRegisterMode = !isRegisterMode
-                            errorMsg = null
-                        }
-                    )
+                    Row(
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        val isParent = selectedRole == LoginPortalRole.PARENT
+                        Text(
+                            text = when {
+                                isRegisterMode -> "Sudah punya akun? "
+                                isParent -> "Belum aktivasi akun wali? "
+                                else -> "Belum punya akun guru? "
+                            },
+                            fontSize = 13.sp,
+                            color = Color(0xFF64748B)
+                        )
+                        Text(
+                            text = when {
+                                isRegisterMode -> "Masuk di sini"
+                                isParent -> "Aktivasi sekarang"
+                                else -> "Buat akun baru"
+                            },
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isParent) Color(0xFF0369A1) else JejakColors.Primary,
+                            modifier = Modifier.clickable {
+                                isRegisterMode = !isRegisterMode
+                                errorMsg = null
+                            }
+                        )
+                    }
                 }
+            } else {
+                Text(
+                    text = "Portal Admin sekolah hanya tersedia melalui browser web.",
+                    fontSize = 11.5.sp,
+                    color = Color(0xFF94A3B8),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 24.dp)
+                )
             }
         }
 
@@ -730,6 +1003,69 @@ fun LoginScreen(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun RoleOptionCard(
+    title: String,
+    subtitle: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    accentBg: Color,
+    accentColor: Color,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.2.dp, SubtleLineColor, RoundedCornerShape(18.dp))
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(18.dp),
+        color = Color(0xFFFCFCFD)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(accentBg),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = accentColor,
+                    modifier = Modifier.size(25.dp)
+                )
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Text(
+                    text = title,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Color(0xFF0F172A)
+                )
+                Text(
+                    text = subtitle,
+                    fontSize = 12.sp,
+                    lineHeight = 16.5.sp,
+                    color = Color(0xFF64748B)
+                )
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                contentDescription = null,
+                tint = accentColor,
+                modifier = Modifier.size(18.dp)
+            )
         }
     }
 }

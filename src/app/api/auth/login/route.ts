@@ -2,7 +2,11 @@ import { NextResponse } from "next/server";
 import { parseLoginIdentifier } from "@/lib/attendance-rules";
 import { isAndroidAppUserAgent } from "@/lib/platform-guard";
 import { getTeacherProfileAndClasses } from "@/lib/server-attendance";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { getParentAndStudentContext } from "@/lib/server-parent";
+import {
+  createServerSupabaseClient,
+  createServiceRoleSupabaseClient,
+} from "@/lib/supabase/server";
 
 export async function POST(request: Request) {
   try {
@@ -11,9 +15,14 @@ export async function POST(request: Request) {
       emailPrefix?: string;
       email?: string;
       password?: string;
+      expectedRole?: "TEACHER" | "PARENT";
     };
 
     const password = body.password ?? "";
+    const expectedRole =
+      body.expectedRole === "TEACHER" || body.expectedRole === "PARENT"
+        ? body.expectedRole
+        : undefined;
     const rawIdentifier =
       body.username ?? body.emailPrefix ?? body.email ?? "";
     const parsed = parseLoginIdentifier(rawIdentifier);
@@ -81,6 +90,77 @@ export async function POST(request: Request) {
       });
     }
 
+    // Check parent_users first if exists, or teachers
+    const { data: parentRow } = await supabase
+      .from("parent_users")
+      .select("user_id")
+      .eq("user_id", authData.user.id)
+      .maybeSingle();
+
+    if (parentRow) {
+      if (!isAndroidApp) {
+        await supabase.auth.signOut();
+        return NextResponse.json(
+          {
+            error:
+              "Akun Wali Murid hanya dapat diakses melalui aplikasi Android Jejak Absen.",
+          },
+          { status: 403 }
+        );
+      }
+
+      if (expectedRole === "TEACHER") {
+        await supabase.auth.signOut();
+        return NextResponse.json(
+          {
+            error:
+              "Akun ini terdaftar sebagai Wali Murid. Silakan kembali dan pilih menu Masuk sebagai Wali Murid.",
+          },
+          { status: 403 }
+        );
+      }
+
+      const adminClient = createServiceRoleSupabaseClient();
+      if (!adminClient) {
+        await supabase.auth.signOut();
+        return NextResponse.json(
+          {
+            error:
+              "Konfigurasi server (SUPABASE_SERVICE_ROLE_KEY) belum diatur oleh admin.",
+          },
+          { status: 503 }
+        );
+      }
+
+      const parentCtx = await getParentAndStudentContext(
+        adminClient,
+        authData.user.id
+      );
+      if (!parentCtx.parent || !parentCtx.student) {
+        await supabase.auth.signOut();
+        return NextResponse.json(
+          {
+            error:
+              "Data anak yang terhubung dengan akun ini tidak ditemukan. Hubungi admin sekolah.",
+          },
+          { status: 404 }
+        );
+      }
+
+      return NextResponse.json({
+        accountType: "PARENT",
+        parent: parentCtx.parent,
+        student: parentCtx.student,
+        session: authData.session
+          ? {
+              accessToken: authData.session.access_token,
+              refreshToken: authData.session.refresh_token,
+              expiresAt: authData.session.expires_at ?? null,
+            }
+          : null,
+      });
+    }
+
     // Teacher account
     if (!isAndroidApp) {
       await supabase.auth.signOut();
@@ -88,6 +168,17 @@ export async function POST(request: Request) {
         {
           error:
             "Akun Guru hanya dapat diakses melalui aplikasi Android Jejak Absen. Website ini khusus untuk Admin Sekolah.",
+        },
+        { status: 403 }
+      );
+    }
+
+    if (expectedRole === "PARENT") {
+      await supabase.auth.signOut();
+      return NextResponse.json(
+        {
+          error:
+            "Akun ini terdaftar sebagai Guru. Silakan kembali dan pilih menu Masuk sebagai Guru.",
         },
         { status: 403 }
       );
