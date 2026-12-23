@@ -71,7 +71,7 @@ function ChangePasswordInner({
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
             <KeyRound className="w-5 h-5 text-[var(--md-primary)]" />
-            <h2 id="pw-modal-title" className="jh-serif text-[20px] leading-tight">
+            <h2 id="pw-modal-title" className="text-[20px] font-bold leading-tight tracking-[-0.02em]">
               Ubah Kata Sandi
             </h2>
           </div>

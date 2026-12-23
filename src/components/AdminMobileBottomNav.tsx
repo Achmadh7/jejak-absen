@@ -60,7 +60,7 @@ export function AdminMobileBottomNav({
               type="button"
               onClick={() => onSelectTab(item.key)}
               aria-current={active ? "page" : undefined}
-              className={`flex h-full flex-col items-center justify-center gap-0.5 text-[9.5px] transition-colors ${
+              className={`jh-press flex h-full flex-col items-center justify-center gap-0.5 text-[9.5px] ${
                 active
                   ? "font-bold text-[#2A6DF4]"
                   : "font-semibold text-[var(--md-on-surface-variant)] hover:text-[#2A6DF4]"

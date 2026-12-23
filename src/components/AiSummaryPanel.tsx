@@ -55,7 +55,7 @@ export function AiSummaryPanel({
           <Sparkles className="w-5 h-5 text-[var(--md-primary)] mt-0.5 shrink-0" />
           <div>
             <span className="jh-eyebrow">Asisten AI</span>
-            <h2 className="jh-serif mt-1 text-[18px] leading-tight">
+            <h2 className="mt-1 text-[18px] font-bold leading-tight tracking-[-0.01em]">
               Ringkasan AI MaikaVerse
             </h2>
             <p className="mt-1 max-w-[62ch] text-xs leading-relaxed text-[var(--md-on-surface-variant)]">
@@ -68,7 +68,7 @@ export function AiSummaryPanel({
           type="button"
           onClick={handleGenerate}
           disabled={!canGenerate || loading}
-          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[var(--md-primary)] px-4 py-2 text-xs font-semibold text-[var(--md-on-primary)] transition hover:opacity-90 disabled:opacity-55"
+          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[var(--md-primary)] px-4 py-2 text-xs font-semibold text-[var(--md-on-primary)] transition hover:opacity-90 disabled:opacity-55"
         >
           <Sparkles className={`w-4 h-4 ${loading ? "animate-pulse" : ""}`} />
           {loading ? "Menyusun ringkasan..." : "Buat Ringkasan AI"}

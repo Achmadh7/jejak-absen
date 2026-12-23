@@ -228,7 +228,7 @@ export default function StudentsPage() {
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <span className="jh-eyebrow">Data Induk</span>
-              <h1 className="jh-serif mt-1.5 text-[24px] leading-tight">
+              <h1 className="mt-1.5 text-[24px] font-bold leading-tight tracking-[-0.02em]">
                 Data Siswa &amp; Barcode Statis
               </h1>
               <p className="mt-1 max-w-[60ch] text-xs leading-relaxed text-[var(--md-on-surface-variant)]">
@@ -399,7 +399,7 @@ export default function StudentsPage() {
         >
           <div className="w-full max-w-md rounded-2xl bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)] p-5 shadow-xl">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="jh-serif text-[19px] leading-tight">Tambah Siswa & Generate Barcode</h2>
+              <h2 className="text-[19px] font-bold leading-tight tracking-[-0.01em]">Tambah Siswa & Generate Barcode</h2>
               <button
                 type="button"
                 onClick={() => setAddOpen(false)}
@@ -525,7 +525,7 @@ export default function StudentsPage() {
         >
           <div className="w-full max-w-md rounded-2xl bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)] p-5 shadow-xl space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="jh-serif text-[19px] leading-tight">Tambah Kelas / Mapel Guru</h2>
+              <h2 className="text-[19px] font-bold leading-tight tracking-[-0.01em]">Tambah Kelas / Mapel Guru</h2>
               <button
                 type="button"
                 onClick={() => setClassModalOpen(false)}

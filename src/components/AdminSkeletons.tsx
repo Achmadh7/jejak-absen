@@ -29,7 +29,7 @@ export function AdminOverviewSkeleton() {
             <SkeletonBlock className="h-5 w-48 rounded-lg" />
             <SkeletonBlock className="h-3 w-64 rounded-md" />
           </div>
-          <SkeletonBlock className="h-9 w-36 rounded-full" />
+          <SkeletonBlock className="h-9 w-36 rounded-xl" />
         </div>
         <SkeletonBlock className="mt-5 h-[220px] w-full rounded-2xl" />
       </section>
@@ -66,7 +66,7 @@ export function AdminTeacherListSkeleton({ rows = 5 }: { rows?: number }) {
         >
           <div className="flex items-center justify-between gap-2">
             <SkeletonBlock className="h-4 w-36 rounded-md" />
-            <SkeletonBlock className="h-5 w-14 rounded-full" />
+            <SkeletonBlock className="h-5 w-14 rounded-md" />
           </div>
           <SkeletonBlock className="h-3 w-44 rounded-md" />
         </div>
@@ -94,6 +94,90 @@ export function AdminTeacherDetailSkeleton() {
   );
 }
 
+export function AdminParentDirectorySkeleton({ rows = 5 }: { rows?: number }) {
+  return (
+    <div
+      className="mt-5 space-y-5"
+      aria-busy="true"
+      aria-label="Memuat data wali murid"
+    >
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, idx) => (
+          <div key={idx} className="md3-card px-5 py-4">
+            <SkeletonBlock className="h-3 w-24 rounded-md" />
+            <SkeletonBlock className="mt-2.5 h-7 w-14 rounded-md" />
+            <SkeletonBlock className="mt-2 h-2.5 w-32 rounded-md" />
+          </div>
+        ))}
+      </div>
+
+      <div className="md3-card p-4 sm:p-5 space-y-4">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <SkeletonBlock className="h-[44px] w-72 rounded-xl" />
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+            <SkeletonBlock className="h-10 w-36 rounded-xl" />
+            <SkeletonBlock className="h-10 w-full sm:w-72 rounded-xl" />
+          </div>
+        </div>
+
+        <div className="overflow-x-auto rounded-2xl border border-[var(--md-outline-variant)]">
+          <table className="w-full min-w-[680px] table-fixed text-left text-[13px]">
+            <colgroup>
+              <col className="w-[60px]" />
+              <col className="w-[28%]" />
+              <col className="w-[24%]" />
+              <col className="w-[30%]" />
+              <col className="w-[140px]" />
+            </colgroup>
+            <thead className="border-b border-[var(--md-outline-variant)] bg-[var(--md-surface)]">
+              <tr>
+                <th className="px-4 py-3.5 text-center">
+                  <SkeletonBlock className="mx-auto h-3 w-6" />
+                </th>
+                <th className="px-4 py-3.5">
+                  <SkeletonBlock className="h-3 w-28" />
+                </th>
+                <th className="px-4 py-3.5">
+                  <SkeletonBlock className="h-3 w-28" />
+                </th>
+                <th className="px-4 py-3.5">
+                  <SkeletonBlock className="h-3 w-32" />
+                </th>
+                <th className="px-4 py-3.5 text-right">
+                  <SkeletonBlock className="ml-auto h-3 w-12" />
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--md-outline-variant)] bg-white">
+              {Array.from({ length: rows }).map((_, rIdx) => (
+                <tr key={rIdx}>
+                  <td className="px-4 py-4 text-center">
+                    <SkeletonBlock className="mx-auto h-3.5 w-5" />
+                  </td>
+                  <td className="px-4 py-4 space-y-1.5">
+                    <SkeletonBlock className="h-3.5 w-36" />
+                    <SkeletonBlock className="h-2.5 w-20" />
+                  </td>
+                  <td className="px-4 py-4">
+                    <SkeletonBlock className="h-3.5 w-28" />
+                  </td>
+                  <td className="px-4 py-4 space-y-1.5">
+                    <SkeletonBlock className="h-3.5 w-32" />
+                    <SkeletonBlock className="h-2.5 w-24" />
+                  </td>
+                  <td className="px-4 py-4 text-right">
+                    <SkeletonBlock className="ml-auto h-9 w-20 rounded-xl" />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function AdminTableSkeleton({
   rows = 5,
   cols = 5,
@@ -108,20 +192,20 @@ export function AdminTableSkeleton({
       aria-label="Memuat tabel"
     >
       <table className="w-full min-w-[600px] text-left text-xs">
-        <thead className="bg-[var(--md-surface)]">
+        <thead className="border-b border-[var(--md-outline-variant)] bg-[var(--md-surface)]">
           <tr>
             {Array.from({ length: cols }).map((_, idx) => (
-              <th key={idx} className="p-3">
+              <th key={idx} className="px-4 py-3">
                 <SkeletonBlock className="h-3 w-16 rounded-md" />
               </th>
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-[var(--md-outline-variant)] bg-[var(--md-surface)]">
+        <tbody className="divide-y divide-[var(--md-outline-variant)] bg-white">
           {Array.from({ length: rows }).map((_, rIdx) => (
             <tr key={rIdx}>
               {Array.from({ length: cols }).map((_, cIdx) => (
-                <td key={cIdx} className="p-3">
+                <td key={cIdx} className="px-4 py-3.5">
                   <SkeletonBlock
                     className={`h-3.5 rounded-md ${
                       cIdx === 0 ? "w-8" : cIdx === cols - 1 ? "w-20 ml-auto" : "w-28"

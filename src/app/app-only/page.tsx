@@ -4,8 +4,8 @@ import Link from "next/link";
 export default function AppOnlyNoticePage() {
   return (
     <div className="min-h-screen bg-[var(--md-surface)] text-[var(--md-on-surface)] flex items-center justify-center p-4">
-      <main className="max-w-md w-full rounded-3xl bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)] p-6 space-y-4">
-        <div className="inline-flex items-center gap-2 rounded-2xl bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)] px-3.5 py-2 text-xs font-bold">
+      <main className="max-w-md w-full rounded-[20px] bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)] p-6 space-y-4">
+        <div className="inline-flex items-center gap-2 rounded-md bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)] px-3 py-1.5 text-xs font-semibold">
           <Smartphone className="w-4 h-4" />
           <span>Aplikasi Android Jejak Absen</span>
         </div>
@@ -17,7 +17,7 @@ export default function AppOnlyNoticePage() {
         </p>
         <Link
           href="/login"
-          className="min-h-[44px] w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-[var(--md-primary)] text-[var(--md-on-primary)] text-sm font-bold"
+          className="min-h-[44px] w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--md-primary)] text-[var(--md-on-primary)] text-sm font-semibold"
         >
           <ShieldCheck className="w-4 h-4" />
           Masuk Sebagai Admin Website

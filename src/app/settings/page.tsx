@@ -187,7 +187,7 @@ export default function SettingsPage() {
         <section className="rounded-2xl bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)] p-4 sm:p-5 space-y-4">
           <div>
             <span className="jh-eyebrow">Profil &amp; Integrasi</span>
-            <h1 className="jh-serif mt-1.5 text-[22px] leading-tight">
+            <h1 className="mt-1.5 text-[22px] font-bold leading-tight tracking-[-0.02em]">
               Profil Guru &amp; Kabar Orang Tua
             </h1>
           </div>
@@ -214,7 +214,7 @@ export default function SettingsPage() {
             <ShieldCheck className="w-5 h-5 text-[var(--md-primary)] mt-0.5 shrink-0" />
             <div>
               <span className="jh-eyebrow">Keamanan</span>
-              <h2 className="jh-serif mt-1.5 text-[20px] leading-tight">
+              <h2 className="mt-1.5 text-[20px] font-bold leading-tight tracking-[-0.02em]">
                 Keamanan Kata Sandi Guru
               </h2>
               <p className="mt-1 text-xs text-[var(--md-on-surface-variant)]">

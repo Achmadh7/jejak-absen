@@ -161,7 +161,7 @@ export default function HistoryAndExportPage() {
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <span className="jh-eyebrow">Rekap &amp; Laporan</span>
-              <h1 className="jh-serif mt-1.5 text-[24px] leading-tight">
+              <h1 className="mt-1.5 text-[24px] font-bold leading-tight tracking-[-0.02em]">
                 Rekap Bulanan &amp; Ekspor
               </h1>
               <p className="mt-1 max-w-[62ch] text-xs leading-relaxed text-[var(--md-on-surface-variant)]">

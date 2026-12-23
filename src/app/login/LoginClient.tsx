@@ -68,7 +68,7 @@ export function LoginClient({ isAndroidApp }: { isAndroidApp: boolean }) {
         backgroundSize: "22px 22px",
       }}
     >
-      <main className="grid w-full max-w-[1180px] overflow-hidden rounded-[24px] border border-[var(--jh-line)] bg-white shadow-[0_22px_55px_-22px_rgba(30,79,191,0.28),0_2px_6px_rgba(17,24,39,0.04)] lg:grid-cols-[1.06fr_1fr]">
+      <main className="grid w-full max-w-[1180px] overflow-hidden rounded-[20px] border border-[var(--jh-line)] bg-white shadow-[0_20px_48px_-22px_rgba(30,79,191,0.22),0_2px_6px_rgba(17,24,39,0.04)] lg:grid-cols-[1.06fr_1fr]">
         {/* Brand panel — COUI Blue + Interactive 3D Card Fan (K3) */}
         <section
           className="relative flex flex-col overflow-hidden px-6 py-7 text-white sm:px-11 sm:py-10 lg:px-12"
@@ -170,7 +170,7 @@ export function LoginClient({ isAndroidApp }: { isAndroidApp: boolean }) {
             <span className="jh-eyebrow">
               {isAndroidApp ? "Aplikasi Guru" : "Portal Admin"}
             </span>
-            <h2 className="jh-serif mt-2.5 text-[27px] leading-tight text-[var(--jh-ink)]">
+            <h2 className="mt-2.5 text-[26px] font-bold leading-tight tracking-[-0.02em] text-[var(--jh-ink)]">
               {isAndroidApp ? "Masuk sebagai guru" : "Masuk ke akun Anda"}
             </h2>
             <p className="mt-1.5 text-[12.5px] text-[var(--jh-muted)]">

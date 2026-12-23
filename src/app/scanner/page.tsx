@@ -156,7 +156,7 @@ export default function ScannerPage() {
           <div className="flex flex-wrap items-center justify-between gap-2 p-4 sm:p-5">
             <div>
               <span className="jh-eyebrow">Pemindai Kartu</span>
-              <h1 className="jh-serif mt-1.5 text-[22px] leading-tight">
+              <h1 className="mt-1.5 text-[22px] font-bold leading-tight tracking-[-0.02em]">
                 Scan Kartu Siswa
               </h1>
               <p className="mt-0.5 text-xs text-[var(--md-on-surface-variant)]">
@@ -213,10 +213,10 @@ export default function ScannerPage() {
               className="pointer-events-none absolute inset-0 flex items-center justify-center"
             >
               <div className="relative aspect-square w-[64%] max-w-[300px]">
-                <span className="absolute left-0 top-0 h-8 w-8 rounded-tl-[10px] border-l-[3px] border-t-[3px] border-[#8FE0D6]" />
-                <span className="absolute right-0 top-0 h-8 w-8 rounded-tr-[10px] border-r-[3px] border-t-[3px] border-[#8FE0D6]" />
-                <span className="absolute bottom-0 left-0 h-8 w-8 rounded-bl-[10px] border-b-[3px] border-l-[3px] border-[#8FE0D6]" />
-                <span className="absolute bottom-0 right-0 h-8 w-8 rounded-br-[10px] border-b-[3px] border-r-[3px] border-[#8FE0D6]" />
+                <span className="absolute left-0 top-0 h-8 w-8 rounded-tl-[10px] border-l-[3px] border-t-[3px] border-[#60A5FA]" />
+                <span className="absolute right-0 top-0 h-8 w-8 rounded-tr-[10px] border-r-[3px] border-t-[3px] border-[#60A5FA]" />
+                <span className="absolute bottom-0 left-0 h-8 w-8 rounded-bl-[10px] border-b-[3px] border-l-[3px] border-[#60A5FA]" />
+                <span className="absolute bottom-0 right-0 h-8 w-8 rounded-br-[10px] border-b-[3px] border-r-[3px] border-[#60A5FA]" />
                 {!paused && <span className="jh-laser" />}
               </div>
             </div>

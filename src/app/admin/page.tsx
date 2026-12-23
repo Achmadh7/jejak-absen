@@ -13,6 +13,7 @@ import {
   FileText,
   GraduationCap,
   KeyRound,
+  Menu,
   Pencil,
   Phone,
   Plus,
@@ -26,14 +27,15 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AccountDropdownMenu } from "@/components/AccountDropdownMenu";
-import { AdminMobileBottomNav } from "@/components/AdminMobileBottomNav";
+import { AdminSidebar } from "@/components/AdminSidebar";
 import {
   AdminOverviewSkeleton,
+  AdminParentDirectorySkeleton,
   AdminTableSkeleton,
   AdminTeacherDetailSkeleton,
   AdminTeacherListSkeleton,
 } from "@/components/AdminSkeletons";
+import { SegmentedClipTabs } from "@/components/SegmentedClipTabs";
 import {
   AdminStudentModal,
   type AdminStudentModalMode,
@@ -133,9 +135,31 @@ const STATUS_BADGE: Record<AttendanceStatus, string> = {
   A: "bg-rose-100 text-rose-900 border-rose-300",
 };
 
+const TAB_ORDER: ReadonlyArray<AdminSectionTab> = [
+  "overview",
+  "teachers",
+  "classes",
+  "parents",
+  "export",
+  "accounts",
+];
+
 export default function AdminDashboardPage() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<AdminSectionTab>("overview");
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const mobileMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const [tabDirection, setTabDirection] = useState<1 | -1>(1);
+  const handleSelectTab = useCallback((nextTab: AdminSectionTab) => {
+    setActiveTab((prev) => {
+      if (prev === nextTab) return prev;
+      setTabDirection(
+        TAB_ORDER.indexOf(nextTab) >= TAB_ORDER.indexOf(prev) ? 1 : -1
+      );
+      return nextTab;
+    });
+  }, []);
   const [dateStr, setDateStr] = useState(() =>
     getDateStringInTimeZone(new Date())
   );
@@ -607,169 +631,68 @@ export default function AdminDashboardPage() {
       : null;
 
   return (
-    <div className="jh-admin min-h-screen overflow-x-clip bg-[var(--md-surface)] pb-[calc(92px+env(safe-area-inset-bottom))] text-[var(--md-on-surface)] md:pb-10">
-      {/* Floating Navbar (Mobile brand+account pill / Tablet & Laptop full floating pill dock) */}
-      <div className="sticky top-0 z-40 mx-auto w-full max-w-[1380px] px-3 pt-2.5 sm:px-6 md:pt-3 lg:px-8">
-        <header className="flex h-[58px] items-center justify-between gap-2 rounded-full border border-[#E4E0D6]/90 bg-white/88 px-3 shadow-[0_10px_30px_-12px_rgba(11,32,39,0.14),0_2px_6px_-2px_rgba(11,32,39,0.06)] backdrop-blur-xl md:px-4">
-          {/* Brand */}
-          <div className="flex min-w-0 items-center gap-2.5">
-            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#2A6DF4] text-white shadow-sm">
-              <ShieldCheck className="h-[18px] w-[18px]" />
-            </div>
-            <div className="min-w-0">
-              <p className="jh-serif truncate text-[15px] leading-none text-[var(--md-on-surface)]">
-                Jejak Absen
-              </p>
-              <p className="mt-0.5 text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--md-on-surface-variant)] md:hidden xl:block">
-                Portal Admin
-              </p>
-            </div>
-          </div>
+    <div className="jh-admin flex min-h-screen gap-3 overflow-x-clip bg-[var(--md-surface)] p-3 text-[var(--md-on-surface)] md:gap-4">
+      {/* S4 Inset Floating Card Sidebar (Desktop Sticky Rail + Mobile Slide-Over Drawer) */}
+      <AdminSidebar
+        activeTab={activeTab}
+        onSelectTab={handleSelectTab}
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
+        mobileOpen={mobileDrawerOpen}
+        onCloseMobile={() => setMobileDrawerOpen(false)}
+        returnFocusRef={mobileMenuTriggerRef}
+        counts={{
+          teachers: overview?.teachers.length ?? 0,
+          classes: overview?.schoolClassesOverview.length ?? 0,
+          parents: parentAccounts.length,
+          accounts: (overview?.teachers.length ?? 0) + parentAccounts.length,
+        }}
+        username={overview?.admin.username ?? "admin"}
+        fullName={overview?.admin.full_name ?? "Admin Sekolah"}
+        schoolName={overview?.admin.school_name ?? "SD Negeri Nusantara"}
+        onOpenChangePassword={() => setPwOpen(true)}
+        onLogout={handleLogout}
+      />
 
-          {/* Primary Navigation Pill Rail (Tablet & Laptop; mobile uses floating bottom dock) */}
-          <nav
-            className="hidden items-center gap-0.5 rounded-full bg-[#F1EEE6]/85 p-1 md:flex"
-            aria-label="Menu Dashboard Admin"
-          >
-            {(
-              [
-                {
-                  key: "overview" as const,
-                  labelShort: "Ringkasan",
-                  labelFull: "Ringkasan",
-                  icon: BarChart3,
-                  count: null as number | null,
-                },
-                {
-                  key: "teachers" as const,
-                  labelShort: "Guru",
-                  labelFull: "Monitoring Guru",
-                  icon: Users,
-                  count: overview?.teachers.length ?? 0,
-                },
-                {
-                  key: "classes" as const,
-                  labelShort: "Kelas",
-                  labelFull: "Kelas & Siswa",
-                  icon: GraduationCap,
-                  count: overview?.schoolClassesOverview.length ?? 0,
-                },
-                {
-                  key: "parents" as const,
-                  labelShort: "Wali",
-                  labelFull: "Wali Murid",
-                  icon: UsersRound,
-                  count: parentAccounts.length,
-                },
-                {
-                  key: "export" as const,
-                  labelShort: "Ekspor",
-                  labelFull: "Ekspor",
-                  icon: Download,
-                  count: null as number | null,
-                },
-                {
-                  key: "accounts" as const,
-                  labelShort: "Akun",
-                  labelFull: "Akun",
-                  icon: KeyRound,
-                  count:
-                    (overview?.teachers.length ?? 0) + parentAccounts.length,
-                },
-              ] as const
-            ).map((item) => {
-              const active = activeTab === item.key;
-              const Icon = item.icon;
-              return (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={() => setActiveTab(item.key)}
-                  aria-current={active ? "page" : undefined}
-                  className={`flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-semibold whitespace-nowrap transition-all duration-150 focus-visible:outline-2 focus-visible:outline-[#0D6E6E] xl:px-3.5 ${
-                    active
-                      ? "bg-[#2A6DF4] text-white shadow-sm"
-                      : "text-[var(--md-on-surface-variant)] hover:bg-white/80 hover:text-[var(--md-on-surface)]"
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5 shrink-0" />
-                  <span className="xl:hidden">{item.labelShort}</span>
-                  <span className="hidden xl:inline">{item.labelFull}</span>
-                  {item.count !== null && (
-                    <span
-                      className={`hidden rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none xl:inline-flex ${
-                        active
-                          ? "bg-white/20 text-white"
-                          : "bg-white text-[var(--md-on-surface-variant)]"
-                      }`}
-                    >
-                      {item.count}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </nav>
-
-          {/* Right Account Dropdown (All Viewports) */}
-          <div className="shrink-0">
-            <AccountDropdownMenu
-              usernameLabel={
-                overview?.admin.username
-                  ? `@${overview.admin.username}`
-                  : "Admin"
-              }
-              fullName={overview?.admin.full_name ?? "Admin Sekolah"}
-              roleLabel="Admin"
-              schoolName={overview?.admin.school_name ?? "SD Negeri Nusantara"}
-              variant="light"
-              onOpenChangePassword={() => setPwOpen(true)}
-              onLogout={handleLogout}
-            />
-          </div>
-        </header>
-      </div>
-
-      {/* Main Workspace */}
-      <main className="mx-auto w-full max-w-[1380px]">
-        <div className="px-3.5 py-4 sm:px-6 sm:py-5 lg:px-8 lg:py-6">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <span className="jh-eyebrow">
-                {activeTab === "overview" && `Semester Ganjil · ${dateStr}`}
-                {activeTab === "teachers" && "Monitoring Guru"}
-                {activeTab === "classes" && "Kelas & Siswa"}
-                {activeTab === "parents" && "Data Wali Murid"}
-                {activeTab === "export" && `Ekspor Laporan · ${dateStr}`}
-                {activeTab === "accounts" && "Akun Pengguna"}
-              </span>
-              <h2 className="jh-serif mt-1.5 text-[26px] leading-tight sm:text-[30px]">
-                {activeTab === "overview" && "Kehadiran sekolah hari ini"}
-                {activeTab === "teachers" && "Data absen dari setiap guru"}
-                {activeTab === "classes" && "Semua kelas beserta nama siswa"}
-                {activeTab === "parents" &&
-                  "Daftar wali murid beserta data anak"}
-                {activeTab === "export" && "Unduh laporan Excel & PDF"}
-                {activeTab === "accounts" && "Kelola akun guru & wali murid"}
-              </h2>
-              <p className="mt-1 max-w-[68ch] text-xs leading-relaxed text-[var(--md-on-surface-variant)]">
-                {activeTab === "overview" &&
-                  "Pantau capaian presensi seluruh rombel, aktivitas guru, dan siswa yang belum tercatat."}
-                {activeTab === "teachers" &&
-                  "Rekaman scan barcode & input manual dari aplikasi Android, terisolasi per guru."}
-                {activeTab === "classes" &&
-                  "Direktori rombel, wali kelas, guru bidang, dan daftar siswa dengan barcode statis."}
-                {activeTab === "parents" &&
-                  "Cek data akun wali murid, relasi nama anak, kontak WA, barcode, serta siswa yang belum aktivasi akun."}
-                {activeTab === "export" &&
-                  "Pilih grup laporan sekolah atau laporan bulanan per guru untuk diunduh dalam format Excel maupun PDF."}
-                {activeTab === "accounts" &&
-                  "Ubah username, reset kata sandi, atau hapus tautan NIS untuk akun guru dan wali murid."}
-              </p>
+      {/* Right Workspace */}
+      <main className="min-w-0 flex-1 pb-8">
+        <div className="mx-auto w-full max-w-[1320px] space-y-5 px-0.5 py-0.5 md:px-1 md:py-1">
+          {/* Slim Sticky Workspace Header Card */}
+          <header className="sticky top-3 z-30 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--md-outline-variant)] bg-white/95 px-4 py-3 shadow-[0_6px_20px_-14px_rgba(17,24,39,0.12)] backdrop-blur-md sm:px-5">
+            <div className="flex min-w-0 items-center gap-3">
+              <button
+                ref={mobileMenuTriggerRef}
+                type="button"
+                onClick={() => setMobileDrawerOpen(true)}
+                aria-expanded={mobileDrawerOpen}
+                aria-label="Buka menu navigasi"
+                className="jh-press grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[var(--md-on-surface)] md:hidden"
+              >
+                <Menu className="h-5 w-5" aria-hidden="true" />
+              </button>
+              <div className="min-w-0">
+                <span className="jh-eyebrow">
+                  {activeTab === "overview" && `Semester Ganjil · ${dateStr}`}
+                  {activeTab === "teachers" && "Monitoring Guru"}
+                  {activeTab === "classes" && "Kelas & Siswa"}
+                  {activeTab === "parents" && "Data Wali Murid"}
+                  {activeTab === "export" && `Ekspor Laporan · ${dateStr}`}
+                  {activeTab === "accounts" && "Akun Pengguna"}
+                </span>
+                <h1 className="mt-0.5 truncate text-[19px] font-bold leading-tight tracking-[-0.02em] sm:text-[22px]">
+                  {activeTab === "overview" && "Kehadiran sekolah hari ini"}
+                  {activeTab === "teachers" && "Data absen dari setiap guru"}
+                  {activeTab === "classes" && "Semua kelas beserta nama siswa"}
+                  {activeTab === "parents" &&
+                    "Daftar wali murid beserta data anak"}
+                  {activeTab === "export" && "Unduh laporan Excel & PDF"}
+                  {activeTab === "accounts" && "Kelola akun guru & wali murid"}
+                </h1>
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <label className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-3.5 py-1 text-xs font-semibold shadow-sm">
+              <label className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 py-1 text-xs font-semibold">
                 <Calendar className="h-3.5 w-3.5 shrink-0 text-[var(--md-primary)]" />
                 <span className="sr-only">Pilih tanggal rekap</span>
                 <input
@@ -784,7 +707,7 @@ export default function AdminDashboardPage() {
                 type="button"
                 onClick={handleRefresh}
                 disabled={loading}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-3.5 py-1.5 text-xs font-semibold text-[var(--md-on-surface)] shadow-sm transition hover:border-[var(--md-primary)] disabled:opacity-55"
+                className="jh-press inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--md-outline-variant)] bg-white px-3.5 py-1.5 text-xs font-semibold text-[var(--md-on-surface)] hover:border-[var(--md-primary)] disabled:opacity-55"
               >
                 <RefreshCw
                   className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
@@ -792,7 +715,22 @@ export default function AdminDashboardPage() {
                 <span>Muat Ulang</span>
               </button>
             </div>
-          </div>
+          </header>
+
+          <p className="max-w-[68ch] px-1 text-xs leading-relaxed text-[var(--md-on-surface-variant)]">
+            {activeTab === "overview" &&
+              "Pantau capaian presensi seluruh rombel, aktivitas guru, dan siswa yang belum tercatat."}
+            {activeTab === "teachers" &&
+              "Rekaman scan barcode & input manual dari aplikasi Android, terisolasi per guru."}
+            {activeTab === "classes" &&
+              "Direktori rombel, wali kelas, guru bidang, dan daftar siswa dengan barcode statis."}
+            {activeTab === "parents" &&
+              "Cek nama wali murid, nomor WhatsApp, dan relasi anak per kelas."}
+            {activeTab === "export" &&
+              "Pilih grup laporan sekolah atau laporan bulanan per guru untuk diunduh dalam format Excel maupun PDF."}
+            {activeTab === "accounts" &&
+              "Ubah username, reset kata sandi, atau hapus tautan NIS untuk akun guru dan wali murid."}
+          </p>
 
             {notice && (
               <div className="mt-4 rounded-xl border border-[#C2E0D6] bg-[#E3F1EC] px-4 py-3 text-sm text-[#0C5C50]">
@@ -806,6 +744,12 @@ export default function AdminDashboardPage() {
               </div>
             )}
 
+            <div
+              key={activeTab}
+              className={
+                tabDirection >= 0 ? "jh-tab-panel-right" : "jh-tab-panel-left"
+              }
+            >
             {/* SECTION 1: OVERVIEW & TRAFFIC CHART */}
             {activeTab === "overview" && loading && !overview ? (
               <AdminOverviewSkeleton />
@@ -822,7 +766,7 @@ export default function AdminDashboardPage() {
                       <Users className="h-3.5 w-3.5" />
                     </span>
                   </div>
-                  <p className="jh-serif mt-2 text-[30px] leading-none tabular-nums">
+                  <p className="mt-2.5 text-[28px] font-bold leading-none tabular-nums">
                     {overview?.schoolTotals.totalTeachers ?? "-"}
                   </p>
                   <p className="mt-2.5 text-[11px] text-[var(--md-on-surface-variant)]">
@@ -839,7 +783,7 @@ export default function AdminDashboardPage() {
                       <GraduationCap className="h-3.5 w-3.5" />
                     </span>
                   </div>
-                  <p className="jh-serif mt-2 text-[30px] leading-none tabular-nums">
+                  <p className="mt-2.5 text-[28px] font-bold leading-none tabular-nums">
                     {overview?.schoolTotals.totalClasses ?? "-"}
                   </p>
                   <p className="mt-2.5 text-[11px] text-[var(--md-on-surface-variant)]">
@@ -856,7 +800,7 @@ export default function AdminDashboardPage() {
                       <Database className="h-3.5 w-3.5" />
                     </span>
                   </div>
-                  <p className="jh-serif mt-2 text-[30px] leading-none tabular-nums">
+                  <p className="mt-2.5 text-[28px] font-bold leading-none tabular-nums">
                     {overview?.schoolTotals.totalUniqueStudents ?? "-"}
                   </p>
                   <p className="mt-2.5 text-[11px] text-[var(--md-on-surface-variant)]">
@@ -873,7 +817,7 @@ export default function AdminDashboardPage() {
                       <BarChart3 className="h-3.5 w-3.5" />
                     </span>
                   </div>
-                  <p className="jh-serif mt-2 text-[30px] leading-none tabular-nums text-[var(--md-primary)]">
+                  <p className="mt-2.5 text-[28px] font-bold leading-none tabular-nums text-[var(--md-primary)]">
                     {overview?.schoolTotals.totalLogsToday ?? 0}
                   </p>
                   <p className="mt-2.5 text-[11px] text-[var(--md-on-surface-variant)]">
@@ -891,7 +835,7 @@ export default function AdminDashboardPage() {
                       <ShieldCheck className="h-3.5 w-3.5" />
                     </span>
                   </div>
-                  <p className="jh-serif mt-2 text-[30px] leading-none tabular-nums text-emerald-700">
+                  <p className="mt-2.5 text-[28px] font-bold leading-none tabular-nums text-emerald-700">
                     {schoolAttendanceRate}%
                   </p>
                   <p className="mt-2.5 text-[11px] text-[var(--md-on-surface-variant)]">
@@ -1052,7 +996,7 @@ export default function AdminDashboardPage() {
                       key={role}
                       type="button"
                       onClick={() => setRoleFilter(role)}
-                      className={`rounded-full px-3 py-1.5 text-[11px] font-semibold transition ${
+                      className={`rounded-xl px-3 py-1.5 text-[11px] font-semibold transition ${
                         roleFilter === role
                           ? "bg-[var(--md-primary)] text-[var(--md-on-primary)]"
                           : "border border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[var(--md-on-surface-variant)]"
@@ -1400,7 +1344,7 @@ export default function AdminDashboardPage() {
                         <button
                           type="button"
                           onClick={() => openStudentModal("create", null)}
-                          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-[var(--md-primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--md-on-primary)] transition hover:opacity-90"
+                          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[var(--md-primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--md-on-primary)] transition hover:opacity-90"
                         >
                           <Plus className="h-3.5 w-3.5" />
                           Tambah Siswa
@@ -1410,7 +1354,7 @@ export default function AdminDashboardPage() {
                           onClick={() =>
                             setShowInactiveStudents((prev) => !prev)
                           }
-                          className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
+                          className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition ${
                             showInactiveStudents
                               ? "border-[var(--md-primary)] bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)]"
                               : "border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[var(--md-on-surface)] hover:border-[var(--md-primary)]"
@@ -1436,7 +1380,7 @@ export default function AdminDashboardPage() {
                           activeSchoolClass.assignedTeachers.map((t, idx) => (
                             <span
                               key={`${t.teacherId}-${t.contextType}-${idx}`}
-                              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3 py-1 text-xs"
+                              className="inline-flex items-center gap-1.5 rounded-md border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-2.5 py-1 text-xs"
                             >
                               <strong className="text-[var(--md-primary)]">
                                 {t.contextType === "HOMEROOM"
@@ -1550,7 +1494,7 @@ export default function AdminDashboardPage() {
                                     );
                                     if (!linkedParent) {
                                       return (
-                                        <span className="mt-1 inline-flex rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-2 py-0.5 text-[10px] font-medium text-[var(--md-on-surface-variant)]">
+                                        <span className="mt-1 inline-flex rounded-md border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-2 py-0.5 text-[10px] font-medium text-[var(--md-on-surface-variant)]">
                                           Belum ada akun wali
                                         </span>
                                       );
@@ -1561,7 +1505,7 @@ export default function AdminDashboardPage() {
                                         onClick={() =>
                                           setDetailParent(linkedParent)
                                         }
-                                        className="mt-1 inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-[#2A6DF4] transition hover:bg-sky-100"
+                                        className="mt-1 inline-flex items-center gap-1 rounded-md border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-[#2A6DF4] transition hover:bg-sky-100"
                                       >
                                         <UsersRound className="h-2.5 w-2.5" />
                                         Akun: {linkedParent.username}
@@ -1570,14 +1514,14 @@ export default function AdminDashboardPage() {
                                   })()}
                                 </td>
                                 <td className="p-3 text-right">
-                                  <div className="inline-flex items-center gap-1 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] p-0.5">
+                                  <div className="inline-flex items-center gap-1 rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] p-0.5">
                                     <button
                                       type="button"
                                       onClick={() =>
                                         openStudentModal("edit", student)
                                       }
                                       title="Edit data siswa"
-                                      className="inline-flex min-h-[28px] items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold text-[var(--md-on-surface)] transition hover:bg-[var(--md-surface)]"
+                                      className="inline-flex min-h-[30px] items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold text-[var(--md-on-surface)] transition hover:bg-[var(--md-surface)]"
                                     >
                                       <Pencil className="h-3 w-3 text-[var(--md-primary)]" />
                                       Edit
@@ -1588,7 +1532,7 @@ export default function AdminDashboardPage() {
                                         openStudentModal("transfer", student)
                                       }
                                       title="Pindah kelas siswa"
-                                      className="inline-flex min-h-[28px] items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold text-[var(--md-on-surface)] transition hover:bg-[var(--md-surface)]"
+                                      className="inline-flex min-h-[30px] items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold text-[var(--md-on-surface)] transition hover:bg-[var(--md-surface)]"
                                     >
                                       <ArrowRightLeft className="h-3 w-3 text-sky-700" />
                                       Pindah
@@ -1599,7 +1543,7 @@ export default function AdminDashboardPage() {
                                         openStudentModal("deactivate", student)
                                       }
                                       title="Tandai keluar sekolah"
-                                      className="inline-flex min-h-[28px] items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold text-rose-700 transition hover:bg-rose-50"
+                                      className="inline-flex min-h-[30px] items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold text-rose-700 transition hover:bg-rose-50"
                                     >
                                       <UserMinus className="h-3 w-3" />
                                       Keluar
@@ -1830,89 +1774,84 @@ export default function AdminDashboardPage() {
             </section>
           )}
           {/* SECTION 4B: PARENT & CHILD DIRECTORY (READ-ONLY + DETAIL MODAL) */}
-          {activeTab === "parents" && (
-            <section className="mt-5 space-y-4">
-              {/* KPI Strip */}
-              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                <div className="md3-card p-4">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--md-on-surface-variant)]">
-                    Total Akun Wali
+          {activeTab === "parents" && parentLoading && parentAccounts.length === 0 ? (
+            <AdminParentDirectorySkeleton rows={5} />
+          ) : activeTab === "parents" && (
+            <section className="mt-5 space-y-5">
+              {/* Summary Strip: restrained palette, table remains primary focal point */}
+              <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+                <div className="md3-card px-5 py-4">
+                  <p className="text-xs font-medium text-[var(--md-on-surface-variant)]">
+                    Total akun wali
                   </p>
-                  <p className="mt-1 text-2xl font-extrabold tabular-nums text-[#2A6DF4]">
+                  <p className="mt-1.5 text-[28px] font-bold leading-none tabular-nums text-[#2A6DF4]">
                     {parentAccounts.length}
                   </p>
-                  <p className="mt-0.5 text-[11px] text-[var(--md-on-surface-variant)]">
-                    Terdaftar di aplikasi Android
+                  <p className="mt-1.5 text-[11px] text-[var(--md-on-surface-variant)]">
+                    Aktif di aplikasi Android
                   </p>
                 </div>
-                <div className="md3-card p-4">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--md-on-surface-variant)]">
-                    Belum Aktivasi
+                <div className="md3-card px-5 py-4">
+                  <p className="text-xs font-medium text-[var(--md-on-surface-variant)]">
+                    Belum aktivasi
                   </p>
-                  <p className="mt-1 text-2xl font-extrabold tabular-nums text-amber-700">
+                  <p className="mt-1.5 text-[28px] font-bold leading-none tabular-nums text-[var(--md-on-surface)]">
                     {unlinkedStudents.length}
                   </p>
-                  <p className="mt-0.5 text-[11px] text-[var(--md-on-surface-variant)]">
+                  <p className="mt-1.5 text-[11px] text-[var(--md-on-surface-variant)]">
                     Siswa aktif tanpa akun wali
                   </p>
                 </div>
-                <div className="md3-card p-4">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--md-on-surface-variant)]">
-                    Cakupan Aktivasi
+                <div className="md3-card px-5 py-4">
+                  <p className="text-xs font-medium text-[var(--md-on-surface-variant)]">
+                    Cakupan aktivasi
                   </p>
-                  <p className="mt-1 text-2xl font-extrabold tabular-nums text-emerald-700">
+                  <p className="mt-1.5 text-[28px] font-bold leading-none tabular-nums text-[var(--md-on-surface)]">
                     {parentCoveragePct}%
                   </p>
-                  <p className="mt-0.5 text-[11px] text-[var(--md-on-surface-variant)]">
+                  <p className="mt-1.5 text-[11px] text-[var(--md-on-surface-variant)]">
                     {linkedActiveStudentsCount} dari {totalActiveStudentsCount} siswa aktif
                   </p>
                 </div>
-                <div className="md3-card p-4">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--md-on-surface-variant)]">
-                    Sandi Reset Admin
+                <div className="md3-card px-5 py-4">
+                  <p className="text-xs font-medium text-[var(--md-on-surface-variant)]">
+                    Sandi reset admin
                   </p>
-                  <p className="mt-1 text-2xl font-extrabold tabular-nums text-rose-700">
+                  <p className="mt-1.5 text-[28px] font-bold leading-none tabular-nums text-[var(--md-on-surface)]">
                     {parentResetPasswordCount}
                   </p>
-                  <p className="mt-0.5 text-[11px] text-[var(--md-on-surface-variant)]">
-                    Atur sandi di tab Akun
+                  <p className="mt-1.5 text-[11px] text-[var(--md-on-surface-variant)]">
+                    Dikelola lewat tab Akun
                   </p>
                 </div>
               </div>
 
               <div className="md3-card p-4 sm:p-5 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--md-outline-variant)] pb-3">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setParentDirectoryMode("linked")}
-                      className={`min-h-[36px] rounded-full px-4 text-xs font-bold transition ${
-                        parentDirectoryMode === "linked"
-                          ? "bg-[var(--md-primary)] text-[var(--md-on-primary)]"
-                          : "border border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[var(--md-on-surface-variant)]"
-                      }`}
-                    >
-                      Sudah Aktivasi ({parentAccounts.length})
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setParentDirectoryMode("unlinked")}
-                      className={`min-h-[36px] rounded-full px-4 text-xs font-bold transition ${
-                        parentDirectoryMode === "unlinked"
-                          ? "bg-[var(--md-primary)] text-[var(--md-on-primary)]"
-                          : "border border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[var(--md-on-surface-variant)]"
-                      }`}
-                    >
-                      Belum Aktivasi ({unlinkedStudents.length})
-                    </button>
-                  </div>
+                {/* Toolbar: Segmented toggle + Class filter + Search */}
+                <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                  <SegmentedClipTabs<"linked" | "unlinked">
+                    ariaLabel="Status aktivasi wali murid"
+                    variant="segmented"
+                    activeKey={parentDirectoryMode}
+                    onChange={setParentDirectoryMode}
+                    items={[
+                      {
+                        key: "linked",
+                        label: `Sudah Aktivasi (${parentAccounts.length})`,
+                      },
+                      {
+                        key: "unlinked",
+                        label: `Belum Aktivasi (${unlinkedStudents.length})`,
+                      },
+                    ]}
+                  />
 
-                  <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+                  <div className="flex w-full flex-col gap-2.5 sm:flex-row sm:items-center lg:w-auto">
                     <select
                       aria-label="Filter kelas wali murid"
                       value={parentClassFilter}
                       onChange={(e) => setParentClassFilter(e.target.value)}
-                      className="min-h-[36px] rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 text-xs font-semibold outline-none"
+                      className="min-h-[40px] rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 text-xs font-semibold text-[var(--md-on-surface)] focus-visible:outline-2 focus-visible:outline-[#2A6DF4]"
                     >
                       <option value="ALL">Semua Kelas</option>
                       {(overview?.schoolClassesOverview ?? []).map((cls) => (
@@ -1924,42 +1863,55 @@ export default function AdminDashboardPage() {
                         </option>
                       ))}
                     </select>
-                    <div className="flex flex-1 items-center gap-2 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 py-2 sm:w-72">
-                      <Search className="h-4 w-4 shrink-0 text-[var(--md-on-surface-variant)]" />
+                    <label className="flex min-h-[40px] flex-1 items-center gap-2 rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 focus-within:border-[#2A6DF4] focus-within:outline-2 focus-within:outline-[#2A6DF4]/20 sm:w-72">
+                      <span className="sr-only">Cari wali murid atau anak</span>
+                      <Search
+                        aria-hidden="true"
+                        className="h-4 w-4 shrink-0 text-[var(--md-on-surface-variant)]"
+                      />
                       <input
                         value={parentDirectoryQuery}
                         onChange={(e) =>
                           setParentDirectoryQuery(e.target.value)
                         }
-                        placeholder="Cari wali, WA, anak, NIS, barcode..."
-                        className="w-full bg-transparent text-xs outline-none"
+                        placeholder="Cari wali, WhatsApp, anak, NIS..."
+                        className="w-full bg-transparent text-xs outline-none placeholder:text-[var(--md-on-surface-variant)]/80"
                       />
-                    </div>
+                    </label>
                   </div>
                 </div>
 
                 {parentError && (
-                  <div className="rounded-xl border border-[#EBC7CC] bg-[#F7E3E5] px-3 py-2 text-xs font-semibold text-[#8E2A3A]">
+                  <div className="rounded-xl border border-[#EBC7CC] bg-[#F7E3E5] px-4 py-3 text-xs font-semibold text-[#8E2A3A]">
                     {parentError}
                   </div>
                 )}
 
                 {parentLoading && parentAccounts.length === 0 ? (
-                  <AdminTableSkeleton rows={5} cols={6} />
+                  <AdminTableSkeleton rows={5} cols={5} />
                 ) : parentDirectoryMode === "linked" ? (
-                  <div className="overflow-x-auto rounded-2xl border border-[var(--md-outline-variant)]">
-                    <table className="w-full min-w-[820px] text-left text-xs">
-                      <thead className="bg-[var(--md-surface)] text-[11px] uppercase text-[var(--md-on-surface-variant)]">
+                  <div
+                    key="parent-linked"
+                    className="jh-tab-panel-left overflow-x-auto rounded-2xl border border-[var(--md-outline-variant)]"
+                  >
+                    <table className="w-full min-w-[680px] table-fixed text-left text-[13px]">
+                      <colgroup>
+                        <col className="w-[60px]" />
+                        <col className="w-[28%]" />
+                        <col className="w-[24%]" />
+                        <col className="w-[30%]" />
+                        <col className="w-[140px]" />
+                      </colgroup>
+                      <thead className="border-b border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--md-on-surface-variant)]">
                         <tr>
-                          <th className="p-3 w-12">No</th>
-                          <th className="p-3">Wali Murid &amp; Kontak WA</th>
-                          <th className="p-3">Akun Login</th>
-                          <th className="p-3">Anak &amp; Kelas</th>
-                          <th className="p-3">Barcode Statis</th>
-                          <th className="p-3 text-right">Detail</th>
+                          <th className="px-4 py-3.5 text-center">No</th>
+                          <th className="px-4 py-3.5">Nama Wali Murid</th>
+                          <th className="px-4 py-3.5">Nomor WhatsApp</th>
+                          <th className="px-4 py-3.5">Nama Anak &amp; Kelas</th>
+                          <th className="px-4 py-3.5 text-right">Aksi</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[var(--md-outline-variant)] bg-[var(--md-surface)]">
+                      <tbody className="divide-y divide-[var(--md-outline-variant)] bg-white">
                         {(() => {
                           const q = parentDirectoryQuery.trim().toLowerCase();
                           const rows = parentAccounts.filter((p) => {
@@ -1978,9 +1930,6 @@ export default function AdminDashboardPage() {
                               p.student_name.toLowerCase().includes(q) ||
                               p.student_nis.toLowerCase().includes(q) ||
                               p.class_name.toLowerCase().includes(q) ||
-                              p.student_barcode_value
-                                .toLowerCase()
-                                .includes(q) ||
                               (p.student_parent_name ?? "")
                                 .toLowerCase()
                                 .includes(q) ||
@@ -1990,13 +1939,33 @@ export default function AdminDashboardPage() {
                             );
                           });
                           if (rows.length === 0) {
+                            const hasFilter =
+                              parentClassFilter !== "ALL" || q !== "";
                             return (
                               <tr>
-                                <td
-                                  colSpan={6}
-                                  className="p-6 text-center text-[var(--md-on-surface-variant)]"
-                                >
-                                  Belum ada data wali murid yang cocok.
+                                <td colSpan={5} className="px-6 py-12 text-center">
+                                  <p className="text-sm font-semibold text-[var(--md-on-surface)]">
+                                    {hasFilter
+                                      ? "Tidak ada wali murid yang cocok dengan filter."
+                                      : "Belum ada akun wali murid yang diaktivasi."}
+                                  </p>
+                                  <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-[var(--md-on-surface-variant)]">
+                                    {hasFilter
+                                      ? "Coba ubah kata kunci atau pilih kelas lain."
+                                      : "Wali murid mendaftar mandiri lewat aplikasi Android Jejak Absen memakai NIS dan nomor WhatsApp yang terdaftar di data siswa."}
+                                  </p>
+                                  {hasFilter && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setParentClassFilter("ALL");
+                                        setParentDirectoryQuery("");
+                                      }}
+                                      className="mt-4 inline-flex min-h-[36px] items-center rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-4 text-xs font-semibold text-[var(--md-on-surface)] hover:border-[#2A6DF4] hover:text-[#2A6DF4]"
+                                    >
+                                      Reset Filter
+                                    </button>
+                                  )}
                                 </td>
                               </tr>
                             );
@@ -2013,73 +1982,77 @@ export default function AdminDashboardPage() {
                               Boolean(normalizedMasterWa) &&
                               normalizedWa !== normalizedMasterWa;
                             return (
-                              <tr key={p.user_id}>
-                                <td className="p-3 tabular-nums text-[var(--md-on-surface-variant)]">
+                              <tr
+                                key={p.user_id}
+                                className="transition-colors hover:bg-[var(--md-surface)]/70"
+                              >
+                                <td className="px-4 py-4 text-center tabular-nums text-[var(--md-on-surface-variant)]">
                                   {idx + 1}
                                 </td>
-                                <td className="p-3">
-                                  <div className="font-semibold">
+                                <td className="px-4 py-4">
+                                  <div className="truncate font-semibold text-[var(--md-on-surface)]">
                                     {p.full_name}
                                   </div>
-                                  <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10.5px] text-[var(--md-on-surface-variant)]">
-                                    {normalizedWa ? (
-                                      <a
-                                        href={`https://wa.me/${normalizedWa}`}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="inline-flex items-center gap-1 font-semibold text-[#2A6DF4] hover:underline"
-                                      >
-                                        <Phone className="h-2.5 w-2.5" />
-                                        {p.phone_number}
-                                        <ExternalLink className="h-2.5 w-2.5" />
-                                      </a>
-                                    ) : (
-                                      <span>WA: -</span>
-                                    )}
-                                    {waDifferent && (
-                                      <span className="rounded-full border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[9.5px] font-bold text-amber-800">
-                                        Beda dgn master
-                                      </span>
-                                    )}
-                                  </div>
-                                </td>
-                                <td className="p-3">
-                                  <div className="flex flex-wrap items-center gap-1.5">
-                                    <span className="rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-2.5 py-0.5 font-mono-code text-[11px] font-semibold">
-                                      {p.username}
+                                  <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--md-on-surface-variant)]">
+                                    <span className="truncate">
+                                      @{p.username}
                                     </span>
                                     {p.is_default_password && (
-                                      <span className="rounded-full border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[9.5px] font-bold text-amber-800">
-                                        Reset
+                                      <span className="rounded-md border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
+                                        Reset admin
                                       </span>
                                     )}
                                   </div>
-                                  <div className="mt-0.5 text-[10.5px] text-[var(--md-on-surface-variant)]">
-                                    {p.email}
-                                  </div>
                                 </td>
-                                <td className="p-3">
-                                  <div className="font-semibold text-[var(--md-primary)]">
+                                <td className="px-4 py-4">
+                                  {normalizedWa ? (
+                                    <a
+                                      href={`https://wa.me/${normalizedWa}`}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="inline-flex items-center gap-1.5 font-mono-code text-xs font-semibold text-[#2A6DF4] hover:underline"
+                                    >
+                                      <Phone
+                                        aria-hidden="true"
+                                        className="h-3.5 w-3.5 shrink-0"
+                                      />
+                                      {p.phone_number}
+                                      <ExternalLink
+                                        aria-hidden="true"
+                                        className="h-3 w-3 shrink-0 opacity-70"
+                                      />
+                                    </a>
+                                  ) : (
+                                    <span className="text-xs text-[var(--md-on-surface-variant)]">
+                                      Belum diisi
+                                    </span>
+                                  )}
+                                  {waDifferent && (
+                                    <p className="mt-1 text-[10.5px] font-medium text-amber-800">
+                                      Berbeda dari data master siswa
+                                    </p>
+                                  )}
+                                </td>
+                                <td className="px-4 py-4">
+                                  <div className="truncate font-semibold text-[var(--md-on-surface)]">
                                     {p.student_name}
                                   </div>
-                                  <div className="mt-0.5 text-[10.5px] text-[var(--md-on-surface-variant)]">
-                                    NIS {p.student_nis} · Kelas {p.class_name}
-                                    {!p.student_is_active ? " (Nonaktif)" : ""}
+                                  <div className="mt-1 text-[11.5px] text-[var(--md-on-surface-variant)]">
+                                    Kelas {p.class_name} · NIS {p.student_nis}
+                                    {!p.student_is_active ? " · Nonaktif" : ""}
                                   </div>
                                 </td>
-                                <td className="p-3 font-mono-code text-[11px]">
-                                  <span className="rounded bg-[var(--md-surface-container)] px-2 py-0.5">
-                                    {p.student_barcode_value}
-                                  </span>
-                                </td>
-                                <td className="p-3 text-right">
+                                <td className="px-4 py-4 text-right">
                                   <button
                                     type="button"
                                     onClick={() => setDetailParent(p)}
-                                    className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-3 text-[11px] font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
+                                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 text-xs font-semibold text-[var(--md-on-surface)] transition hover:border-[#2A6DF4] hover:text-[#2A6DF4] focus-visible:outline-2 focus-visible:outline-[#2A6DF4]"
                                   >
-                                    <Eye className="h-3.5 w-3.5 text-[var(--md-primary)]" />
-                                    Lihat Detail
+                                    <Eye
+                                      aria-hidden="true"
+                                      className="h-3.5 w-3.5"
+                                    />
+                                    Detail
                                   </button>
                                 </td>
                               </tr>
@@ -2090,19 +2063,28 @@ export default function AdminDashboardPage() {
                     </table>
                   </div>
                 ) : (
-                  <div className="overflow-x-auto rounded-2xl border border-[var(--md-outline-variant)]">
-                    <table className="w-full min-w-[760px] text-left text-xs">
-                      <thead className="bg-[var(--md-surface)] text-[11px] uppercase text-[var(--md-on-surface-variant)]">
+                  <div
+                    key="parent-unlinked"
+                    className="jh-tab-panel-right overflow-x-auto rounded-2xl border border-[var(--md-outline-variant)]"
+                  >
+                    <table className="w-full min-w-[680px] table-fixed text-left text-[13px]">
+                      <colgroup>
+                        <col className="w-[60px]" />
+                        <col className="w-[28%]" />
+                        <col className="w-[24%]" />
+                        <col className="w-[30%]" />
+                        <col className="w-[140px]" />
+                      </colgroup>
+                      <thead className="border-b border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--md-on-surface-variant)]">
                         <tr>
-                          <th className="p-3 w-12">No</th>
-                          <th className="p-3">Nama Siswa &amp; NIS</th>
-                          <th className="p-3">Kelas</th>
-                          <th className="p-3">Nama Orang Tua (Master)</th>
-                          <th className="p-3">No. WA Terdaftar</th>
-                          <th className="p-3">Barcode Statis</th>
+                          <th className="px-4 py-3.5 text-center">No</th>
+                          <th className="px-4 py-3.5">Nama Wali Murid</th>
+                          <th className="px-4 py-3.5">Nomor WhatsApp</th>
+                          <th className="px-4 py-3.5">Nama Anak &amp; Kelas</th>
+                          <th className="px-4 py-3.5 text-right">Status</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[var(--md-outline-variant)] bg-[var(--md-surface)]">
+                      <tbody className="divide-y divide-[var(--md-outline-variant)] bg-white">
                         {(() => {
                           const q = parentDirectoryQuery.trim().toLowerCase();
                           const rows = unlinkedStudents.filter((item) => {
@@ -2119,9 +2101,6 @@ export default function AdminDashboardPage() {
                                 .includes(q) ||
                               item.student.nis.toLowerCase().includes(q) ||
                               item.className.toLowerCase().includes(q) ||
-                              item.student.barcode_value
-                                .toLowerCase()
-                                .includes(q) ||
                               (item.student.parent_name ?? "")
                                 .toLowerCase()
                                 .includes(q) ||
@@ -2131,14 +2110,33 @@ export default function AdminDashboardPage() {
                             );
                           });
                           if (rows.length === 0) {
+                            const hasFilter =
+                              parentClassFilter !== "ALL" || q !== "";
                             return (
                               <tr>
-                                <td
-                                  colSpan={6}
-                                  className="p-6 text-center text-[var(--md-on-surface-variant)]"
-                                >
-                                  Semua siswa yang cocok sudah memiliki akun
-                                  Wali Murid.
+                                <td colSpan={5} className="px-6 py-12 text-center">
+                                  <p className="text-sm font-semibold text-[var(--md-on-surface)]">
+                                    {hasFilter
+                                      ? "Tidak ada siswa yang cocok dengan filter."
+                                      : "Belum ada data siswa aktif atau semua sudah aktivasi."}
+                                  </p>
+                                  <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-[var(--md-on-surface-variant)]">
+                                    {hasFilter
+                                      ? "Coba ubah kata kunci atau pilih kelas lain."
+                                      : "Tambahkan data siswa beserta nomor WhatsApp orang tua di tab Kelas & Siswa."}
+                                  </p>
+                                  {hasFilter && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setParentClassFilter("ALL");
+                                        setParentDirectoryQuery("");
+                                      }}
+                                      className="mt-4 inline-flex min-h-[36px] items-center rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-4 text-xs font-semibold text-[var(--md-on-surface)] hover:border-[#2A6DF4] hover:text-[#2A6DF4]"
+                                    >
+                                      Reset Filter
+                                    </button>
+                                  )}
                                 </td>
                               </tr>
                             );
@@ -2148,45 +2146,57 @@ export default function AdminDashboardPage() {
                               item.student.parent_wa_number
                             );
                             return (
-                              <tr key={item.student.id}>
-                                <td className="p-3 tabular-nums text-[var(--md-on-surface-variant)]">
+                              <tr
+                                key={item.student.id}
+                                className="transition-colors hover:bg-[var(--md-surface)]/70"
+                              >
+                                <td className="px-4 py-4 text-center tabular-nums text-[var(--md-on-surface-variant)]">
                                   {idx + 1}
                                 </td>
-                                <td className="p-3">
-                                  <div className="font-semibold">
-                                    {item.student.full_name}
+                                <td className="px-4 py-4">
+                                  <div className="truncate font-semibold text-[var(--md-on-surface)]">
+                                    {item.student.parent_name || "-"}
                                   </div>
-                                  <div className="mt-0.5 font-mono-code text-[10.5px] text-[var(--md-on-surface-variant)]">
-                                    NIS {item.student.nis}
+                                  <div className="mt-1 text-[11px] text-[var(--md-on-surface-variant)]">
+                                    Dari data master siswa
                                   </div>
                                 </td>
-                                <td className="p-3 font-semibold">
-                                  {item.className}
-                                </td>
-                                <td className="p-3">
-                                  {item.student.parent_name || "-"}
-                                </td>
-                                <td className="p-3">
+                                <td className="px-4 py-4">
                                   {normalizedWa ? (
                                     <a
                                       href={`https://wa.me/${normalizedWa}`}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      className="inline-flex items-center gap-1 font-semibold text-[#2A6DF4] hover:underline"
+                                      className="inline-flex items-center gap-1.5 font-mono-code text-xs font-semibold text-[#2A6DF4] hover:underline"
                                     >
-                                      <Phone className="h-3 w-3" />
+                                      <Phone
+                                        aria-hidden="true"
+                                        className="h-3.5 w-3.5 shrink-0"
+                                      />
                                       {item.student.parent_wa_number}
-                                      <ExternalLink className="h-2.5 w-2.5" />
+                                      <ExternalLink
+                                        aria-hidden="true"
+                                        className="h-3 w-3 shrink-0 opacity-70"
+                                      />
                                     </a>
                                   ) : (
-                                    <span className="inline-flex rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700">
+                                    <span className="inline-flex rounded-md border border-rose-200 bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700">
                                       Belum ada WA
                                     </span>
                                   )}
                                 </td>
-                                <td className="p-3 font-mono-code text-[11px]">
-                                  <span className="rounded bg-[var(--md-surface-container)] px-2 py-0.5">
-                                    {item.student.barcode_value}
+                                <td className="px-4 py-4">
+                                  <div className="truncate font-semibold text-[var(--md-on-surface)]">
+                                    {item.student.full_name}
+                                  </div>
+                                  <div className="mt-1 text-[11.5px] text-[var(--md-on-surface-variant)]">
+                                    Kelas {item.className} · NIS{" "}
+                                    {item.student.nis}
+                                  </div>
+                                </td>
+                                <td className="px-4 py-4 text-right">
+                                  <span className="inline-flex rounded-md border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-2.5 py-1 text-[11px] font-semibold text-[var(--md-on-surface-variant)]">
+                                    Belum aktif
                                   </span>
                                 </td>
                               </tr>
@@ -2198,16 +2208,16 @@ export default function AdminDashboardPage() {
                   </div>
                 )}
 
-                <p className="text-[11px] text-[var(--md-on-surface-variant)]">
+                <p className="text-xs text-[var(--md-on-surface-variant)]">
                   Perlu mengubah username, mereset kata sandi, atau melepas
                   tautan NIS akun wali? Gunakan tab{" "}
                   <button
                     type="button"
                     onClick={() => {
                       setAccountSubTab("parents");
-                      setActiveTab("accounts");
+                      handleSelectTab("accounts");
                     }}
-                    className="font-bold text-[#2A6DF4] hover:underline"
+                    className="font-semibold text-[#2A6DF4] hover:underline focus-visible:outline-2 focus-visible:outline-[#2A6DF4]"
                   >
                     Akun → Akun Wali Murid
                   </button>
@@ -2220,37 +2230,34 @@ export default function AdminDashboardPage() {
           {/* SECTION 5: TEACHER & PARENT ACCOUNTS MANAGEMENT */}
           {activeTab === "accounts" && (
             <section className="mt-5 md3-card p-4 sm:p-5 space-y-4">
-              <div className="flex flex-wrap items-center gap-2 border-b border-[var(--md-outline-variant)] pb-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAccountSubTab("teachers");
-                    setAccountQuery("");
-                  }}
-                  className={`min-h-[36px] rounded-full px-4 text-xs font-bold transition ${
-                    accountSubTab === "teachers"
-                      ? "bg-[var(--md-primary)] text-[var(--md-on-primary)]"
-                      : "border border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[var(--md-on-surface-variant)]"
-                  }`}
-                >
-                  Akun Guru ({overview?.teachers.length ?? 0})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAccountSubTab("parents");
-                    setAccountQuery("");
-                  }}
-                  className={`min-h-[36px] rounded-full px-4 text-xs font-bold transition ${
-                    accountSubTab === "parents"
-                      ? "bg-[var(--md-primary)] text-[var(--md-on-primary)]"
-                      : "border border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[var(--md-on-surface-variant)]"
-                  }`}
-                >
-                  Akun Wali Murid ({parentAccounts.length})
-                </button>
-              </div>
+              <SegmentedClipTabs<"teachers" | "parents">
+                ariaLabel="Jenis akun pengguna"
+                variant="segmented"
+                activeKey={accountSubTab}
+                onChange={(next) => {
+                  setAccountSubTab(next);
+                  setAccountQuery("");
+                }}
+                items={[
+                  {
+                    key: "teachers",
+                    label: `Akun Guru (${overview?.teachers.length ?? 0})`,
+                  },
+                  {
+                    key: "parents",
+                    label: `Akun Wali Murid (${parentAccounts.length})`,
+                  },
+                ]}
+              />
 
+              <div
+                key={accountSubTab}
+                className={
+                  accountSubTab === "parents"
+                    ? "jh-tab-panel-right space-y-4"
+                    : "jh-tab-panel-left space-y-4"
+                }
+              >
               {accountSubTab === "parents" ? (
                 <>
                   <div className="flex flex-wrap items-end justify-between gap-3">
@@ -2263,7 +2270,7 @@ export default function AdminDashboardPage() {
                         Akun yang diaktivasi Wali Murid melalui aplikasi Android (1 akun = 1 anak). Gunakan <strong>Kelola Akun</strong> untuk mengubah username, mereset kata sandi, atau menghapus tautan NIS jika perlu aktivasi ulang.
                       </p>
                     </div>
-                    <div className="flex w-full items-center gap-2 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 py-2 sm:w-72">
+                    <div className="flex min-h-[40px] w-full items-center gap-2 rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 py-2 sm:w-72">
                       <Search className="h-4 w-4 shrink-0 text-[var(--md-on-surface-variant)]" />
                       <input
                         value={accountQuery}
@@ -2353,11 +2360,11 @@ export default function AdminDashboardPage() {
                                 </td>
                                 <td className="p-3">
                                   {p.is_default_password ? (
-                                    <span className="inline-flex rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[10.5px] font-bold text-amber-800">
+                                    <span className="inline-flex rounded-md border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[10.5px] font-semibold text-amber-800">
                                       Reset Admin
                                     </span>
                                   ) : (
-                                    <span className="inline-flex rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-0.5 text-[10.5px] font-bold text-emerald-800">
+                                    <span className="inline-flex rounded-md border border-emerald-300 bg-emerald-50 px-2.5 py-0.5 text-[10.5px] font-semibold text-emerald-800">
                                       Sandi Pribadi
                                     </span>
                                   )}
@@ -2366,7 +2373,7 @@ export default function AdminDashboardPage() {
                                   <button
                                     type="button"
                                     onClick={() => setEditingAccountParent(p)}
-                                    className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-3 text-[11px] font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
+                                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-3 text-xs font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
                                   >
                                     <KeyRound className="h-3 w-3 text-[var(--md-primary)]" />
                                     Kelola Akun
@@ -2389,11 +2396,11 @@ export default function AdminDashboardPage() {
                     Daftar Akun Guru Terdaftar ({overview?.teachers.length ?? 0})
                   </h3>
                   <p className="mt-1 max-w-[68ch] text-xs leading-relaxed text-[var(--md-on-surface-variant)]">
-                    Lihat username, email, peran, dan status kata sandi setiap guru. Demi keamanan, kata sandi lama di-hash oleh Supabase Auth sehingga tidak dapat ditampilkan — gunakan <strong>Kelola Akun</strong> untuk mengubah username atau me-reset kata sandi baru jika guru lupa.
+                    Lihat username, email, peran, dan status kata sandi setiap guru. Demi keamanan, kata sandi lama di-hash oleh Supabase Auth sehingga tidak dapat ditampilkan: gunakan <strong>Kelola Akun</strong> untuk mengubah username atau me-reset kata sandi baru jika guru lupa.
                   </p>
                 </div>
 
-                <div className="flex w-full items-center gap-2 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 py-2 sm:w-72">
+                <div className="flex min-h-[40px] w-full items-center gap-2 rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 py-2 sm:w-72">
                   <Search className="h-4 w-4 shrink-0 text-[var(--md-on-surface-variant)]" />
                   <input
                     value={accountQuery}
@@ -2499,11 +2506,11 @@ export default function AdminDashboardPage() {
                           </td>
                           <td className="p-3">
                             {item.teacher.is_default_password ? (
-                              <span className="inline-flex rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[10.5px] font-bold text-amber-800">
+                              <span className="inline-flex rounded-md border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[10.5px] font-semibold text-amber-800">
                                 Default / Reset
                               </span>
                             ) : (
-                              <span className="inline-flex rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-0.5 text-[10.5px] font-bold text-emerald-800">
+                              <span className="inline-flex rounded-md border border-emerald-300 bg-emerald-50 px-2.5 py-0.5 text-[10.5px] font-semibold text-emerald-800">
                                 Sandi Pribadi
                               </span>
                             )}
@@ -2512,7 +2519,7 @@ export default function AdminDashboardPage() {
                             <button
                               type="button"
                               onClick={() => setEditingAccountTeacher(item.teacher)}
-                              className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-3 text-[11px] font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
+                              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-3 text-xs font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
                             >
                               <KeyRound className="h-3 w-3 text-[var(--md-primary)]" />
                               Kelola Akun
@@ -2527,8 +2534,10 @@ export default function AdminDashboardPage() {
               )}
                 </>
               )}
+              </div>
             </section>
           )}
+          </div>
           </div>
         </main>
 
@@ -2540,7 +2549,7 @@ export default function AdminDashboardPage() {
           onOpenCredentialsInAccounts={(target) => {
             setDetailParent(null);
             setAccountSubTab("parents");
-            setActiveTab("accounts");
+            handleSelectTab("accounts");
             setEditingAccountParent(target);
           }}
         />
@@ -2591,11 +2600,6 @@ export default function AdminDashboardPage() {
         open={pwOpen}
         onClose={() => setPwOpen(false)}
         onSuccess={() => setNotice("Kata sandi Admin berhasil diperbarui.")}
-      />
-
-      <AdminMobileBottomNav
-        activeItem={activeTab}
-        onSelectTab={setActiveTab}
       />
     </div>
   );

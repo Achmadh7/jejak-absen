@@ -146,7 +146,7 @@ export function AdminParentDetailModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] shadow-2xl">
+      <div className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-[20px] border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] shadow-xl">
         {/* Header */}
         <div className="flex items-start justify-between gap-3 border-b border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-5 py-4">
           <div className="flex min-w-0 items-center gap-3">
@@ -159,11 +159,11 @@ export function AdminParentDetailModal({
                   {activeParent.full_name}
                 </h3>
                 {activeParent.is_default_password ? (
-                  <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                  <span className="rounded-md border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
                     Reset Admin
                   </span>
                 ) : (
-                  <span className="rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                  <span className="rounded-md border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">
                     Sandi Pribadi
                   </span>
                 )}
@@ -200,7 +200,7 @@ export function AdminParentDetailModal({
                   setLoading(true);
                   setReloadTick((t) => t + 1);
                 }}
-                className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-[11px] font-bold text-[#8E2A3A]"
+                className="inline-flex items-center gap-1 rounded-xl bg-white px-3 py-1 text-[11px] font-semibold text-[#8E2A3A]"
               >
                 <RefreshCw className="h-3 w-3" />
                 Coba Lagi
@@ -262,7 +262,7 @@ export function AdminParentDetailModal({
                 <button
                   type="button"
                   onClick={() => onOpenCredentialsInAccounts(parent)}
-                  className="inline-flex min-h-[34px] w-full items-center justify-center gap-1.5 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-3 text-[11px] font-bold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
+                  className="inline-flex min-h-[36px] w-full items-center justify-center gap-1.5 rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-3 text-[11px] font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
                 >
                   <KeyRound className="h-3.5 w-3.5 text-[var(--md-primary)]" />
                   Ubah Username / Reset Sandi di Tab Akun
@@ -278,11 +278,11 @@ export function AdminParentDetailModal({
                   Data Anak (Siswa)
                 </h4>
                 {(student?.is_active ?? parent.student_is_active) ? (
-                  <span className="rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                  <span className="rounded-md border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">
                     Aktif
                   </span>
                 ) : (
-                  <span className="rounded-full border border-rose-300 bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-800">
+                  <span className="rounded-md border border-rose-300 bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-800">
                     Nonaktif
                   </span>
                 )}
@@ -386,7 +386,7 @@ export function AdminParentDetailModal({
                           href={tHref}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[10.5px] font-bold text-emerald-700 hover:bg-emerald-100"
+                          className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-emerald-50 px-2.5 py-1 text-[10.5px] font-semibold text-emerald-700 hover:bg-emerald-100"
                         >
                           <Phone className="h-3 w-3" />
                           WA
@@ -419,7 +419,7 @@ export function AdminParentDetailModal({
                     setMonthValue(e.target.value);
                   }
                 }}
-                className="rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-3 py-1 text-xs font-semibold outline-none"
+                className="rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-3 py-1.5 text-xs font-semibold outline-none"
               />
             </div>
 
@@ -494,7 +494,7 @@ export function AdminParentDetailModal({
                             </td>
                             <td className="p-2.5">
                               <span
-                                className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold ${ATTENDANCE_BADGE[log.status]}`}
+                                className={`inline-flex rounded-md border px-2 py-0.5 text-[10px] font-semibold ${ATTENDANCE_BADGE[log.status]}`}
                               >
                                 {STATUS_LABELS[log.status]}
                               </span>
@@ -541,13 +541,13 @@ export function AdminParentDetailModal({
                             {lr.request_date}
                           </span>
                           <span
-                            className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${ATTENDANCE_BADGE[lr.status]}`}
+                            className={`rounded-md border px-2 py-0.5 text-[10px] font-semibold ${ATTENDANCE_BADGE[lr.status]}`}
                           >
                             {lr.status === "S" ? "Sakit" : "Izin"}
                           </span>
                         </div>
                         <span
-                          className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${badge.cls}`}
+                          className={`rounded-md border px-2 py-0.5 text-[10px] font-semibold ${badge.cls}`}
                         >
                           {badge.label}
                         </span>

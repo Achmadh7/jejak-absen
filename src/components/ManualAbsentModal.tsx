@@ -141,7 +141,7 @@ function ManualAbsentInner({
         <div className="flex items-start justify-between gap-3 mb-4">
           <div>
             <span className="jh-eyebrow">Input Manual</span>
-            <h2 id="manual-modal-title" className="jh-serif mt-1.5 text-[20px] leading-tight">
+            <h2 id="manual-modal-title" className="mt-1.5 text-[20px] font-bold leading-tight tracking-[-0.02em]">
               Kehadiran / Tidak Masuk
             </h2>
             <p className="text-xs text-[var(--md-on-surface-variant)]">

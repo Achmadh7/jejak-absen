@@ -168,7 +168,7 @@ export function AdminAnnouncementsPanel({
         <button
           type="button"
           onClick={() => setFormOpen((v) => !v)}
-          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-[var(--md-primary)] px-4 text-xs font-semibold text-[var(--md-on-primary)]"
+          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[var(--md-primary)] px-4 text-xs font-semibold text-[var(--md-on-primary)]"
         >
           <Plus className="h-3.5 w-3.5" />
           {formOpen ? "Tutup Form" : "Buat Pengumuman"}
@@ -242,7 +242,7 @@ export function AdminAnnouncementsPanel({
             <button
               type="submit"
               disabled={submitting}
-              className="min-h-[36px] rounded-full bg-[var(--md-primary)] px-4 text-xs font-semibold text-[var(--md-on-primary)] disabled:opacity-50"
+              className="min-h-[38px] rounded-xl bg-[var(--md-primary)] px-4 text-xs font-semibold text-[var(--md-on-primary)] disabled:opacity-50"
             >
               {submitting ? "Menerbitkan..." : "Terbitkan Pengumuman"}
             </button>
@@ -274,12 +274,12 @@ export function AdminAnnouncementsPanel({
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span
-                    className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold ${CATEGORY_STYLES[item.category]}`}
+                    className={`inline-flex rounded-md border px-2 py-0.5 text-[10px] font-semibold ${CATEGORY_STYLES[item.category]}`}
                   >
                     {CATEGORY_LABELS[item.category]}
                   </span>
                   {item.is_pinned && (
-                    <span className="inline-flex items-center gap-0.5 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                    <span className="inline-flex items-center gap-0.5 rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
                       <Pin className="h-2.5 w-2.5" />
                       Disematkan
                     </span>

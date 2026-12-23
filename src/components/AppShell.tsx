@@ -111,7 +111,7 @@ export function AppShell({
 
           {classes.length > 0 && (
             <div className="flex flex-wrap items-center gap-2">
-              <label className="flex min-h-[38px] min-w-0 flex-1 items-center gap-2 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3 sm:max-w-[320px]">
+              <label className="flex min-h-[40px] min-w-0 flex-1 items-center gap-2 rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3 sm:max-w-[320px]">
                 <GraduationCap className="h-4 w-4 shrink-0 text-[var(--md-primary)]" />
                 <span className="sr-only">Pilih kelas atau sesi</span>
                 <select
@@ -143,7 +143,7 @@ export function AppShell({
               <Link
                 key={item.href}
                 href={item.href}
-                className={`inline-flex min-h-[38px] items-center gap-2 rounded-full px-3.5 text-xs font-semibold transition-colors ${
+                className={`inline-flex min-h-[38px] items-center gap-2 rounded-xl px-3.5 text-xs font-semibold transition-colors ${
                   active
                     ? "bg-[var(--md-primary)] text-[var(--md-on-primary)]"
                     : "border border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[var(--md-on-surface-variant)] hover:border-[var(--md-primary)] hover:text-[var(--md-on-surface)]"
@@ -203,7 +203,7 @@ export function AppShell({
                   className="relative flex h-full flex-col items-center justify-end pb-2 text-[10px] font-semibold"
                 >
                   <span
-                    className={`absolute -top-[22px] left-1/2 grid h-[54px] w-[54px] -translate-x-1/2 place-items-center rounded-full border-4 border-white text-white shadow-[0_8px_18px_-6px_rgba(13,110,110,0.65)] transition-colors ${
+                    className={`absolute -top-[22px] left-1/2 grid h-[54px] w-[54px] -translate-x-1/2 place-items-center rounded-full border-4 border-white text-white shadow-[0_8px_18px_-6px_rgba(42,109,244,0.45)] transition-colors ${
                       active
                         ? "bg-[var(--md-on-primary-container)] ring-2 ring-[var(--md-primary)]/30"
                         : "bg-[var(--md-primary)] hover:bg-[var(--md-on-primary-container)]"

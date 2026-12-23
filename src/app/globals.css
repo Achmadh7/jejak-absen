@@ -1,6 +1,8 @@
 @import "tailwindcss";
 
 :root {
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out-strong: cubic-bezier(0.77, 0, 0.175, 1);
   --md-primary: #2A6DF4;
   --md-on-primary: #FFFFFF;
   --md-primary-container: #EAF1FF;
@@ -26,12 +28,27 @@ html,
 body {
   background-color: var(--md-surface);
   color: var(--md-on-surface);
-  font-family: var(--font-jakarta), system-ui, -apple-system, sans-serif;
+  font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
   -webkit-tap-highlight-color: transparent;
 }
 
 .font-mono-code {
-  font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+  font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+button:not(:disabled),
+a[href],
+select:not(:disabled),
+summary,
+[role="tab"]:not([aria-disabled="true"]),
+[role="button"]:not([aria-disabled="true"]) {
+  cursor: pointer;
+}
+
+button:disabled,
+select:disabled {
+  cursor: not-allowed;
 }
 
 .tabular-nums {
@@ -53,10 +70,82 @@ body {
 }
 
 .jh-skeleton {
-  background: linear-gradient(90deg, #ece8de 25%, #f5f2ea 50%, #ece8de 75%);
+  background: linear-gradient(90deg, #e9ecf2 25%, #f5f7fa 50%, #e9ecf2 75%);
   background-size: 200% 100%;
-  animation: jh-shimmer 1.4s ease-in-out infinite;
-  border-radius: 0.75rem;
+  animation: jh-shimmer 1.3s ease-in-out infinite;
+  border-radius: 0.5rem;
+}
+
+@keyframes jh-tab-enter-right {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes jh-tab-enter-left {
+  from {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes jh-tab-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.jh-tab-panel-right {
+  animation: jh-tab-enter-right 210ms var(--ease-out-strong) both;
+}
+
+.jh-tab-panel-left {
+  animation: jh-tab-enter-left 210ms var(--ease-out-strong) both;
+}
+
+.jh-clip-tabs-active {
+  transition: clip-path 250ms var(--ease-in-out-strong);
+  will-change: clip-path;
+}
+
+.jh-press {
+  transition: transform 150ms var(--ease-out-strong), color 150ms ease, background-color 150ms ease, border-color 150ms ease;
+}
+
+.jh-press:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .jh-tab-hover:hover {
+    color: var(--md-on-surface);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jh-tab-panel-right,
+  .jh-tab-panel-left {
+    animation-name: jh-tab-fade;
+    animation-duration: 160ms;
+  }
+  .jh-clip-tabs-active {
+    transition-duration: 0.01ms !important;
+  }
+  .jh-press:active:not(:disabled) {
+    transform: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -115,9 +204,9 @@ body {
 
 @layer components {
   .jh-serif {
-    font-family: var(--font-serif, Georgia), Georgia, "Times New Roman", serif;
-    font-weight: 600;
-    letter-spacing: -0.01em;
+    font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
+    font-weight: 700;
+    letter-spacing: -0.02em;
   }
   .jh-label {
     font-size: 10px;
@@ -147,12 +236,12 @@ body {
   .jh-card {
     background: var(--jh-panel);
     border: 1px solid var(--jh-line);
-    border-radius: 18px;
+    border-radius: 16px;
   }
   .md3-card {
     background: var(--md-surface-container);
     border: 1px solid var(--md-outline-variant);
-    border-radius: 20px;
+    border-radius: 16px;
   }
   .jh-btn {
     display: inline-flex;
@@ -161,7 +250,7 @@ body {
     gap: 8px;
     min-height: 40px;
     padding: 0 14px;
-    border-radius: 10px;
+    border-radius: 12px;
     border: 1px solid transparent;
     font-size: 12.5px;
     font-weight: 600;
@@ -190,11 +279,11 @@ body {
   }
   .jh-btn-soft {
     background: var(--jh-brand-tint);
-    border-color: #cfe4e2;
+    border-color: #d6e4ff;
     color: var(--jh-brand-dark);
   }
   .jh-btn-soft:hover:not(:disabled) {
-    background: #dcecea;
+    background: #dfeafe;
   }
   .jh-btn-danger {
     background: #fff;
@@ -239,14 +328,14 @@ body {
     border-color: #ebc7cc;
   }
   .jh-badge-muted {
-    background: #eeece4;
-    color: #5f6967;
-    border-color: #dcd8cc;
+    background: #eef1f6;
+    color: #475569;
+    border-color: #d8dee9;
   }
   .jh-input {
-    min-height: 44px;
+    min-height: 42px;
     width: 100%;
-    border-radius: 14px;
+    border-radius: 12px;
     border: 1px solid var(--jh-line-strong);
     background: #fff;
     padding: 0 12px;
@@ -270,12 +359,12 @@ body {
     background: linear-gradient(
       90deg,
       transparent,
-      #8fe0d6 20%,
-      #d9fffa 50%,
-      #8fe0d6 80%,
+      #60a5fa 20%,
+      #dbeafe 50%,
+      #60a5fa 80%,
       transparent
     );
-    box-shadow: 0 0 14px 2px rgba(143, 224, 214, 0.55);
+    box-shadow: 0 0 14px 2px rgba(96, 165, 250, 0.5);
     animation: jh-scan 2.6s ease-in-out infinite alternate;
   }
 }
@@ -295,32 +384,14 @@ body {
   }
 }
 
-/* Token COUI Light Blue yang di-scope khusus Portal Admin */
+/* Token scope ringan untuk Portal Admin (mewarisi :root COUI Light Blue) */
 .jh-admin {
-  --md-primary: #2a6df4;
-  --md-on-primary: #ffffff;
-  --md-primary-container: #eaf1ff;
-  --md-on-primary-container: #1e54c7;
-  --md-secondary: #475569;
-  --md-on-secondary: #ffffff;
-  --md-secondary-container: #eef1f6;
-  --md-on-secondary-container: #111827;
-  --md-surface: #f5f6f8;
-  --md-surface-container: #ffffff;
-  --md-surface-container-high: #eef1f6;
-  --md-on-surface: #111827;
-  --md-on-surface-variant: #64748b;
-  --md-outline: #94a3b8;
-  --md-outline-variant: #e6e9ef;
-  --md-error: #dc2626;
-  --md-on-error: #ffffff;
-  --md-error-container: #fee2e2;
-  --md-on-error-container: #991b1b;
-  background: #f5f6f8;
-  color: #111827;
+  background: var(--md-surface);
+  color: var(--md-on-surface);
 }
-.jh-admin h1 {
-  font-family: var(--font-jakarta), system-ui, -apple-system, sans-serif;
-  font-weight: 800;
+.jh-admin h1,
+.jh-admin h2 {
+  font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
+  font-weight: 700;
   letter-spacing: -0.02em;
 }

@@ -220,7 +220,7 @@ export default function DashboardPage() {
                   <span className="h-1.5 w-1.5 rounded-full bg-current" />
                   Hadir {summary.presentPercentage}%
                 </span>
-                <h1 className="jh-serif mt-1.5 text-[22px] leading-tight">
+                <h1 className="mt-1.5 text-[22px] font-bold leading-tight tracking-[-0.02em]">
                   {activeClass?.class_name ?? "Belum Ada Kelas"}
                 </h1>
                 <p className="mt-0.5 text-xs text-[var(--md-on-surface-variant)]">

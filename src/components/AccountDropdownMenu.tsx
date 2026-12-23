@@ -63,11 +63,11 @@ export function AccountDropdownMenu({
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="menu"
-        className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-[#7FD1C8] ${pillClasses}`}
+        className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-[#2A6DF4] ${pillClasses}`}
       >
         <ShieldCheck
           className={`h-3.5 w-3.5 shrink-0 ${
-            variant === "dark" ? "text-[#8FE0D6]" : "text-[var(--md-primary)]"
+            variant === "dark" ? "text-[#93C5FD]" : "text-[var(--md-primary)]"
           }`}
         />
         <span className="max-w-[120px] truncate">{usernameLabel}</span>
@@ -81,7 +81,7 @@ export function AccountDropdownMenu({
       {open && (
         <div
           role="menu"
-          className="absolute right-0 z-50 mt-2 w-64 rounded-2xl border border-[var(--md-outline-variant)] bg-white p-2 text-[var(--md-on-surface)] shadow-[0_14px_34px_-12px_rgba(11,32,39,0.28)]"
+          className="absolute right-0 z-50 mt-2 w-64 rounded-2xl border border-[var(--md-outline-variant)] bg-white p-2 text-[var(--md-on-surface)] shadow-[0_12px_30px_-12px_rgba(17,24,39,0.18)]"
         >
           <div className="rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3 py-2.5">
             <span className="block text-[9.5px] font-bold uppercase tracking-[0.14em] text-[var(--md-on-surface-variant)]">

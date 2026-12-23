@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { SegmentedClipTabs } from "@/components/SegmentedClipTabs";
 import type { SchoolClassOverviewItem, TrafficPoint } from "@/lib/types";
 
 interface AttendanceTrafficChartProps {
@@ -82,30 +83,20 @@ export function AttendanceTrafficChart({
               Rekap harian status scan &amp; input manual guru dalam {rangeDays} hari terakhir.
             </p>
           </div>
-          <div
-            className="inline-flex rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] p-0.5"
-            role="group"
-            aria-label="Rentang grafik kehadiran"
-          >
-            {([7, 14, 30] as const).map((days) => (
-              <button
-                key={days}
-                type="button"
-                aria-pressed={rangeDays === days}
-                onClick={() => {
-                  setHoveredIdx(null);
-                  onRangeChange(days);
-                }}
-                className={`rounded-full px-3 py-1 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-[var(--md-primary)] ${
-                  rangeDays === days
-                    ? "bg-[var(--md-primary)] text-[var(--md-on-primary)]"
-                    : "text-[var(--md-on-surface-variant)] hover:bg-[var(--md-surface-container)]"
-                }`}
-              >
-                {days} Hari
-              </button>
-            ))}
-          </div>
+          <SegmentedClipTabs
+            ariaLabel="Rentang grafik kehadiran"
+            variant="segmented"
+            activeKey={String(rangeDays) as "7" | "14" | "30"}
+            onChange={(val) => {
+              setHoveredIdx(null);
+              onRangeChange(Number(val) as 7 | 14 | 30);
+            }}
+            items={([7, 14, 30] as const).map((days) => ({
+              key: String(days) as "7" | "14" | "30",
+              label: `${days} Hari`,
+            }))}
+            buttonClassName="min-h-[32px] px-3"
+          />
         </div>
 
         {/* Active Point Detail Bar (no clipping, accessible readout) */}
@@ -133,7 +124,7 @@ export function AttendanceTrafficChart({
                 <span className="text-rose-700">
                   Alpa: <strong>{activePoint.alpa}</strong>
                 </span>
-                <span className="rounded-full bg-[var(--md-secondary-container)] px-2 py-0.5 font-bold text-[var(--md-on-secondary-container)]">
+                <span className="rounded-md bg-[var(--md-secondary-container)] px-2 py-0.5 font-semibold text-[var(--md-on-secondary-container)]">
                   {activePoint.presentRate}% Hadir
                 </span>
               </div>
@@ -315,7 +306,7 @@ export function AttendanceTrafficChart({
 
           {!hasAnyLogs && (
             <div className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 text-center">
-              <span className="inline-block rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-3.5 py-1.5 text-xs font-medium text-[var(--md-on-surface-variant)]">
+              <span className="inline-block rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-3.5 py-1.5 text-xs font-medium text-[var(--md-on-surface-variant)]">
                 Belum ada rekaman scan pada rentang {rangeDays} hari ini. Grafik otomatis terisi saat guru scan di aplikasi.
               </span>
             </div>
@@ -353,7 +344,7 @@ export function AttendanceTrafficChart({
               Rasio siswa hadir per rombel pada tanggal aktif.
             </p>
           </div>
-          <span className="shrink-0 rounded-full bg-[var(--md-surface)] px-2.5 py-1 text-[11px] font-semibold text-[var(--md-on-surface-variant)]">
+          <span className="shrink-0 rounded-md bg-[var(--md-surface)] px-2.5 py-1 text-[11px] font-semibold text-[var(--md-on-surface-variant)]">
             {schoolClassesOverview.length} Kelas
           </span>
         </div>

@@ -101,7 +101,7 @@ export async function downloadStudentBarcodePng(params: {
   ctx.fillStyle = "#FFFFFF";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  ctx.fillStyle = "#0D6E6E";
+  ctx.fillStyle = "#111827";
   ctx.fillRect(0, 0, canvas.width, 78);
 
   ctx.fillStyle = "#FFFFFF";

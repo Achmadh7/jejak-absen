@@ -102,7 +102,7 @@ export function AdminTeacherAccountModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-md rounded-3xl border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] p-5 shadow-2xl">
+      <div className="w-full max-w-md rounded-[20px] border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] p-5 shadow-xl">
         <div className="flex items-start justify-between gap-3 border-b border-[var(--md-outline-variant)] pb-3">
           <div className="flex items-center gap-2.5">
             <span className="grid h-9 w-9 place-items-center rounded-2xl bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)]">
@@ -149,7 +149,7 @@ export function AdminTeacherAccountModal({
               <button
                 type="button"
                 onClick={handleCopy}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[var(--md-primary)] px-4 text-xs font-semibold text-[var(--md-on-primary)]"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[var(--md-primary)] px-4 text-xs font-semibold text-[var(--md-on-primary)]"
               >
                 {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                 {copied ? "Tersalin" : "Salin Info Login"}
@@ -157,7 +157,7 @@ export function AdminTeacherAccountModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="min-h-[38px] rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-4 text-xs font-semibold"
+                className="min-h-[38px] rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-4 text-xs font-semibold"
               >
                 Tutup
               </button>
@@ -214,14 +214,14 @@ export function AdminTeacherAccountModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="min-h-[38px] rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-4 text-xs font-semibold"
+                className="min-h-[38px] rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-4 text-xs font-semibold"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="min-h-[38px] rounded-full bg-[var(--md-primary)] px-4 text-xs font-semibold text-[var(--md-on-primary)] transition hover:opacity-90 disabled:opacity-50"
+                className="min-h-[38px] rounded-xl bg-[var(--md-primary)] px-4 text-xs font-semibold text-[var(--md-on-primary)] transition hover:opacity-90 disabled:opacity-50"
               >
                 {submitting ? "Menyimpan..." : "Simpan Perubahan"}
               </button>
