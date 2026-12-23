@@ -7,11 +7,14 @@ import {
   Calendar,
   Database,
   Download,
+  ExternalLink,
+  Eye,
   FileSpreadsheet,
   FileText,
   GraduationCap,
   KeyRound,
   Pencil,
+  Phone,
   Plus,
   RefreshCw,
   RotateCcw,
@@ -19,6 +22,7 @@ import {
   ShieldCheck,
   UserMinus,
   Users,
+  UsersRound,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -36,6 +40,7 @@ import {
 } from "@/components/AdminStudentModal";
 import { AdminAnnouncementsPanel } from "@/components/AdminAnnouncementsPanel";
 import { AdminParentAccountModal } from "@/components/AdminParentAccountModal";
+import { AdminParentDetailModal } from "@/components/AdminParentDetailModal";
 import { AdminTeacherAccountModal } from "@/components/AdminTeacherAccountModal";
 import { AttendanceTrafficChart } from "@/components/AttendanceTrafficChart";
 import { ChangePasswordModal } from "@/components/ChangePasswordModal";
@@ -45,6 +50,7 @@ import {
   getDateStringInTimeZone,
   STATUS_LABELS,
 } from "@/lib/attendance-rules";
+import { normalizeIndonesianPhone } from "@/lib/whatsapp";
 import type {
   AdminParentListItem,
   AdminProfile,
@@ -63,6 +69,7 @@ type AdminSectionTab =
   | "overview"
   | "teachers"
   | "classes"
+  | "parents"
   | "export"
   | "accounts";
 
@@ -174,6 +181,14 @@ export default function AdminDashboardPage() {
     useState<TeacherProfile | null>(null);
   const [editingAccountParent, setEditingAccountParent] =
     useState<AdminParentListItem | null>(null);
+  const [detailParent, setDetailParent] = useState<AdminParentListItem | null>(
+    null
+  );
+  const [parentDirectoryMode, setParentDirectoryMode] = useState<
+    "linked" | "unlinked"
+  >("linked");
+  const [parentDirectoryQuery, setParentDirectoryQuery] = useState("");
+  const [parentClassFilter, setParentClassFilter] = useState("ALL");
   const seenTeacherIdsRef = useRef<Set<string> | null>(null);
 
   const loadParentAccounts = useCallback(async () => {
@@ -198,7 +213,6 @@ export default function AdminDashboardPage() {
   }, []);
 
   useEffect(() => {
-    if (activeTab !== "accounts" || accountSubTab !== "parents") return;
     let active = true;
     const controller = new AbortController();
     fetch("/api/admin/parents", { cache: "no-store", signal: controller.signal })
@@ -228,7 +242,56 @@ export default function AdminDashboardPage() {
       active = false;
       controller.abort();
     };
-  }, [activeTab, accountSubTab, refreshTick]);
+  }, [refreshTick]);
+
+  const parentByStudentId = useMemo(() => {
+    const map = new Map<string, AdminParentListItem>();
+    for (const p of parentAccounts) {
+      map.set(p.student_id, p);
+    }
+    return map;
+  }, [parentAccounts]);
+
+  const unlinkedStudents = useMemo(() => {
+    const items: Array<{
+      student: StudentRecord;
+      classId: string;
+      className: string;
+    }> = [];
+    for (const cls of overview?.schoolClassesOverview ?? []) {
+      for (const stu of cls.students) {
+        if (!parentByStudentId.has(stu.id)) {
+          items.push({
+            student: stu,
+            classId: cls.schoolClass.id,
+            className: cls.schoolClass.class_name,
+          });
+        }
+      }
+    }
+    return items;
+  }, [overview, parentByStudentId]);
+
+  const totalActiveStudentsCount = useMemo(() => {
+    let total = 0;
+    for (const cls of overview?.schoolClassesOverview ?? []) {
+      total += cls.students.length;
+    }
+    return total;
+  }, [overview]);
+
+  const linkedActiveStudentsCount = Math.max(
+    0,
+    totalActiveStudentsCount - unlinkedStudents.length
+  );
+  const parentCoveragePct =
+    totalActiveStudentsCount > 0
+      ? Math.round((linkedActiveStudentsCount / totalActiveStudentsCount) * 100)
+      : 0;
+  const parentResetPasswordCount = useMemo(
+    () => parentAccounts.filter((p) => p.is_default_password).length,
+    [parentAccounts]
+  );
 
   const silentRefresh = useCallback(() => {
     setRefreshTick((t) => t + 1);
@@ -592,6 +655,13 @@ export default function AdminDashboardPage() {
                   count: overview?.schoolClassesOverview.length ?? 0,
                 },
                 {
+                  key: "parents" as const,
+                  labelShort: "Wali",
+                  labelFull: "Wali Murid",
+                  icon: UsersRound,
+                  count: parentAccounts.length,
+                },
+                {
                   key: "export" as const,
                   labelShort: "Ekspor",
                   labelFull: "Ekspor",
@@ -603,7 +673,8 @@ export default function AdminDashboardPage() {
                   labelShort: "Akun",
                   labelFull: "Akun",
                   icon: KeyRound,
-                  count: overview?.teachers.length ?? 0,
+                  count:
+                    (overview?.teachers.length ?? 0) + parentAccounts.length,
                 },
               ] as const
             ).map((item) => {
@@ -668,6 +739,7 @@ export default function AdminDashboardPage() {
                 {activeTab === "overview" && `Semester Ganjil · ${dateStr}`}
                 {activeTab === "teachers" && "Monitoring Guru"}
                 {activeTab === "classes" && "Kelas & Siswa"}
+                {activeTab === "parents" && "Data Wali Murid"}
                 {activeTab === "export" && `Ekspor Laporan · ${dateStr}`}
                 {activeTab === "accounts" && "Akun Pengguna"}
               </span>
@@ -675,6 +747,8 @@ export default function AdminDashboardPage() {
                 {activeTab === "overview" && "Kehadiran sekolah hari ini"}
                 {activeTab === "teachers" && "Data absen dari setiap guru"}
                 {activeTab === "classes" && "Semua kelas beserta nama siswa"}
+                {activeTab === "parents" &&
+                  "Daftar wali murid beserta data anak"}
                 {activeTab === "export" && "Unduh laporan Excel & PDF"}
                 {activeTab === "accounts" && "Kelola akun guru & wali murid"}
               </h2>
@@ -685,10 +759,12 @@ export default function AdminDashboardPage() {
                   "Rekaman scan barcode & input manual dari aplikasi Android, terisolasi per guru."}
                 {activeTab === "classes" &&
                   "Direktori rombel, wali kelas, guru bidang, dan daftar siswa dengan barcode statis."}
+                {activeTab === "parents" &&
+                  "Cek data akun wali murid, relasi nama anak, kontak WA, barcode, serta siswa yang belum aktivasi akun."}
                 {activeTab === "export" &&
                   "Pilih grup laporan sekolah atau laporan bulanan per guru untuk diunduh dalam format Excel maupun PDF."}
                 {activeTab === "accounts" &&
-                  "Daftar akun guru terbaru dari aplikasi Android. Ubah username atau reset sandi bila guru lupa."}
+                  "Ubah username, reset kata sandi, atau hapus tautan NIS untuk akun guru dan wali murid."}
               </p>
             </div>
 
@@ -1462,10 +1538,36 @@ export default function AdminDashboardPage() {
                                   </span>
                                 </td>
                                 <td className="p-3 text-[var(--md-on-surface-variant)]">
-                                  {student.parent_name || "-"}{" "}
-                                  {student.parent_wa_number
-                                    ? `(${student.parent_wa_number})`
-                                    : ""}
+                                  <div>
+                                    {student.parent_name || "-"}{" "}
+                                    {student.parent_wa_number
+                                      ? `(${student.parent_wa_number})`
+                                      : ""}
+                                  </div>
+                                  {(() => {
+                                    const linkedParent = parentByStudentId.get(
+                                      student.id
+                                    );
+                                    if (!linkedParent) {
+                                      return (
+                                        <span className="mt-1 inline-flex rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-2 py-0.5 text-[10px] font-medium text-[var(--md-on-surface-variant)]">
+                                          Belum ada akun wali
+                                        </span>
+                                      );
+                                    }
+                                    return (
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setDetailParent(linkedParent)
+                                        }
+                                        className="mt-1 inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-[#2A6DF4] transition hover:bg-sky-100"
+                                      >
+                                        <UsersRound className="h-2.5 w-2.5" />
+                                        Akun: {linkedParent.username}
+                                      </button>
+                                    );
+                                  })()}
                                 </td>
                                 <td className="p-3 text-right">
                                   <div className="inline-flex items-center gap-1 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] p-0.5">
@@ -1727,6 +1829,394 @@ export default function AdminDashboardPage() {
               </div>
             </section>
           )}
+          {/* SECTION 4B: PARENT & CHILD DIRECTORY (READ-ONLY + DETAIL MODAL) */}
+          {activeTab === "parents" && (
+            <section className="mt-5 space-y-4">
+              {/* KPI Strip */}
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <div className="md3-card p-4">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--md-on-surface-variant)]">
+                    Total Akun Wali
+                  </p>
+                  <p className="mt-1 text-2xl font-extrabold tabular-nums text-[#2A6DF4]">
+                    {parentAccounts.length}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-[var(--md-on-surface-variant)]">
+                    Terdaftar di aplikasi Android
+                  </p>
+                </div>
+                <div className="md3-card p-4">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--md-on-surface-variant)]">
+                    Belum Aktivasi
+                  </p>
+                  <p className="mt-1 text-2xl font-extrabold tabular-nums text-amber-700">
+                    {unlinkedStudents.length}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-[var(--md-on-surface-variant)]">
+                    Siswa aktif tanpa akun wali
+                  </p>
+                </div>
+                <div className="md3-card p-4">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--md-on-surface-variant)]">
+                    Cakupan Aktivasi
+                  </p>
+                  <p className="mt-1 text-2xl font-extrabold tabular-nums text-emerald-700">
+                    {parentCoveragePct}%
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-[var(--md-on-surface-variant)]">
+                    {linkedActiveStudentsCount} dari {totalActiveStudentsCount} siswa aktif
+                  </p>
+                </div>
+                <div className="md3-card p-4">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--md-on-surface-variant)]">
+                    Sandi Reset Admin
+                  </p>
+                  <p className="mt-1 text-2xl font-extrabold tabular-nums text-rose-700">
+                    {parentResetPasswordCount}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-[var(--md-on-surface-variant)]">
+                    Atur sandi di tab Akun
+                  </p>
+                </div>
+              </div>
+
+              <div className="md3-card p-4 sm:p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--md-outline-variant)] pb-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setParentDirectoryMode("linked")}
+                      className={`min-h-[36px] rounded-full px-4 text-xs font-bold transition ${
+                        parentDirectoryMode === "linked"
+                          ? "bg-[var(--md-primary)] text-[var(--md-on-primary)]"
+                          : "border border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[var(--md-on-surface-variant)]"
+                      }`}
+                    >
+                      Sudah Aktivasi ({parentAccounts.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setParentDirectoryMode("unlinked")}
+                      className={`min-h-[36px] rounded-full px-4 text-xs font-bold transition ${
+                        parentDirectoryMode === "unlinked"
+                          ? "bg-[var(--md-primary)] text-[var(--md-on-primary)]"
+                          : "border border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[var(--md-on-surface-variant)]"
+                      }`}
+                    >
+                      Belum Aktivasi ({unlinkedStudents.length})
+                    </button>
+                  </div>
+
+                  <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+                    <select
+                      aria-label="Filter kelas wali murid"
+                      value={parentClassFilter}
+                      onChange={(e) => setParentClassFilter(e.target.value)}
+                      className="min-h-[36px] rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 text-xs font-semibold outline-none"
+                    >
+                      <option value="ALL">Semua Kelas</option>
+                      {(overview?.schoolClassesOverview ?? []).map((cls) => (
+                        <option
+                          key={cls.schoolClass.id}
+                          value={cls.schoolClass.class_name}
+                        >
+                          Kelas {cls.schoolClass.class_name}
+                        </option>
+                      ))}
+                    </select>
+                    <div className="flex flex-1 items-center gap-2 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 py-2 sm:w-72">
+                      <Search className="h-4 w-4 shrink-0 text-[var(--md-on-surface-variant)]" />
+                      <input
+                        value={parentDirectoryQuery}
+                        onChange={(e) =>
+                          setParentDirectoryQuery(e.target.value)
+                        }
+                        placeholder="Cari wali, WA, anak, NIS, barcode..."
+                        className="w-full bg-transparent text-xs outline-none"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {parentError && (
+                  <div className="rounded-xl border border-[#EBC7CC] bg-[#F7E3E5] px-3 py-2 text-xs font-semibold text-[#8E2A3A]">
+                    {parentError}
+                  </div>
+                )}
+
+                {parentLoading && parentAccounts.length === 0 ? (
+                  <AdminTableSkeleton rows={5} cols={6} />
+                ) : parentDirectoryMode === "linked" ? (
+                  <div className="overflow-x-auto rounded-2xl border border-[var(--md-outline-variant)]">
+                    <table className="w-full min-w-[820px] text-left text-xs">
+                      <thead className="bg-[var(--md-surface)] text-[11px] uppercase text-[var(--md-on-surface-variant)]">
+                        <tr>
+                          <th className="p-3 w-12">No</th>
+                          <th className="p-3">Wali Murid &amp; Kontak WA</th>
+                          <th className="p-3">Akun Login</th>
+                          <th className="p-3">Anak &amp; Kelas</th>
+                          <th className="p-3">Barcode Statis</th>
+                          <th className="p-3 text-right">Detail</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[var(--md-outline-variant)] bg-[var(--md-surface)]">
+                        {(() => {
+                          const q = parentDirectoryQuery.trim().toLowerCase();
+                          const rows = parentAccounts.filter((p) => {
+                            if (
+                              parentClassFilter !== "ALL" &&
+                              p.class_name !== parentClassFilter
+                            ) {
+                              return false;
+                            }
+                            if (!q) return true;
+                            return (
+                              p.full_name.toLowerCase().includes(q) ||
+                              p.phone_number.toLowerCase().includes(q) ||
+                              p.username.toLowerCase().includes(q) ||
+                              p.email.toLowerCase().includes(q) ||
+                              p.student_name.toLowerCase().includes(q) ||
+                              p.student_nis.toLowerCase().includes(q) ||
+                              p.class_name.toLowerCase().includes(q) ||
+                              p.student_barcode_value
+                                .toLowerCase()
+                                .includes(q) ||
+                              (p.student_parent_name ?? "")
+                                .toLowerCase()
+                                .includes(q) ||
+                              (p.student_parent_wa_number ?? "")
+                                .toLowerCase()
+                                .includes(q)
+                            );
+                          });
+                          if (rows.length === 0) {
+                            return (
+                              <tr>
+                                <td
+                                  colSpan={6}
+                                  className="p-6 text-center text-[var(--md-on-surface-variant)]"
+                                >
+                                  Belum ada data wali murid yang cocok.
+                                </td>
+                              </tr>
+                            );
+                          }
+                          return rows.map((p, idx) => {
+                            const normalizedWa = normalizeIndonesianPhone(
+                              p.phone_number
+                            );
+                            const normalizedMasterWa = normalizeIndonesianPhone(
+                              p.student_parent_wa_number
+                            );
+                            const waDifferent =
+                              Boolean(normalizedWa) &&
+                              Boolean(normalizedMasterWa) &&
+                              normalizedWa !== normalizedMasterWa;
+                            return (
+                              <tr key={p.user_id}>
+                                <td className="p-3 tabular-nums text-[var(--md-on-surface-variant)]">
+                                  {idx + 1}
+                                </td>
+                                <td className="p-3">
+                                  <div className="font-semibold">
+                                    {p.full_name}
+                                  </div>
+                                  <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10.5px] text-[var(--md-on-surface-variant)]">
+                                    {normalizedWa ? (
+                                      <a
+                                        href={`https://wa.me/${normalizedWa}`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="inline-flex items-center gap-1 font-semibold text-[#2A6DF4] hover:underline"
+                                      >
+                                        <Phone className="h-2.5 w-2.5" />
+                                        {p.phone_number}
+                                        <ExternalLink className="h-2.5 w-2.5" />
+                                      </a>
+                                    ) : (
+                                      <span>WA: -</span>
+                                    )}
+                                    {waDifferent && (
+                                      <span className="rounded-full border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[9.5px] font-bold text-amber-800">
+                                        Beda dgn master
+                                      </span>
+                                    )}
+                                  </div>
+                                </td>
+                                <td className="p-3">
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <span className="rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-2.5 py-0.5 font-mono-code text-[11px] font-semibold">
+                                      {p.username}
+                                    </span>
+                                    {p.is_default_password && (
+                                      <span className="rounded-full border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[9.5px] font-bold text-amber-800">
+                                        Reset
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="mt-0.5 text-[10.5px] text-[var(--md-on-surface-variant)]">
+                                    {p.email}
+                                  </div>
+                                </td>
+                                <td className="p-3">
+                                  <div className="font-semibold text-[var(--md-primary)]">
+                                    {p.student_name}
+                                  </div>
+                                  <div className="mt-0.5 text-[10.5px] text-[var(--md-on-surface-variant)]">
+                                    NIS {p.student_nis} · Kelas {p.class_name}
+                                    {!p.student_is_active ? " (Nonaktif)" : ""}
+                                  </div>
+                                </td>
+                                <td className="p-3 font-mono-code text-[11px]">
+                                  <span className="rounded bg-[var(--md-surface-container)] px-2 py-0.5">
+                                    {p.student_barcode_value}
+                                  </span>
+                                </td>
+                                <td className="p-3 text-right">
+                                  <button
+                                    type="button"
+                                    onClick={() => setDetailParent(p)}
+                                    className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-3 text-[11px] font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
+                                  >
+                                    <Eye className="h-3.5 w-3.5 text-[var(--md-primary)]" />
+                                    Lihat Detail
+                                  </button>
+                                </td>
+                              </tr>
+                            );
+                          });
+                        })()}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto rounded-2xl border border-[var(--md-outline-variant)]">
+                    <table className="w-full min-w-[760px] text-left text-xs">
+                      <thead className="bg-[var(--md-surface)] text-[11px] uppercase text-[var(--md-on-surface-variant)]">
+                        <tr>
+                          <th className="p-3 w-12">No</th>
+                          <th className="p-3">Nama Siswa &amp; NIS</th>
+                          <th className="p-3">Kelas</th>
+                          <th className="p-3">Nama Orang Tua (Master)</th>
+                          <th className="p-3">No. WA Terdaftar</th>
+                          <th className="p-3">Barcode Statis</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[var(--md-outline-variant)] bg-[var(--md-surface)]">
+                        {(() => {
+                          const q = parentDirectoryQuery.trim().toLowerCase();
+                          const rows = unlinkedStudents.filter((item) => {
+                            if (
+                              parentClassFilter !== "ALL" &&
+                              item.className !== parentClassFilter
+                            ) {
+                              return false;
+                            }
+                            if (!q) return true;
+                            return (
+                              item.student.full_name
+                                .toLowerCase()
+                                .includes(q) ||
+                              item.student.nis.toLowerCase().includes(q) ||
+                              item.className.toLowerCase().includes(q) ||
+                              item.student.barcode_value
+                                .toLowerCase()
+                                .includes(q) ||
+                              (item.student.parent_name ?? "")
+                                .toLowerCase()
+                                .includes(q) ||
+                              (item.student.parent_wa_number ?? "")
+                                .toLowerCase()
+                                .includes(q)
+                            );
+                          });
+                          if (rows.length === 0) {
+                            return (
+                              <tr>
+                                <td
+                                  colSpan={6}
+                                  className="p-6 text-center text-[var(--md-on-surface-variant)]"
+                                >
+                                  Semua siswa yang cocok sudah memiliki akun
+                                  Wali Murid.
+                                </td>
+                              </tr>
+                            );
+                          }
+                          return rows.map((item, idx) => {
+                            const normalizedWa = normalizeIndonesianPhone(
+                              item.student.parent_wa_number
+                            );
+                            return (
+                              <tr key={item.student.id}>
+                                <td className="p-3 tabular-nums text-[var(--md-on-surface-variant)]">
+                                  {idx + 1}
+                                </td>
+                                <td className="p-3">
+                                  <div className="font-semibold">
+                                    {item.student.full_name}
+                                  </div>
+                                  <div className="mt-0.5 font-mono-code text-[10.5px] text-[var(--md-on-surface-variant)]">
+                                    NIS {item.student.nis}
+                                  </div>
+                                </td>
+                                <td className="p-3 font-semibold">
+                                  {item.className}
+                                </td>
+                                <td className="p-3">
+                                  {item.student.parent_name || "-"}
+                                </td>
+                                <td className="p-3">
+                                  {normalizedWa ? (
+                                    <a
+                                      href={`https://wa.me/${normalizedWa}`}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="inline-flex items-center gap-1 font-semibold text-[#2A6DF4] hover:underline"
+                                    >
+                                      <Phone className="h-3 w-3" />
+                                      {item.student.parent_wa_number}
+                                      <ExternalLink className="h-2.5 w-2.5" />
+                                    </a>
+                                  ) : (
+                                    <span className="inline-flex rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700">
+                                      Belum ada WA
+                                    </span>
+                                  )}
+                                </td>
+                                <td className="p-3 font-mono-code text-[11px]">
+                                  <span className="rounded bg-[var(--md-surface-container)] px-2 py-0.5">
+                                    {item.student.barcode_value}
+                                  </span>
+                                </td>
+                              </tr>
+                            );
+                          });
+                        })()}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+
+                <p className="text-[11px] text-[var(--md-on-surface-variant)]">
+                  Perlu mengubah username, mereset kata sandi, atau melepas
+                  tautan NIS akun wali? Gunakan tab{" "}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAccountSubTab("parents");
+                      setActiveTab("accounts");
+                    }}
+                    className="font-bold text-[#2A6DF4] hover:underline"
+                  >
+                    Akun → Akun Wali Murid
+                  </button>
+                  .
+                </p>
+              </div>
+            </section>
+          )}
+
           {/* SECTION 5: TEACHER & PARENT ACCOUNTS MANAGEMENT */}
           {activeTab === "accounts" && (
             <section className="mt-5 md3-card p-4 sm:p-5 space-y-4">
@@ -2041,6 +2531,20 @@ export default function AdminDashboardPage() {
           )}
           </div>
         </main>
+
+      {detailParent && (
+        <AdminParentDetailModal
+          key={detailParent.user_id}
+          parent={detailParent}
+          onClose={() => setDetailParent(null)}
+          onOpenCredentialsInAccounts={(target) => {
+            setDetailParent(null);
+            setAccountSubTab("parents");
+            setActiveTab("accounts");
+            setEditingAccountParent(target);
+          }}
+        />
+      )}
 
       {editingAccountParent && (
         <AdminParentAccountModal

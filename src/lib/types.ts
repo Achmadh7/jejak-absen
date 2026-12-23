@@ -141,6 +141,26 @@ export interface AdminParentListItem extends ParentProfile {
   class_name: string;
   grade_level: number;
   student_is_active: boolean;
+  student_barcode_value: string;
+  student_barcode_format: BarcodeFormat;
+  student_parent_name: string | null;
+  student_parent_wa_number: string | null;
+}
+
+export interface AdminParentDetailPayload {
+  parent: ParentProfile;
+  student:
+    | (ParentLinkedStudent & {
+        barcode_value: string;
+        barcode_format: BarcodeFormat;
+      })
+    | null;
+  teachers: ParentTeacherContact[];
+  month: number;
+  year: number;
+  monthlySummary: ParentMonthlySummary;
+  recentLogs: ParentAttendanceItem[];
+  leaveRequests: LeaveRequestRecord[];
 }
 
 export interface TeacherPrivateSettings {

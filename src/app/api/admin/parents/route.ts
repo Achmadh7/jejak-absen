@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAdminUser } from "@/lib/supabase/auth-guard";
 import { createServiceRoleSupabaseClient } from "@/lib/supabase/server";
-import type { AdminParentListItem } from "@/lib/types";
+import type { AdminParentListItem, BarcodeFormat } from "@/lib/types";
 
 export async function GET(request: Request) {
   const auth = await requireAdminUser(request);
@@ -27,7 +27,9 @@ export async function GET(request: Request) {
           .order("created_at", { ascending: false }),
         adminClient
           .from("students")
-          .select("id, nis, full_name, grade_level, school_class_id, is_active"),
+          .select(
+            "id, nis, full_name, grade_level, school_class_id, is_active, barcode_value, barcode_format, parent_name, parent_wa_number"
+          ),
         adminClient.from("school_classes").select("id, class_name"),
       ]);
 
@@ -61,6 +63,12 @@ export async function GET(request: Request) {
         class_name: className,
         grade_level: Number(stu?.grade_level ?? 0),
         student_is_active: Boolean(stu?.is_active ?? false),
+        student_barcode_value: (stu?.barcode_value as string) ?? "-",
+        student_barcode_format: ((stu?.barcode_format as BarcodeFormat) ??
+          "QR_CODE") as BarcodeFormat,
+        student_parent_name: (stu?.parent_name as string | null) ?? null,
+        student_parent_wa_number:
+          (stu?.parent_wa_number as string | null) ?? null,
       };
     });
 

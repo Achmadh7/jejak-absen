@@ -1,7 +1,161 @@
 import { NextResponse } from "next/server";
-import { parseLoginIdentifier } from "@/lib/attendance-rules";
+import {
+  getDateStringInTimeZone,
+  parseLoginIdentifier,
+} from "@/lib/attendance-rules";
+import {
+  getParentAndStudentContext,
+  getParentMonthlyHistory,
+} from "@/lib/server-parent";
 import { requireAdminUser } from "@/lib/supabase/auth-guard";
 import { createServiceRoleSupabaseClient } from "@/lib/supabase/server";
+import type {
+  AdminParentDetailPayload,
+  BarcodeFormat,
+  LeaveRequestRecord,
+} from "@/lib/types";
+
+export async function GET(
+  request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  const auth = await requireAdminUser(request);
+  if (!auth.ok) return auth.response;
+
+  const adminClient = createServiceRoleSupabaseClient();
+  if (!adminClient) {
+    return NextResponse.json(
+      {
+        error:
+          "Konfigurasi server (SUPABASE_SERVICE_ROLE_KEY) belum diatur di Environment Variables Vercel.",
+      },
+      { status: 503 }
+    );
+  }
+
+  const { id } = await context.params;
+  if (!id?.trim()) {
+    return NextResponse.json(
+      { error: "ID akun wali murid tidak valid." },
+      { status: 400 }
+    );
+  }
+
+  const todayStr = getDateStringInTimeZone(new Date());
+  const [defaultYear, defaultMonth] = todayStr.split("-").map(Number);
+  const { searchParams } = new URL(request.url);
+  const rawMonth = Number(searchParams.get("month"));
+  const rawYear = Number(searchParams.get("year"));
+  const month =
+    Number.isInteger(rawMonth) && rawMonth >= 1 && rawMonth <= 12
+      ? rawMonth
+      : defaultMonth;
+  const year =
+    Number.isInteger(rawYear) && rawYear >= 2020 && rawYear <= 2100
+      ? rawYear
+      : defaultYear;
+
+  try {
+    const ctx = await getParentAndStudentContext(adminClient, id);
+    if (!ctx.parent) {
+      return NextResponse.json(
+        { error: "Akun Wali Murid tidak ditemukan." },
+        { status: 404 }
+      );
+    }
+
+    if (!ctx.student) {
+      const payload: AdminParentDetailPayload = {
+        parent: ctx.parent,
+        student: null,
+        teachers: [],
+        month,
+        year,
+        monthlySummary: {
+          totalRecorded: 0,
+          hadirCount: 0,
+          sakitCount: 0,
+          izinCount: 0,
+          alpaCount: 0,
+          presentPercentage: 0,
+        },
+        recentLogs: [],
+        leaveRequests: [],
+      };
+      return NextResponse.json(payload, {
+        headers: { "Cache-Control": "private, no-store" },
+      });
+    }
+
+    const [{ data: barcodeRow }, history, { data: leaveData }] =
+      await Promise.all([
+        adminClient
+          .from("students")
+          .select("barcode_value, barcode_format")
+          .eq("id", ctx.student.id)
+          .maybeSingle(),
+        getParentMonthlyHistory(adminClient, ctx.student.id, month, year),
+        adminClient
+          .from("leave_requests")
+          .select("*")
+          .eq("student_id", ctx.student.id)
+          .order("request_date", { ascending: false })
+          .limit(10),
+      ]);
+
+    const rawLeaves = (leaveData as LeaveRequestRecord[] | null) ?? [];
+    const reviewerIds = [
+      ...new Set(
+        rawLeaves
+          .map((l) => l.reviewed_by_teacher_id)
+          .filter((tid): tid is string => Boolean(tid))
+      ),
+    ];
+
+    const reviewerMap = new Map<string, string>();
+    if (reviewerIds.length > 0) {
+      const { data: reviewers } = await adminClient
+        .from("teachers")
+        .select("id, name")
+        .in("id", reviewerIds);
+      for (const t of reviewers ?? []) {
+        reviewerMap.set(t.id as string, t.name as string);
+      }
+    }
+
+    const leaveRequests: LeaveRequestRecord[] = rawLeaves.map((l) => ({
+      ...l,
+      reviewed_by_name: l.reviewed_by_teacher_id
+        ? (reviewerMap.get(l.reviewed_by_teacher_id) ?? null)
+        : null,
+    }));
+
+    const payload: AdminParentDetailPayload = {
+      parent: ctx.parent,
+      student: {
+        ...ctx.student,
+        barcode_value: (barcodeRow?.barcode_value as string) ?? "-",
+        barcode_format: ((barcodeRow?.barcode_format as BarcodeFormat) ??
+          "QR_CODE") as BarcodeFormat,
+      },
+      teachers: ctx.teachers,
+      month,
+      year,
+      monthlySummary: history.summary,
+      recentLogs: history.items.slice(0, 30),
+      leaveRequests,
+    };
+
+    return NextResponse.json(payload, {
+      headers: { "Cache-Control": "private, no-store" },
+    });
+  } catch {
+    return NextResponse.json(
+      { error: "Gagal memuat detail Wali Murid dan anak." },
+      { status: 500 }
+    );
+  }
+}
 
 export async function PATCH(
   request: Request,
