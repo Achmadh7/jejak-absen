@@ -18,3 +18,12 @@
 -keepclasseswithmembers class <1>$Companion {
     kotlinx.serialization.KSerializer serializer(...);
 }
+
+# Preserve ML Kit ComponentRegistrars instantiated via reflection (R8 strips <init>())
+-keep class * implements com.google.firebase.components.ComponentRegistrar {
+    public <init>();
+    public java.util.List getComponents();
+}
+-keep class com.google.mlkit.common.internal.MlKitInitProvider { public <init>(); }
+-keep class com.google.mlkit.common.internal.MlKitComponentDiscoveryService { public <init>(); }
+-keep class com.google.mlkit.vision.barcode.internal.** { *; }

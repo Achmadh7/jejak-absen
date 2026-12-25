@@ -290,7 +290,7 @@ fun SettingsScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(
-                        text = "Keamanan Akun (@${teacher.emailPrefix})",
+                        text = "Keamanan Akun (@${teacher.emailPrefix}) · v${id.sch.sdn1.absensi.BuildConfig.VERSION_NAME}",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold
                     )

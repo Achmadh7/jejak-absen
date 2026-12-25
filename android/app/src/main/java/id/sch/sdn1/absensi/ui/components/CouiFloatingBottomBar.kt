@@ -58,84 +58,91 @@ fun <T> CouiFloatingBottomBar(
 ) {
     val selectedIndex = items.indexOfFirst { it.key == selectedKey }.coerceAtLeast(0)
 
-    Box(
+    Column(
         modifier = modifier
             .fillMaxWidth()
-            .navigationBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        contentAlignment = Alignment.Center
+            .background(JejakColors.SurfaceContainer)
     ) {
-        Surface(
+        androidx.compose.material3.HorizontalDivider(color = JejakColors.OutlineVariant)
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .border(1.dp, JejakColors.FloatingBarBorder, CircleShape),
-            shape = CircleShape,
-            color = JejakColors.FloatingBarBg,
-            shadowElevation = 12.dp
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            contentAlignment = Alignment.Center
         ) {
-            BoxWithConstraints(
+            Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(6.dp)
+                    .border(1.dp, JejakColors.FloatingBarBorder, CircleShape),
+                shape = CircleShape,
+                color = JejakColors.FloatingBarBg,
+                shadowElevation = 10.dp
             ) {
-                val count = items.size.coerceAtLeast(1)
-                val slotWidth = maxWidth / count
-                val bubbleOffset by animateDpAsState(
-                    targetValue = slotWidth * selectedIndex,
-                    animationSpec = couiSpring(),
-                    label = "coui_bubble_slide"
-                )
-
-                // Single sliding capsule indicator behind tab items
-                Box(
+                BoxWithConstraints(
                     modifier = Modifier
-                        .offset(x = bubbleOffset)
-                        .width(slotWidth)
-                        .height(50.dp)
-                        .clip(CircleShape)
-                        .background(activeBubbleColor)
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
+                        .fillMaxWidth()
+                        .padding(6.dp)
                 ) {
-                    items.forEach { item ->
-                        val selected = item.key == selectedKey
-                        val contentColor by animateColorAsState(
-                            targetValue = if (selected) activeContentColor else JejakColors.OnSurfaceVariant,
-                            animationSpec = tween(durationMillis = 180),
-                            label = "coui_bubble_fg"
-                        )
-                        val interactionSource = remember { MutableInteractionSource() }
+                    val count = items.size.coerceAtLeast(1)
+                    val slotWidth = maxWidth / count
+                    val bubbleOffset by animateDpAsState(
+                        targetValue = slotWidth * selectedIndex,
+                        animationSpec = couiSpring(),
+                        label = "coui_bubble_slide"
+                    )
 
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(50.dp)
-                                .clip(CircleShape)
-                                .clickable(
-                                    interactionSource = interactionSource,
-                                    indication = null,
-                                    onClick = { onSelect(item.key) }
-                                ),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center
-                        ) {
-                            Icon(
-                                imageVector = item.icon,
-                                contentDescription = item.label,
-                                tint = contentColor,
-                                modifier = Modifier.size(20.dp)
+                    // Single sliding capsule indicator behind tab items
+                    Box(
+                        modifier = Modifier
+                            .offset(x = bubbleOffset)
+                            .width(slotWidth)
+                            .height(50.dp)
+                            .clip(CircleShape)
+                            .background(activeBubbleColor)
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        items.forEach { item ->
+                            val selected = item.key == selectedKey
+                            val contentColor by animateColorAsState(
+                                targetValue = if (selected) activeContentColor else JejakColors.OnSurfaceVariant,
+                                animationSpec = tween(durationMillis = 180),
+                                label = "coui_bubble_fg"
                             )
-                            Text(
-                                text = item.label,
-                                fontSize = 10.5.sp,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                color = contentColor,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                            val interactionSource = remember { MutableInteractionSource() }
+
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(50.dp)
+                                    .clip(CircleShape)
+                                    .clickable(
+                                        interactionSource = interactionSource,
+                                        indication = null,
+                                        onClick = { onSelect(item.key) }
+                                    ),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center
+                            ) {
+                                Icon(
+                                    imageVector = item.icon,
+                                    contentDescription = item.label,
+                                    tint = contentColor,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Text(
+                                    text = item.label,
+                                    fontSize = 10.5.sp,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    color = contentColor,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
                     }
                 }

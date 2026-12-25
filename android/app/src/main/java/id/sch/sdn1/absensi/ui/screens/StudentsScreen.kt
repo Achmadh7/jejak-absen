@@ -135,7 +135,7 @@ fun StudentsScreen(
                 students = res.data
             }
             is RepoResult.Error -> {
-                errorMsg = res.message
+                if (cached == null) errorMsg = res.message
             }
         }
         loading = false

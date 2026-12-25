@@ -28,6 +28,7 @@ import id.sch.sdn1.absensi.data.model.TodayAttendanceResponse
 import id.sch.sdn1.absensi.data.model.UpdateSettingsRequest
 import id.sch.sdn1.absensi.data.remote.JejakHadirApi
 import id.sch.sdn1.absensi.data.remote.parseErrorMessage
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -352,6 +353,8 @@ class AttendanceRepository(
                 }
             }
             RepoResult.Success(outFile)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             RepoResult.Error(e.localizedMessage ?: "Gagal mengunduh file laporan.")
         }
@@ -466,6 +469,8 @@ class AttendanceRepository(
     ): RepoResult<T> {
         return try {
             block()
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             RepoResult.Error(networkFallback)
         }

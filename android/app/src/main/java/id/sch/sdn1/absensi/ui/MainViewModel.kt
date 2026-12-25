@@ -192,7 +192,7 @@ class MainViewModel(
                     _uiState.update {
                         it.copy(
                             checkingAuth = false,
-                            sessionError = result.message
+                            sessionError = if (!it.isLoggedIn) result.message else null
                         )
                     }
                 }

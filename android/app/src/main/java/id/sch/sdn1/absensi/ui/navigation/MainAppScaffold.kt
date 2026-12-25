@@ -118,6 +118,7 @@ fun MainTeacherApp(
                 shadowElevation = 1.dp
             ) {
                 Column(modifier = Modifier.statusBarsPadding()) {
+                    HorizontalDivider(color = JejakColors.OutlineVariant)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
