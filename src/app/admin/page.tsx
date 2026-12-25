@@ -16,7 +16,6 @@ import {
   Pencil,
   Phone,
   Plus,
-  RefreshCw,
   RotateCcw,
   Search,
   ShieldCheck,
@@ -46,6 +45,7 @@ import { AdminTeacherAccountModal } from "@/components/AdminTeacherAccountModal"
 import { AdminTeacherClassesModal } from "@/components/AdminTeacherClassesModal";
 import { AttendanceTrafficChart } from "@/components/AttendanceTrafficChart";
 import { ChangePasswordModal } from "@/components/ChangePasswordModal";
+import { LiveClock } from "@/components/LiveClock";
 import { useAutoSync } from "@/hooks/useAutoSyncTick";
 import {
   formatTeacherClassLabel,
@@ -164,7 +164,7 @@ export default function AdminDashboardPage() {
   const [dateStr, setDateStr] = useState(() =>
     getDateStringInTimeZone(new Date())
   );
-  const [rangeDays, setRangeDays] = useState<7 | 14 | 30>(14);
+  const [rangeDays, setRangeDays] = useState<7 | 14 | 30>(7);
   const [refreshTick, setRefreshTick] = useState(0);
 
   const [loading, setLoading] = useState(true);
@@ -612,14 +612,6 @@ export default function AdminDashboardPage() {
     }
   }
 
-  function handleRefresh() {
-    setLoading(true);
-    if (selectedTeacherId && selectedClassId) {
-      setDetailLoading(true);
-    }
-    setRefreshTick((t) => t + 1);
-  }
-
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });
     router.replace("/login");
@@ -711,17 +703,7 @@ export default function AdminDashboardPage() {
                 />
               </label>
 
-              <button
-                type="button"
-                onClick={handleRefresh}
-                disabled={loading}
-                className="jh-press inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--md-outline-variant)] bg-white px-3.5 py-1.5 text-xs font-semibold text-[var(--md-on-surface)] hover:border-[var(--md-primary)] disabled:opacity-55"
-              >
-                <RefreshCw
-                  className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
-                />
-                <span>Muat Ulang</span>
-              </button>
+              <LiveClock />
             </div>
           </header>
 
@@ -735,7 +717,7 @@ export default function AdminDashboardPage() {
             {activeTab === "parents" &&
               "Cek nama wali murid, nomor WhatsApp, dan relasi anak per kelas."}
             {activeTab === "export" &&
-              "Pilih grup laporan sekolah atau laporan bulanan per guru untuk diunduh dalam format Excel maupun PDF."}
+              "Unduh rekap harian seluruh sekolah atau rekap bulanan per guru."}
             {activeTab === "accounts" &&
               "Ubah username, reset kata sandi, atau hapus tautan NIS untuk akun guru dan wali murid."}
           </p>
@@ -976,58 +958,60 @@ export default function AdminDashboardPage() {
             </div>
           )}
 
-          {/* SECTION 2: ALL TEACHERS + TEACHER ATTENDANCE DETAIL */}
+          {/* SECTION 2: ALL TEACHERS (M4 HORIZONTAL RIBBON + PILL GROUP + FULL-WIDTH DETAIL) */}
           {activeTab === "teachers" && (
-            <section className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[340px_minmax(0,1fr)]">
-              {/* Teacher Directory List */}
-              <div className="md3-card flex min-w-0 flex-col p-4">
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="flex items-center gap-2 text-sm font-bold">
-                    <Users className="h-4 w-4 text-[var(--md-primary)]" />
-                    Semua Guru ({filteredTeachers.length})
-                  </h3>
+            <section className="mt-5 space-y-4">
+              {/* Top Toolbar + Horizontal Teacher Selector Ribbon */}
+              <div className="md3-card p-4 sm:p-5 space-y-4">
+                <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                  <div className="overflow-x-auto pb-0.5">
+                    <SegmentedClipTabs<"ALL" | "HOMEROOM" | "SUBJECT" | "BOTH">
+                      ariaLabel="Filter peran guru"
+                      variant="segmented"
+                      activeKey={roleFilter}
+                      onChange={setRoleFilter}
+                      items={[
+                        {
+                          key: "ALL",
+                          label: `Semua (${overview?.teachers.length ?? 0})`,
+                        },
+                        {
+                          key: "HOMEROOM",
+                          label: `Wali Kelas (${(overview?.teachers ?? []).filter((t) => t.teacher.role_type === "HOMEROOM").length})`,
+                        },
+                        {
+                          key: "SUBJECT",
+                          label: `Guru Bidang (${(overview?.teachers ?? []).filter((t) => t.teacher.role_type === "SUBJECT").length})`,
+                        },
+                        {
+                          key: "BOTH",
+                          label: `Rangkap (${(overview?.teachers ?? []).filter((t) => t.teacher.role_type === "BOTH").length})`,
+                        },
+                      ]}
+                    />
+                  </div>
+
+                  <label className="flex min-h-[40px] w-full items-center gap-2 rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 focus-within:border-[#2A6DF4] focus-within:outline-2 focus-within:outline-[#2A6DF4]/20 lg:w-72">
+                    <span className="sr-only">Cari nama guru atau kelas</span>
+                    <Search
+                      aria-hidden="true"
+                      className="h-4 w-4 shrink-0 text-[var(--md-on-surface-variant)]"
+                    />
+                    <input
+                      value={teacherQuery}
+                      onChange={(e) => setTeacherQuery(e.target.value)}
+                      placeholder="Cari nama guru atau kelas..."
+                      className="w-full bg-transparent text-xs outline-none placeholder:text-[var(--md-on-surface-variant)]/80"
+                    />
+                  </label>
                 </div>
 
-                <div className="mt-3 flex items-center gap-2 rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3 py-2">
-                  <Search className="h-4 w-4 text-[var(--md-on-surface-variant)]" />
-                  <input
-                    value={teacherQuery}
-                    onChange={(e) => setTeacherQuery(e.target.value)}
-                    placeholder="Cari nama guru atau kelas..."
-                    className="w-full bg-transparent text-xs outline-none"
-                  />
-                </div>
-
-                <div className="mt-2.5 flex flex-wrap gap-1.5">
-                  {(["ALL", "HOMEROOM", "SUBJECT", "BOTH"] as const).map(
-                    (role) => (
-                      <button
-                        key={role}
-                        type="button"
-                        onClick={() => setRoleFilter(role)}
-                        className={`jh-press rounded-xl px-2.5 py-1.5 text-[11px] font-semibold transition ${
-                          roleFilter === role
-                            ? "bg-[var(--md-primary)] text-[var(--md-on-primary)]"
-                            : "border border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[var(--md-on-surface-variant)]"
-                        }`}
-                      >
-                        {role === "ALL" ? "Semua" : ROLE_LABEL[role]}
-                      </button>
-                    )
-                  )}
-                </div>
-
-                <div className="mt-3 max-h-[280px] space-y-2 overflow-y-auto pr-1 lg:max-h-[640px]">
-                  {loading && !overview ? (
-                    <AdminTeacherListSkeleton />
-                  ) : filteredTeachers.length === 0 ? (
-                    <p className="py-8 text-center text-xs text-[var(--md-on-surface-variant)]">
-                      Tidak ada guru yang cocok dengan filter.
-                    </p>
-                  ) : (
-                    filteredTeachers.map((item) => {
-                      const isSelected =
-                        selectedTeacherId === item.teacher.id;
+                {loading && !overview ? (
+                  <AdminTeacherListSkeleton rows={3} />
+                ) : filteredTeachers.length > 0 ? (
+                  <div className="flex items-stretch gap-2.5 overflow-x-auto pb-1">
+                    {filteredTeachers.map((item) => {
+                      const isSelected = selectedTeacherId === item.teacher.id;
                       const pct =
                         item.totals.totalStudents > 0
                           ? Math.round(
@@ -1042,22 +1026,16 @@ export default function AdminDashboardPage() {
                           key={item.teacher.id}
                           type="button"
                           onClick={() => handleSelectTeacher(item, false)}
-                          className={`w-full rounded-2xl border p-3 text-left transition ${
+                          className={`jh-press w-[224px] shrink-0 rounded-xl border p-3 text-left focus-visible:outline-2 focus-visible:outline-[#2A6DF4] ${
                             isSelected
-                              ? "border-[var(--md-primary)] bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)]"
-                              : "border-[var(--md-outline-variant)] bg-[var(--md-surface)] hover:border-[var(--md-primary)]"
+                              ? "border-[#2A6DF4] bg-[#EAF1FF]"
+                              : "border-[var(--md-outline-variant)] bg-[var(--md-surface)] hover:border-[#2A6DF4]/60 hover:bg-white"
                           }`}
                         >
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="min-w-0">
-                              <p className="truncate text-sm font-bold">
-                                {item.teacher.name}
-                              </p>
-                              <p className="text-[11px] opacity-80">
-                                @{item.teacher.email_prefix} ·{" "}
-                                {ROLE_LABEL[item.teacher.role_type]}
-                              </p>
-                            </div>
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="truncate text-xs font-bold text-[var(--md-on-surface)]">
+                              {item.teacher.name}
+                            </p>
                             <span
                               title={
                                 item.teacher.role_type === "BOTH" &&
@@ -1065,7 +1043,11 @@ export default function AdminDashboardPage() {
                                   ? `Gabungan ${item.classes.length} sesi kelas (Wali Kelas + Bidang)`
                                   : undefined
                               }
-                              className="shrink-0 rounded-full bg-[var(--md-surface-container)] px-2 py-0.5 text-[11px] font-bold tabular-nums text-[var(--md-on-surface)]"
+                              className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
+                                isSelected
+                                  ? "bg-[#2A6DF4] text-white"
+                                  : "bg-[#EEF1F6] text-[var(--md-secondary)]"
+                              }`}
                             >
                               {item.totals.recordedCount}/
                               {item.totals.totalStudents}
@@ -1075,274 +1057,306 @@ export default function AdminDashboardPage() {
                                 : ""}
                             </span>
                           </div>
-
-                          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--md-surface-container)]">
+                          <p className="mt-0.5 truncate text-[11px] text-[var(--md-on-surface-variant)]">
+                            {ROLE_LABEL[item.teacher.role_type]}
+                          </p>
+                          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white border border-[var(--md-outline-variant)]/70">
                             <div
-                              className="h-full rounded-full bg-[var(--md-primary)]"
+                              className={`h-full rounded-full ${
+                                item.totals.recordedCount === 0
+                                  ? "bg-[#94A3B8]"
+                                  : "bg-[#2A6DF4]"
+                              }`}
                               style={{ width: `${pct}%` }}
                             />
                           </div>
-
-                          <div className="mt-2 flex flex-wrap gap-1 text-[10px]">
-                            <span className="rounded bg-[var(--md-surface-container)] px-1.5 py-0.5 text-[var(--md-on-surface)]">
-                              H:{item.totals.hadirCount}
-                            </span>
-                            <span className="rounded bg-[var(--md-surface-container)] px-1.5 py-0.5 text-[var(--md-on-surface)]">
-                              S:{item.totals.sakitCount}
-                            </span>
-                            <span className="rounded bg-[var(--md-surface-container)] px-1.5 py-0.5 text-[var(--md-on-surface)]">
-                              I:{item.totals.izinCount}
-                            </span>
-                            <span className="rounded bg-[var(--md-surface-container)] px-1.5 py-0.5 text-[var(--md-on-surface)]">
-                              A:{item.totals.alpaCount}
-                            </span>
-                          </div>
                         </button>
                       );
-                    })
+                    })}
+                  </div>
+                ) : null}
+              </div>
+
+              {/* Full-Width Attendance Detail Panel */}
+              {(overview?.teachers.length ?? 0) === 0 && !loading ? (
+                <div className="rounded-2xl border border-dashed border-[#D1D5DB] bg-white px-6 py-14 text-center">
+                  <div className="mx-auto grid h-11 w-11 place-items-center rounded-xl bg-[#EAF1FF] text-[#2A6DF4]">
+                    <Users className="h-5 w-5" aria-hidden="true" />
+                  </div>
+                  <p className="mt-3.5 text-sm font-bold text-[var(--md-on-surface)]">
+                    Belum ada akun guru terdaftar
+                  </p>
+                  <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-[var(--md-on-surface-variant)]">
+                    Guru mendaftar mandiri lewat aplikasi Android Jejak Absen memakai kode pendaftaran sekolah. Setelah aktif, rekaman scan dan input manual mereka tampil otomatis di sini.
+                  </p>
+                </div>
+              ) : filteredTeachers.length === 0 && !loading ? (
+                <div className="rounded-2xl border border-dashed border-[#D1D5DB] bg-white px-6 py-12 text-center">
+                  <p className="text-sm font-bold text-[var(--md-on-surface)]">
+                    Tidak ada guru yang cocok dengan filter
+                  </p>
+                  <p className="mt-1 text-xs text-[var(--md-on-surface-variant)]">
+                    Coba ubah kategori peran atau kosongkan kata kunci pencarian.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRoleFilter("ALL");
+                      setTeacherQuery("");
+                    }}
+                    className="jh-press mt-4 inline-flex min-h-[36px] items-center rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-4 text-xs font-semibold text-[var(--md-on-surface)] hover:border-[#2A6DF4] hover:text-[#2A6DF4]"
+                  >
+                    Reset Filter
+                  </button>
+                </div>
+              ) : (
+                <div className="md3-card min-w-0 p-4 sm:p-5">
+                  {!selectedTeacherItem ? (
+                    <p className="py-12 text-center text-sm text-[var(--md-on-surface-variant)]">
+                      Pilih salah satu guru di bar atas untuk melihat rekaman scan barcode dan input manual dari aplikasinya.
+                    </p>
+                  ) : (
+                    <>
+                      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--md-outline-variant)] pb-4">
+                        <div>
+                          <span className="inline-flex items-center rounded-md bg-[var(--md-secondary-container)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--md-on-secondary-container)]">
+                            {ROLE_LABEL[selectedTeacherItem.teacher.role_type]}
+                          </span>
+                          <h3 className="mt-1.5 text-lg font-bold tracking-tight">
+                            {selectedTeacherItem.teacher.name}
+                          </h3>
+                          <p className="text-xs text-[var(--md-on-surface-variant)]">
+                            Username: @{selectedTeacherItem.teacher.email_prefix} ·{" "}
+                            Tanggal: {dateStr}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setManagingClassesTeacherId(
+                              selectedTeacherItem.teacher.id
+                            )
+                          }
+                          className="jh-press inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 text-xs font-semibold text-[var(--md-on-surface)] hover:border-[#2A6DF4] hover:text-[#2A6DF4]"
+                        >
+                          <GraduationCap className="h-4 w-4" aria-hidden="true" />
+                          Atur Kelas &amp; Peran
+                        </button>
+                      </div>
+
+                      {/* Class Context Tabs (Terpisah untuk Wali Kelas & Kelas Bidang) */}
+                      {(() => {
+                        const grouped = splitClassesByContext(
+                          selectedTeacherItem.classes.map((c) => ({
+                            ...c,
+                            context_type: c.teacherClass.context_type,
+                          }))
+                        );
+                        return (
+                          <div className="mt-4 flex flex-wrap gap-5">
+                            {grouped.homeroom.length > 0 && (
+                              <div className="space-y-1.5">
+                                <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--md-on-surface-variant)]">
+                                  Sesi Wali Kelas
+                                </p>
+                                <div className="flex flex-wrap gap-2">
+                                  {grouped.homeroom.map(
+                                    ({ teacherClass, summary }) => (
+                                      <button
+                                        key={teacherClass.id}
+                                        type="button"
+                                        onClick={() => {
+                                          setSelectedClassId(teacherClass.id);
+                                          setDetailLoading(true);
+                                        }}
+                                        className={`jh-press min-h-[36px] rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
+                                          selectedClassId === teacherClass.id
+                                            ? "bg-[var(--md-primary)] text-[var(--md-on-primary)]"
+                                            : "border border-[var(--md-outline-variant)] bg-[var(--md-surface)]"
+                                        }`}
+                                      >
+                                        {formatTeacherClassLabel(teacherClass)} (
+                                        {summary.recordedCount}/
+                                        {summary.totalStudents})
+                                      </button>
+                                    )
+                                  )}
+                                </div>
+                              </div>
+                            )}
+                            {grouped.subject.length > 0 && (
+                              <div className="space-y-1.5">
+                                <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--md-on-surface-variant)]">
+                                  Sesi Guru Bidang
+                                </p>
+                                <div className="flex flex-wrap gap-2">
+                                  {grouped.subject.map(
+                                    ({ teacherClass, summary }) => (
+                                      <button
+                                        key={teacherClass.id}
+                                        type="button"
+                                        onClick={() => {
+                                          setSelectedClassId(teacherClass.id);
+                                          setDetailLoading(true);
+                                        }}
+                                        className={`jh-press min-h-[36px] rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
+                                          selectedClassId === teacherClass.id
+                                            ? "bg-[var(--md-primary)] text-[var(--md-on-primary)]"
+                                            : "border border-[var(--md-outline-variant)] bg-[var(--md-surface)]"
+                                        }`}
+                                      >
+                                        {formatTeacherClassLabel(teacherClass)} (
+                                        {summary.recordedCount}/
+                                        {summary.totalStudents})
+                                      </button>
+                                    )
+                                  )}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })()}
+
+                      {detailLoading || !detail ? (
+                        <AdminTeacherDetailSkeleton />
+                      ) : (
+                        <>
+                          {/* Summary Strip */}
+                          <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+                            <div className="rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] p-2.5 text-center">
+                              <p className="text-[11px] text-[var(--md-on-surface-variant)]">
+                                Hadir
+                              </p>
+                              <p className="text-xl font-bold tabular-nums text-emerald-700">
+                                {detail.summary.hadirCount}
+                              </p>
+                            </div>
+                            <div className="rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] p-2.5 text-center">
+                              <p className="text-[11px] text-[var(--md-on-surface-variant)]">
+                                Sakit
+                              </p>
+                              <p className="text-xl font-bold tabular-nums text-sky-700">
+                                {detail.summary.sakitCount}
+                              </p>
+                            </div>
+                            <div className="rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] p-2.5 text-center">
+                              <p className="text-[11px] text-[var(--md-on-surface-variant)]">
+                                Izin
+                              </p>
+                              <p className="text-xl font-bold tabular-nums text-teal-700">
+                                {detail.summary.izinCount}
+                              </p>
+                            </div>
+                            <div className="rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] p-2.5 text-center">
+                              <p className="text-[11px] text-[var(--md-on-surface-variant)]">
+                                Alpa
+                              </p>
+                              <p className="text-xl font-bold tabular-nums text-rose-700">
+                                {detail.summary.alpaCount}
+                              </p>
+                            </div>
+                            <div className="col-span-2 rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] p-2.5 text-center sm:col-span-1">
+                              <p className="text-[11px] text-[var(--md-on-surface-variant)]">
+                                Belum Scan
+                              </p>
+                              <p className="text-xl font-bold tabular-nums">
+                                {detail.summary.unrecordedCount}
+                              </p>
+                            </div>
+                          </div>
+
+                          {/* Full-Width Student Log Table */}
+                          <div className="mt-4 overflow-x-auto rounded-2xl border border-[var(--md-outline-variant)]">
+                            <table className="w-full min-w-[680px] table-fixed text-left text-[13px]">
+                              <colgroup>
+                                <col className="w-[56px]" />
+                                <col className="w-[120px]" />
+                                <col className="w-[28%]" />
+                                <col className="w-[116px]" />
+                                <col className="w-[168px]" />
+                                <col />
+                              </colgroup>
+                              <thead className="border-b border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--md-on-surface-variant)]">
+                                <tr>
+                                  <th className="px-4 py-3 text-center">No</th>
+                                  <th className="px-4 py-3">NIS</th>
+                                  <th className="px-4 py-3">Nama Siswa</th>
+                                  <th className="px-4 py-3">Status</th>
+                                  <th className="px-4 py-3">Metode / Waktu</th>
+                                  <th className="px-4 py-3">Catatan</th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-[var(--md-outline-variant)] bg-white">
+                                {detail.entries.length === 0 ? (
+                                  <tr>
+                                    <td
+                                      colSpan={6}
+                                      className="px-6 py-10 text-center text-xs text-[var(--md-on-surface-variant)]"
+                                    >
+                                      Belum ada siswa terdaftar pada kelas{" "}
+                                      {detail.teacherClass.class_name}.
+                                    </td>
+                                  </tr>
+                                ) : (
+                                  detail.entries.map(({ student, log }, idx) => {
+                                    const timeText = log
+                                      ? new Intl.DateTimeFormat("id-ID", {
+                                          timeZone: "Asia/Jakarta",
+                                          hour: "2-digit",
+                                          minute: "2-digit",
+                                          hour12: false,
+                                        }).format(new Date(log.recorded_at))
+                                      : "-";
+
+                                    return (
+                                      <tr
+                                        key={student.id}
+                                        className="transition-colors hover:bg-[var(--md-surface)]/70"
+                                      >
+                                        <td className="px-4 py-3.5 text-center tabular-nums text-[var(--md-on-surface-variant)]">
+                                          {idx + 1}
+                                        </td>
+                                        <td className="px-4 py-3.5 font-mono-code text-xs text-[var(--md-on-surface-variant)]">
+                                          {student.nis}
+                                        </td>
+                                        <td className="truncate px-4 py-3.5 font-semibold">
+                                          {student.full_name}
+                                        </td>
+                                        <td className="px-4 py-3.5">
+                                          {log ? (
+                                            <span
+                                              className={`inline-flex rounded-md border px-2 py-0.5 text-[11px] font-semibold ${STATUS_BADGE[log.status]}`}
+                                            >
+                                              {STATUS_LABELS[log.status]}
+                                            </span>
+                                          ) : (
+                                            <span className="inline-flex rounded-md border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--md-on-surface-variant)]">
+                                              Belum Discan
+                                            </span>
+                                          )}
+                                        </td>
+                                        <td className="px-4 py-3.5 text-xs tabular-nums text-[var(--md-on-surface-variant)]">
+                                          {log
+                                            ? `${log.input_method === "BARCODE_SCAN" ? "Scan" : "Manual"} · ${timeText} WIB`
+                                            : "-"}
+                                        </td>
+                                        <td className="truncate px-4 py-3.5 text-xs text-[var(--md-on-surface-variant)]">
+                                          {log?.note || "-"}
+                                        </td>
+                                      </tr>
+                                    );
+                                  })
+                                )}
+                              </tbody>
+                            </table>
+                          </div>
+                        </>
+                      )}
+                    </>
                   )}
                 </div>
-              </div>
-
-              {/* Clicked Teacher App Scan Attendance Panel */}
-              <div className="md3-card min-w-0 p-4 sm:p-5">
-                {!selectedTeacherItem ? (
-                  <p className="py-12 text-center text-sm text-[var(--md-on-surface-variant)]">
-                    Pilih salah satu guru di daftar sebelah kiri untuk melihat rekaman scan barcode &amp; input manual dari aplikasinya.
-                  </p>
-                ) : (
-                  <>
-                    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--md-outline-variant)] pb-4">
-                      <div>
-                        <span className="inline-flex items-center rounded-md bg-[var(--md-secondary-container)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--md-on-secondary-container)]">
-                          {ROLE_LABEL[selectedTeacherItem.teacher.role_type]}
-                        </span>
-                        <h3 className="mt-1.5 text-lg font-bold tracking-tight">
-                          {selectedTeacherItem.teacher.name}
-                        </h3>
-                        <p className="text-xs text-[var(--md-on-surface-variant)]">
-                          Username Aplikasi: @{selectedTeacherItem.teacher.email_prefix} ·{" "}
-                          Tanggal Tampil: {dateStr}
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setManagingClassesTeacherId(
-                            selectedTeacherItem.teacher.id
-                          )
-                        }
-                        className="jh-press inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3 text-xs font-semibold text-[var(--md-on-surface)] hover:border-[#2A6DF4] hover:text-[#2A6DF4]"
-                      >
-                        <GraduationCap className="h-3.5 w-3.5" aria-hidden="true" />
-                        Atur Kelas &amp; Peran
-                      </button>
-                    </div>
-
-                    {/* Class Context Tabs (Terpisah untuk Wali Kelas & Kelas Bidang) */}
-                    {(() => {
-                      const grouped = splitClassesByContext(
-                        selectedTeacherItem.classes.map((c) => ({
-                          ...c,
-                          context_type: c.teacherClass.context_type,
-                        }))
-                      );
-                      return (
-                        <div className="mt-4 space-y-3">
-                          {grouped.homeroom.length > 0 && (
-                            <div className="space-y-1.5">
-                              <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--md-on-surface-variant)]">
-                                Sesi Wali Kelas
-                              </p>
-                              <div className="flex flex-wrap gap-2">
-                                {grouped.homeroom.map(
-                                  ({ teacherClass, summary }) => (
-                                    <button
-                                      key={teacherClass.id}
-                                      type="button"
-                                      onClick={() => {
-                                        setSelectedClassId(teacherClass.id);
-                                        setDetailLoading(true);
-                                      }}
-                                      className={`jh-press rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
-                                        selectedClassId === teacherClass.id
-                                          ? "bg-[var(--md-primary)] text-[var(--md-on-primary)]"
-                                          : "border border-[var(--md-outline-variant)] bg-[var(--md-surface)]"
-                                      }`}
-                                    >
-                                      {formatTeacherClassLabel(teacherClass)} (
-                                      {summary.recordedCount}/
-                                      {summary.totalStudents})
-                                    </button>
-                                  )
-                                )}
-                              </div>
-                            </div>
-                          )}
-                          {grouped.subject.length > 0 && (
-                            <div className="space-y-1.5">
-                              <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--md-on-surface-variant)]">
-                                Sesi Guru Bidang
-                              </p>
-                              <div className="flex flex-wrap gap-2">
-                                {grouped.subject.map(
-                                  ({ teacherClass, summary }) => (
-                                    <button
-                                      key={teacherClass.id}
-                                      type="button"
-                                      onClick={() => {
-                                        setSelectedClassId(teacherClass.id);
-                                        setDetailLoading(true);
-                                      }}
-                                      className={`jh-press rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
-                                        selectedClassId === teacherClass.id
-                                          ? "bg-[var(--md-primary)] text-[var(--md-on-primary)]"
-                                          : "border border-[var(--md-outline-variant)] bg-[var(--md-surface)]"
-                                      }`}
-                                    >
-                                      {formatTeacherClassLabel(teacherClass)} (
-                                      {summary.recordedCount}/
-                                      {summary.totalStudents})
-                                    </button>
-                                  )
-                                )}
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })()}
-
-                    {detailLoading || !detail ? (
-                      <AdminTeacherDetailSkeleton />
-                    ) : (
-                      <>
-                        {/* Summary Chips */}
-                        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
-                          <div className="rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] p-2.5 text-center">
-                            <p className="text-[11px] text-[var(--md-on-surface-variant)]">
-                              Hadir
-                            </p>
-                            <p className="text-lg font-extrabold tabular-nums text-emerald-700">
-                              {detail.summary.hadirCount}
-                            </p>
-                          </div>
-                          <div className="rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] p-2.5 text-center">
-                            <p className="text-[11px] text-[var(--md-on-surface-variant)]">
-                              Sakit
-                            </p>
-                            <p className="text-lg font-extrabold tabular-nums text-sky-700">
-                              {detail.summary.sakitCount}
-                            </p>
-                          </div>
-                          <div className="rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] p-2.5 text-center">
-                            <p className="text-[11px] text-[var(--md-on-surface-variant)]">
-                              Izin
-                            </p>
-                            <p className="text-lg font-extrabold tabular-nums text-teal-700">
-                              {detail.summary.izinCount}
-                            </p>
-                          </div>
-                          <div className="rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] p-2.5 text-center">
-                            <p className="text-[11px] text-[var(--md-on-surface-variant)]">
-                              Alpa
-                            </p>
-                            <p className="text-lg font-extrabold tabular-nums text-rose-700">
-                              {detail.summary.alpaCount}
-                            </p>
-                          </div>
-                          <div className="col-span-2 rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] p-2.5 text-center sm:col-span-1">
-                            <p className="text-[11px] text-[var(--md-on-surface-variant)]">
-                              Belum Scan
-                            </p>
-                            <p className="text-lg font-extrabold tabular-nums">
-                              {detail.summary.unrecordedCount}
-                            </p>
-                          </div>
-                        </div>
-
-                        {/* Student Log Table */}
-                        <div className="mt-4 overflow-x-auto rounded-2xl border border-[var(--md-outline-variant)]">
-                          <table className="w-full min-w-[660px] text-left text-xs">
-                            <thead className="bg-[var(--md-surface)] text-[11px] uppercase text-[var(--md-on-surface-variant)]">
-                              <tr>
-                                <th className="p-3">NIS</th>
-                                <th className="p-3">Nama Siswa</th>
-                                <th className="p-3">Status</th>
-                                <th className="p-3">Waktu</th>
-                                <th className="p-3">Metode</th>
-                                <th className="p-3">Catatan</th>
-                              </tr>
-                            </thead>
-                            <tbody className="divide-y divide-[var(--md-outline-variant)] bg-[var(--md-surface)]">
-                              {detail.entries.length === 0 ? (
-                                <tr>
-                                  <td
-                                    colSpan={6}
-                                    className="p-6 text-center text-[var(--md-on-surface-variant)]"
-                                  >
-                                    Belum ada siswa terdaftar pada kelas{" "}
-                                    {detail.teacherClass.class_name}.
-                                  </td>
-                                </tr>
-                              ) : (
-                                detail.entries.map(({ student, log }) => {
-                                  const timeText = log
-                                    ? new Intl.DateTimeFormat("id-ID", {
-                                        timeZone: "Asia/Jakarta",
-                                        hour: "2-digit",
-                                        minute: "2-digit",
-                                        hour12: false,
-                                      }).format(new Date(log.recorded_at))
-                                    : "-";
-
-                                  return (
-                                    <tr key={student.id}>
-                                      <td className="p-3 font-mono-code text-[var(--md-on-surface-variant)]">
-                                        {student.nis}
-                                      </td>
-                                      <td className="p-3 font-semibold">
-                                        {student.full_name}
-                                      </td>
-                                      <td className="p-3">
-                                        {log ? (
-                                          <span
-                                            className={`inline-flex rounded-full border px-2 py-0.5 text-[11px] font-bold ${STATUS_BADGE[log.status]}`}
-                                          >
-                                            {STATUS_LABELS[log.status]}
-                                          </span>
-                                        ) : (
-                                          <span className="inline-flex rounded-full border border-[var(--md-outline-variant)] px-2 py-0.5 text-[11px] text-[var(--md-on-surface-variant)]">
-                                            Belum Discan
-                                          </span>
-                                        )}
-                                      </td>
-                                      <td className="p-3 tabular-nums">
-                                        {log ? `${timeText} WIB` : "-"}
-                                      </td>
-                                      <td className="p-3">
-                                        {log
-                                          ? log.input_method ===
-                                            "BARCODE_SCAN"
-                                            ? "Scan Barcode"
-                                            : "Input Manual"
-                                          : "-"}
-                                      </td>
-                                      <td className="p-3 text-[var(--md-on-surface-variant)]">
-                                        {log?.note || "-"}
-                                      </td>
-                                    </tr>
-                                  );
-                                })
-                              )}
-                            </tbody>
-                          </table>
-                        </div>
-                      </>
-                    )}
-                  </>
-                )}
-              </div>
+              )}
             </section>
           )}
 
@@ -1718,189 +1732,257 @@ export default function AdminDashboardPage() {
             </section>
           )}
 
-          {/* SECTION 4: GROUPED EXPORT MENU */}
-          {activeTab === "export" && (
-            <section className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
-              {/* Group 1: School-wide Export */}
-              <div className="md3-card flex min-w-0 flex-col justify-between space-y-4 p-4 sm:p-5">
-                <div className="space-y-2">
-                  <span className="inline-flex items-center rounded-full bg-[var(--md-primary-container)] px-2.5 py-0.5 text-[10.5px] font-bold uppercase tracking-[0.08em] text-[var(--md-on-primary-container)]">
-                    Grup 1 · Laporan Sekolah
-                  </span>
-                  <h3 className="text-lg font-extrabold tracking-tight">
-                    Rekap Semua Guru &amp; Seluruh Kelas
-                  </h3>
-                  <p className="text-xs leading-relaxed text-[var(--md-on-surface-variant)]">
-                    Berisi ringkasan semua guru, daftar semua kelas &amp; siswa, serta log scan harian pada tanggal{" "}
-                    <strong className="text-[var(--md-on-surface)]">{dateStr}</strong>.
-                  </p>
-                </div>
+          {/* SECTION 4: GROUPED EXPORT MENU (Konsep E1: Baris Tugas Bertumpuk) */}
+          {activeTab === "export" &&
+            (() => {
+              const hasTeachers = (overview?.teachers ?? []).length > 0;
+              const activeDayNum = Number(dateStr.slice(8, 10));
+              const utcDate =
+                activeYearNum > 0 && activeMonthNum > 0 && activeDayNum > 0
+                  ? new Date(Date.UTC(activeYearNum, activeMonthNum - 1, activeDayNum))
+                  : null;
+              const exportDateLabel = utcDate
+                ? new Intl.DateTimeFormat("id-ID", {
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  }).format(utcDate)
+                : dateStr;
+              const exportMonthLabel = utcDate
+                ? new Intl.DateTimeFormat("id-ID", {
+                    month: "long",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  }).format(utcDate)
+                : `${String(activeMonthNum).padStart(2, "0")}/${activeYearNum}`;
+              const hasTeacherClasses =
+                (selectedTeacherItem?.classes ?? []).length > 0;
+              const canDownloadTeacher = Boolean(
+                teacherExcelUrl && teacherPdfUrl
+              );
+              const primaryActionClass =
+                "inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[var(--md-primary)] px-4 text-xs font-semibold text-[var(--md-on-primary)] whitespace-nowrap transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-primary)] focus-visible:ring-offset-2 sm:flex-none";
+              const secondaryActionClass =
+                "inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-4 text-xs font-semibold text-[var(--md-on-surface)] whitespace-nowrap transition hover:border-[var(--md-primary)] hover:text-[var(--md-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-primary)] focus-visible:ring-offset-2 sm:flex-none";
 
-                <div className="rounded-2xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] p-3.5 text-xs text-[var(--md-on-surface-variant)]">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span>Total Guru: <strong className="text-[var(--md-on-surface)]">{overview?.schoolTotals.totalTeachers ?? 0}</strong></span>
-                    <span>Total Kelas: <strong className="text-[var(--md-on-surface)]">{overview?.schoolTotals.totalClasses ?? 0}</strong></span>
-                    <span>Total Siswa: <strong className="text-[var(--md-on-surface)]">{overview?.schoolTotals.totalUniqueStudents ?? 0}</strong></span>
-                  </div>
-                </div>
+              return (
+                <section className="mt-5 md3-card divide-y divide-[var(--md-outline-variant)] overflow-hidden">
+                  {/* Row 1: Rekap Sekolah Harian */}
+                  <div className="flex flex-col gap-4 p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
+                    <div className="min-w-0 space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-sm font-bold text-[var(--md-on-surface)]">
+                          Rekap Sekolah Harian
+                        </h3>
+                        <span className="whitespace-nowrap rounded-md border border-[#D6E4FF] bg-[#EAF1FF] px-2 py-0.5 text-[11px] font-semibold text-[#1E54C7]">
+                          {exportDateLabel}
+                        </span>
+                      </div>
+                      <p className="text-xs leading-relaxed text-[var(--md-on-surface-variant)]">
+                        Ringkasan seluruh guru, daftar kelas, dan log scan harian. Total:{" "}
+                        <strong className="font-semibold tabular-nums text-[var(--md-on-surface)]">
+                          {overview?.schoolTotals.totalTeachers ?? 0}
+                        </strong>{" "}
+                        guru &middot;{" "}
+                        <strong className="font-semibold tabular-nums text-[var(--md-on-surface)]">
+                          {overview?.schoolTotals.totalClasses ?? 0}
+                        </strong>{" "}
+                        kelas &middot;{" "}
+                        <strong className="font-semibold tabular-nums text-[var(--md-on-surface)]">
+                          {overview?.schoolTotals.totalUniqueStudents ?? 0}
+                        </strong>{" "}
+                        siswa.
+                      </p>
+                    </div>
 
-                <div
-                  role="group"
-                  aria-label="Ekspor laporan sekolah"
-                  className="inline-flex w-full flex-wrap items-center gap-1 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] p-1 sm:w-auto sm:self-start"
-                >
-                  <a
-                    href={schoolExcelUrl}
-                    className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-full bg-[var(--md-primary)] px-4 py-1.5 text-xs font-semibold text-[var(--md-on-primary)] transition hover:opacity-90 sm:flex-none"
-                  >
-                    <FileSpreadsheet className="h-4 w-4 shrink-0" />
-                    Excel Sekolah (.xlsx)
-                  </a>
-                  <a
-                    href={schoolPdfUrl}
-                    className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold text-[var(--md-on-surface)] transition hover:bg-[var(--md-surface-container)] sm:flex-none"
-                  >
-                    <FileText className="h-4 w-4 shrink-0 text-[var(--md-primary)]" />
-                    PDF Sekolah (.pdf)
-                  </a>
-                </div>
-              </div>
-
-              {/* Group 2: Per-Teacher Export */}
-              <div className="md3-card flex min-w-0 flex-col justify-between space-y-4 p-4 sm:p-5">
-                <div className="space-y-2">
-                  <span className="inline-flex items-center rounded-full bg-[var(--md-secondary-container)] px-2.5 py-0.5 text-[10.5px] font-bold uppercase tracking-[0.08em] text-[var(--md-on-secondary-container)]">
-                    Grup 2 · Laporan Per Guru
-                  </span>
-                  <h3 className="text-lg font-extrabold tracking-tight">
-                    Rekap Bulanan Guru &amp; Kelas Ampuan
-                  </h3>
-                  <p className="text-xs leading-relaxed text-[var(--md-on-surface-variant)]">
-                    Pilih guru dan kelas/bidang untuk mengunduh rekap bulanan (periode{" "}
-                    <strong className="text-[var(--md-on-surface)]">
-                      {String(activeMonthNum).padStart(2, "0")}/{activeYearNum}
-                    </strong>{" "}
-                    mengikuti tanggal aktif di atas).
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div>
-                    <label
-                      htmlFor="export-teacher-select"
-                      className="mb-1 block text-[11px] font-semibold text-[var(--md-on-surface-variant)]"
+                    <div
+                      role="group"
+                      aria-label="Ekspor laporan sekolah"
+                      className="flex shrink-0 flex-wrap items-center gap-2"
                     >
-                      Pilih Guru
-                    </label>
-                    <select
-                      id="export-teacher-select"
-                      value={selectedTeacherId}
-                      onChange={(e) => {
-                        const nextId = e.target.value;
-                        const found = overview?.teachers.find(
-                          (t) => t.teacher.id === nextId
-                        );
-                        setSelectedTeacherId(nextId);
-                        setSelectedClassId(
-                          found?.classes[0]?.teacherClass.id ?? ""
-                        );
-                      }}
-                      className="min-h-[40px] w-full rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 text-xs font-semibold text-[var(--md-on-surface)] outline-none"
-                    >
-                      {(overview?.teachers ?? []).map((item) => (
-                        <option key={item.teacher.id} value={item.teacher.id}>
-                          {item.teacher.name}
-                        </option>
-                      ))}
-                    </select>
+                      <a href={schoolExcelUrl} className={primaryActionClass}>
+                        <FileSpreadsheet className="h-4 w-4 shrink-0" />
+                        <span>Unduh Excel (.xlsx)</span>
+                      </a>
+                      <a href={schoolPdfUrl} className={secondaryActionClass}>
+                        <FileText className="h-4 w-4 shrink-0" />
+                        <span>Unduh PDF (.pdf)</span>
+                      </a>
+                    </div>
                   </div>
 
-                  <div>
-                    <label
-                      htmlFor="export-class-select"
-                      className="mb-1 block text-[11px] font-semibold text-[var(--md-on-surface-variant)]"
-                    >
-                      Pilih Kelas / Bidang
-                    </label>
-                    <select
-                      id="export-class-select"
-                      value={selectedClassId}
-                      onChange={(e) => setSelectedClassId(e.target.value)}
-                      className="min-h-[40px] w-full rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 text-xs font-semibold text-[var(--md-on-surface)] outline-none"
-                    >
-                      {(selectedTeacherItem?.classes ?? []).length === 0 ? (
-                        <option value="">Belum ada kelas</option>
-                      ) : (
-                        (() => {
-                          const grouped = splitClassesByContext(
-                            (selectedTeacherItem?.classes ?? []).map((c) => ({
-                              ...c,
-                              context_type: c.teacherClass.context_type,
-                            }))
-                          );
-                          return (
-                            <>
-                              {grouped.homeroom.length > 0 && (
-                                <optgroup label="Wali Kelas">
-                                  {grouped.homeroom.map(({ teacherClass }) => (
-                                    <option
-                                      key={teacherClass.id}
-                                      value={teacherClass.id}
-                                    >
-                                      {formatTeacherClassLabel(teacherClass)}
-                                    </option>
-                                  ))}
-                                </optgroup>
+                  {/* Row 2: Rekap Bulanan per Guru */}
+                  <div className="space-y-2.5 p-4 sm:p-5">
+                    <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+                      <div className="min-w-0 flex-1 space-y-3">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="text-sm font-bold text-[var(--md-on-surface)]">
+                            Rekap Bulanan per Guru
+                          </h3>
+                          <span className="whitespace-nowrap rounded-md border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-2 py-0.5 text-[11px] font-semibold text-[var(--md-on-surface-variant)]">
+                            {exportMonthLabel}
+                          </span>
+                        </div>
+
+                        <div className="grid max-w-xl grid-cols-1 gap-2.5 sm:grid-cols-2">
+                          <div>
+                            <label
+                              htmlFor="export-teacher-select"
+                              className="mb-1 block text-[11px] font-semibold text-[var(--md-on-surface-variant)]"
+                            >
+                              Guru
+                            </label>
+                            <select
+                              id="export-teacher-select"
+                              value={hasTeachers ? selectedTeacherId : ""}
+                              disabled={!hasTeachers}
+                              onChange={(e) => {
+                                const nextId = e.target.value;
+                                const found = overview?.teachers.find(
+                                  (t) => t.teacher.id === nextId
+                                );
+                                setSelectedTeacherId(nextId);
+                                setSelectedClassId(
+                                  found?.classes[0]?.teacherClass.id ?? ""
+                                );
+                              }}
+                              className="min-h-[40px] w-full rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3 text-xs font-semibold text-[var(--md-on-surface)] outline-none transition focus-visible:ring-2 focus-visible:ring-[var(--md-primary)] focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:font-normal disabled:text-[#94A3B8]"
+                            >
+                              {!hasTeachers ? (
+                                <option value="">Belum ada guru terdaftar</option>
+                              ) : (
+                                (overview?.teachers ?? []).map((item) => (
+                                  <option
+                                    key={item.teacher.id}
+                                    value={item.teacher.id}
+                                  >
+                                    {item.teacher.name}
+                                  </option>
+                                ))
                               )}
-                              {grouped.subject.length > 0 && (
-                                <optgroup label="Guru Bidang">
-                                  {grouped.subject.map(({ teacherClass }) => (
-                                    <option
-                                      key={teacherClass.id}
-                                      value={teacherClass.id}
-                                    >
-                                      {formatTeacherClassLabel(teacherClass)}
-                                    </option>
-                                  ))}
-                                </optgroup>
-                              )}
-                            </>
-                          );
-                        })()
-                      )}
-                    </select>
-                  </div>
-                </div>
+                            </select>
+                          </div>
 
-                {teacherExcelUrl && teacherPdfUrl ? (
-                  <div
-                    role="group"
-                    aria-label="Ekspor laporan guru terpilih"
-                    className="inline-flex w-full flex-wrap items-center gap-1 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] p-1 sm:w-auto sm:self-start"
-                  >
-                    <a
-                      href={teacherExcelUrl}
-                      className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-full bg-[var(--md-primary)] px-4 py-1.5 text-xs font-semibold text-[var(--md-on-primary)] transition hover:opacity-90 sm:flex-none"
-                    >
-                      <FileSpreadsheet className="h-4 w-4 shrink-0" />
-                      Excel Guru (.xlsx)
-                    </a>
-                    <a
-                      href={teacherPdfUrl}
-                      className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold text-[var(--md-on-surface)] transition hover:bg-[var(--md-surface-container)] sm:flex-none"
-                    >
-                      <FileText className="h-4 w-4 shrink-0 text-[var(--md-primary)]" />
-                      PDF Guru (.pdf)
-                    </a>
+                          <div>
+                            <label
+                              htmlFor="export-class-select"
+                              className="mb-1 block text-[11px] font-semibold text-[var(--md-on-surface-variant)]"
+                            >
+                              Kelas / Bidang
+                            </label>
+                            <select
+                              id="export-class-select"
+                              value={hasTeacherClasses ? selectedClassId : ""}
+                              disabled={!hasTeacherClasses}
+                              onChange={(e) => setSelectedClassId(e.target.value)}
+                              className="min-h-[40px] w-full rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3 text-xs font-semibold text-[var(--md-on-surface)] outline-none transition focus-visible:ring-2 focus-visible:ring-[var(--md-primary)] focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:font-normal disabled:text-[#94A3B8]"
+                            >
+                              {!hasTeacherClasses ? (
+                                <option value="">Belum ada kelas</option>
+                              ) : (
+                                (() => {
+                                  const grouped = splitClassesByContext(
+                                    (selectedTeacherItem?.classes ?? []).map(
+                                      (c) => ({
+                                        ...c,
+                                        context_type: c.teacherClass.context_type,
+                                      })
+                                    )
+                                  );
+                                  return (
+                                    <>
+                                      {grouped.homeroom.length > 0 && (
+                                        <optgroup label="Wali Kelas">
+                                          {grouped.homeroom.map(
+                                            ({ teacherClass }) => (
+                                              <option
+                                                key={teacherClass.id}
+                                                value={teacherClass.id}
+                                              >
+                                                {formatTeacherClassLabel(
+                                                  teacherClass
+                                                )}
+                                              </option>
+                                            )
+                                          )}
+                                        </optgroup>
+                                      )}
+                                      {grouped.subject.length > 0 && (
+                                        <optgroup label="Guru Bidang">
+                                          {grouped.subject.map(
+                                            ({ teacherClass }) => (
+                                              <option
+                                                key={teacherClass.id}
+                                                value={teacherClass.id}
+                                              >
+                                                {formatTeacherClassLabel(
+                                                  teacherClass
+                                                )}
+                                              </option>
+                                            )
+                                          )}
+                                        </optgroup>
+                                      )}
+                                    </>
+                                  );
+                                })()
+                              )}
+                            </select>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div
+                        role="group"
+                        aria-label="Ekspor laporan guru terpilih"
+                        className="flex shrink-0 flex-wrap items-center gap-2"
+                      >
+                        {canDownloadTeacher && teacherExcelUrl && teacherPdfUrl ? (
+                          <>
+                            <a href={teacherExcelUrl} className={primaryActionClass}>
+                              <FileSpreadsheet className="h-4 w-4 shrink-0" />
+                              <span>Unduh Excel (.xlsx)</span>
+                            </a>
+                            <a href={teacherPdfUrl} className={secondaryActionClass}>
+                              <FileText className="h-4 w-4 shrink-0" />
+                              <span>Unduh PDF (.pdf)</span>
+                            </a>
+                          </>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              disabled
+                              className={`${primaryActionClass} cursor-not-allowed opacity-50 hover:opacity-50`}
+                            >
+                              <FileSpreadsheet className="h-4 w-4 shrink-0" />
+                              <span>Unduh Excel (.xlsx)</span>
+                            </button>
+                            <button
+                              type="button"
+                              disabled
+                              className={`${secondaryActionClass} cursor-not-allowed opacity-50 hover:border-[var(--md-outline-variant)] hover:text-[var(--md-on-surface)]`}
+                            >
+                              <FileText className="h-4 w-4 shrink-0" />
+                              <span>Unduh PDF (.pdf)</span>
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+
+                    {!canDownloadTeacher && (
+                      <p className="text-xs text-[var(--md-on-surface-variant)]">
+                        {!hasTeachers
+                          ? "Guru mendaftar lewat aplikasi Android. Tombol unduh aktif otomatis setelah ada guru dengan kelas."
+                          : "Pilih guru yang memiliki kelas untuk mengunduh laporan bulanan per guru."}
+                      </p>
+                    )}
                   </div>
-                ) : (
-                  <p className="text-xs text-[var(--md-on-surface-variant)]">
-                    Pilih guru yang memiliki kelas untuk mengunduh laporan per guru.
-                  </p>
-                )}
-              </div>
-            </section>
-          )}
+                </section>
+              );
+            })()}
           {/* SECTION 4B: PARENT & CHILD DIRECTORY (READ-ONLY + DETAIL MODAL) */}
           {activeTab === "parents" && parentLoading && parentAccounts.length === 0 ? (
             <AdminParentDirectorySkeleton rows={5} />
