@@ -429,7 +429,7 @@ fun LoginScreen(
 
                     RoleOptionCard(
                         title = "Masuk sebagai Guru",
-                        subtitle = "Scan kartu siswa, input absensi kelas, rekap bulanan, dan kelola pengajuan izin.",
+                        subtitle = "Scan kartu siswa, input absensi kelas, dan kelola pengajuan izin.",
                         icon = Icons.Rounded.School,
                         accentBg = JejakColors.PrimaryContainer,
                         accentColor = JejakColors.Primary,
@@ -442,7 +442,7 @@ fun LoginScreen(
 
                     RoleOptionCard(
                         title = "Masuk sebagai Wali Murid",
-                        subtitle = "Pantau kehadiran anak hari ini, lihat rekap bulanan, ajukan izin/sakit, dan info sekolah.",
+                        subtitle = "Pantau kehadiran anak hari ini, ajukan izin/sakit, dan lihat info sekolah.",
                         icon = Icons.Rounded.FamilyRestroom,
                         accentBg = JejakColors.PrimaryContainer,
                         accentColor = JejakColors.Primary,

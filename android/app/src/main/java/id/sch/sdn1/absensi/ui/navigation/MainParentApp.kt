@@ -20,7 +20,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
-import androidx.compose.material.icons.rounded.Assessment
 import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.EventNote
 import androidx.compose.material.icons.rounded.FamilyRestroom
@@ -57,7 +56,6 @@ import id.sch.sdn1.absensi.ui.AppSessionUiState
 import id.sch.sdn1.absensi.ui.components.CouiFloatingBottomBar
 import id.sch.sdn1.absensi.ui.components.CouiNavItem
 import id.sch.sdn1.absensi.ui.screens.ChangePasswordDialog
-import id.sch.sdn1.absensi.ui.screens.parent.ParentHistoryScreen
 import id.sch.sdn1.absensi.ui.screens.parent.ParentHomeScreen
 import id.sch.sdn1.absensi.ui.screens.parent.ParentInfoScreen
 import id.sch.sdn1.absensi.ui.screens.parent.ParentLeaveScreen
@@ -66,7 +64,6 @@ import id.sch.sdn1.absensi.ui.theme.couiTabTransition
 
 enum class ParentTab(val label: String, val icon: ImageVector) {
     BERANDA("Beranda", Icons.Rounded.Home),
-    REKAP("Rekap", Icons.Rounded.Assessment),
     IZIN("Izin", Icons.Rounded.EventNote),
     INFO("Info", Icons.Rounded.Campaign)
 }
@@ -279,10 +276,6 @@ fun MainParentApp(
                         student = student,
                         onOpenLeaveTab = { activeTab = ParentTab.IZIN },
                         onOpenInfoTab = { activeTab = ParentTab.INFO }
-                    )
-                    ParentTab.REKAP -> ParentHistoryScreen(
-                        repository = repository,
-                        student = student
                     )
                     ParentTab.IZIN -> ParentLeaveScreen(
                         repository = repository,

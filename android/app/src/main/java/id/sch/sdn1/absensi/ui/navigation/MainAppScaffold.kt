@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
-import androidx.compose.material.icons.rounded.Assessment
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Home
@@ -59,7 +58,6 @@ import id.sch.sdn1.absensi.ui.components.CouiFloatingBottomBar
 import id.sch.sdn1.absensi.ui.components.CouiNavItem
 import id.sch.sdn1.absensi.ui.screens.ChangePasswordDialog
 import id.sch.sdn1.absensi.ui.screens.DashboardScreen
-import id.sch.sdn1.absensi.ui.screens.HistoryScreen
 import id.sch.sdn1.absensi.ui.screens.ScannerScreen
 import id.sch.sdn1.absensi.ui.screens.SettingsScreen
 import id.sch.sdn1.absensi.ui.screens.StudentsScreen
@@ -70,8 +68,7 @@ import id.sch.sdn1.absensi.ui.theme.couiTabTransition
 enum class TeacherTab(val label: String, val icon: ImageVector) {
     DASHBOARD("Dashboard", Icons.Rounded.Home),
     SCAN("Scan", Icons.Rounded.QrCodeScanner),
-    STUDENTS("Siswa", Icons.Rounded.Groups),
-    REKAP("Rekap", Icons.Rounded.Assessment)
+    STUDENTS("Siswa", Icons.Rounded.Groups)
 }
 
 @Composable
@@ -318,10 +315,6 @@ fun MainTeacherApp(
                         classes = sessionState.classes,
                         selectedClass = sessionState.selectedClass,
                         onClassesChanged = onRefreshProfile
-                    )
-                    TeacherTab.REKAP -> HistoryScreen(
-                        repository = repository,
-                        selectedClass = sessionState.selectedClass
                     )
                 }
             }

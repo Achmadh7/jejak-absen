@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,7 +25,6 @@ import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -47,6 +47,7 @@ import id.sch.sdn1.absensi.data.model.ParentTeacherContact
 import id.sch.sdn1.absensi.data.model.SchoolAnnouncement
 import id.sch.sdn1.absensi.data.repository.AttendanceRepository
 import id.sch.sdn1.absensi.data.repository.RepoResult
+import id.sch.sdn1.absensi.ui.components.SkeletonBox
 import id.sch.sdn1.absensi.ui.theme.JejakColors
 import id.sch.sdn1.absensi.util.WhatsAppHelper
 
@@ -122,13 +123,9 @@ fun ParentInfoScreen(
 
         if (loading && teachers.isEmpty() && announcements.isEmpty()) {
             item {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 24.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator(color = JejakColors.Primary)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SkeletonBox(Modifier.fillMaxWidth().height(64.dp), RoundedCornerShape(16.dp))
+                    SkeletonBox(Modifier.fillMaxWidth().height(64.dp), RoundedCornerShape(16.dp))
                 }
             }
         }
@@ -189,11 +186,13 @@ fun ParentInfoScreen(
                         Button(
                             onClick = { waUrl?.let { WhatsAppHelper.openExternalUrl(context, it) } },
                             enabled = waUrl != null,
-                            shape = CircleShape,
+                            shape = RoundedCornerShape(12.dp),
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFF15803D),
-                                disabledContainerColor = Color(0xFFE5E7EB)
+                                containerColor = JejakColors.Primary,
+                                contentColor = JejakColors.OnPrimary,
+                                disabledContainerColor = Color(0xFFE5E7EB),
+                                disabledContentColor = JejakColors.OnSurfaceVariant
                             )
                         ) {
                             Icon(Icons.AutoMirrored.Rounded.Chat, contentDescription = null, modifier = Modifier.size(15.dp))
@@ -254,9 +253,13 @@ fun ParentInfoScreen(
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(16.dp)),
+                        .border(
+                            1.dp,
+                            if (info.isPinned) Color(0xFFD6E4FF) else JejakColors.OutlineVariant,
+                            RoundedCornerShape(16.dp)
+                        ),
                     shape = RoundedCornerShape(16.dp),
-                    color = JejakColors.SurfaceContainer
+                    color = if (info.isPinned) JejakColors.PrimaryContainer else JejakColors.SurfaceContainer
                 ) {
                     Column(
                         modifier = Modifier.padding(14.dp),
@@ -268,7 +271,7 @@ fun ParentInfoScreen(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .clip(CircleShape)
+                                    .clip(RoundedCornerShape(8.dp))
                                     .background(catBg)
                                     .padding(horizontal = 8.dp, vertical = 2.dp)
                             ) {

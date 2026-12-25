@@ -26,8 +26,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -53,6 +51,7 @@ import id.sch.sdn1.absensi.data.model.LeaveRequestRecord
 import id.sch.sdn1.absensi.data.model.ParentLinkedStudent
 import id.sch.sdn1.absensi.data.repository.AttendanceRepository
 import id.sch.sdn1.absensi.data.repository.RepoResult
+import id.sch.sdn1.absensi.ui.components.SkeletonBox
 import id.sch.sdn1.absensi.ui.theme.JejakColors
 import id.sch.sdn1.absensi.util.AttendanceLabels
 import id.sch.sdn1.absensi.util.TimeUtils
@@ -140,17 +139,38 @@ fun ParentLeaveScreen(
                         color = JejakColors.OnSurfaceVariant
                     )
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                         listOf("S" to "Sakit", "I" to "Izin").forEach { (code, label) ->
-                            FilterChip(
-                                selected = status == code,
-                                onClick = { status = code },
-                                label = { Text(label, fontSize = 12.5.sp, fontWeight = FontWeight.Bold) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = if (code == "S") JejakColors.SickContainer else JejakColors.PermitContainer,
-                                    selectedLabelColor = if (code == "S") JejakColors.Sick else JejakColors.Permit
-                                )
-                            )
+                            val selected = status == code
+                            val selBg = if (code == "S") JejakColors.SickContainer else JejakColors.PermitContainer
+                            val selFg = if (code == "S") JejakColors.Sick else JejakColors.Permit
+                            val selBorder = if (code == "S") Color(0xFFBAE6FD) else Color(0xFFDDD6FE)
+                            Surface(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(42.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .border(
+                                        1.dp,
+                                        if (selected) selBorder else JejakColors.OutlineVariant,
+                                        RoundedCornerShape(12.dp)
+                                    )
+                                    .clickable { status = code },
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (selected) selBg else JejakColors.Surface
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text(
+                                        text = label,
+                                        fontSize = 12.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (selected) selFg else JejakColors.OnSurfaceVariant
+                                    )
+                                }
+                            }
                         }
                     }
 
@@ -243,13 +263,9 @@ fun ParentLeaveScreen(
 
         if (loading && requests.isEmpty()) {
             item {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 20.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator(color = JejakColors.Primary)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SkeletonBox(Modifier.fillMaxWidth().height(74.dp), RoundedCornerShape(16.dp))
+                    SkeletonBox(Modifier.fillMaxWidth().height(74.dp), RoundedCornerShape(16.dp))
                 }
             }
         } else if (requests.isEmpty()) {
@@ -300,9 +316,9 @@ fun ParentLeaveScreen(
                             )
                             Box(
                                 modifier = Modifier
-                                    .clip(CircleShape)
+                                    .clip(RoundedCornerShape(8.dp))
                                     .background(bg)
-                                    .padding(horizontal = 10.dp, vertical = 4.dp)
+                                    .padding(horizontal = 8.dp, vertical = 3.dp)
                             ) {
                                 Text(statusText, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = fg)
                             }

@@ -6,9 +6,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,18 +18,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Campaign
-import androidx.compose.material.icons.rounded.EventNote
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
@@ -46,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.sch.sdn1.absensi.data.model.LeaveRequestRecord
@@ -54,6 +56,7 @@ import id.sch.sdn1.absensi.data.model.ParentLinkedStudent
 import id.sch.sdn1.absensi.data.model.SchoolAnnouncement
 import id.sch.sdn1.absensi.data.repository.AttendanceRepository
 import id.sch.sdn1.absensi.data.repository.RepoResult
+import id.sch.sdn1.absensi.ui.components.SkeletonBox
 import id.sch.sdn1.absensi.ui.theme.JejakColors
 import id.sch.sdn1.absensi.util.AttendanceLabels
 import id.sch.sdn1.absensi.util.TimeUtils
@@ -103,81 +106,173 @@ fun ParentHomeScreen(
         loading = false
     }
 
+    // Prefer homeroom entry for headline status tile; otherwise first recorded session
+    val primaryLog = attendance.firstOrNull { it.contextType == "HOMEROOM" } ?: attendance.firstOrNull()
+    val (heroBg, heroBorder, heroFg) = when (primaryLog?.let { AttendanceLabels.normalizeStatusKey(it.status) }) {
+        "H" -> Triple(JejakColors.OkContainer, Color(0xFFA7F3D0), JejakColors.Ok)
+        "S" -> Triple(JejakColors.SickContainer, Color(0xFFBAE6FD), JejakColors.Sick)
+        "I" -> Triple(JejakColors.PermitContainer, Color(0xFFDDD6FE), JejakColors.Permit)
+        "A" -> Triple(JejakColors.AbsentContainer, Color(0xFFFECDD3), JejakColors.Absent)
+        else -> Triple(JejakColors.PrimaryContainer, Color(0xFFD6E4FF), JejakColors.OnPrimaryContainer)
+    }
+
+    // Konsep W1: Bento Tenang & Seragam (selaras dengan Dashboard Guru D5)
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .background(JejakColors.Surface),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Child hero card
+        // 2-Column Bento Overview (Status Hari Ini + Tanggal + Izin Terakhir)
         item {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                color = JejakColors.Primary
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Column(
-                    modifier = Modifier.padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                Surface(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .border(1.dp, heroBorder, RoundedCornerShape(20.dp)),
+                    shape = RoundedCornerShape(20.dp),
+                    color = heroBg
                 ) {
-                    Text(
-                        text = student.schoolName.uppercase(),
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.sp,
-                        color = Color.White.copy(alpha = 0.80f)
-                    )
-                    Text(
-                        text = student.fullName,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = Color.White
-                    )
-                    Text(
-                        text = "NIS ${student.nis} · Kelas ${student.className} (Tingkat ${student.gradeLevel})",
-                        fontSize = 12.5.sp,
-                        color = Color.White.copy(alpha = 0.88f)
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.18f))
-                                .clickable { showDatePicker = true }
-                                .padding(horizontal = 12.dp, vertical = 7.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.CalendarMonth,
-                                contentDescription = "Pilih tanggal",
-                                tint = Color.White,
-                                modifier = Modifier.size(16.dp)
+                        Text(
+                            text = "HARI INI",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.8.sp,
+                            color = heroFg
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = primaryLog?.let { AttendanceLabels.labelOf(it.status) } ?: "Menunggu",
+                                fontSize = 22.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = heroFg,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = dateStr,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White
+                                text = primaryLog?.let {
+                                    "Scan ${TimeUtils.formatWibTime(it.recordedAt)} WIB"
+                                } ?: "Belum tercatat",
+                                fontSize = 11.5.sp,
+                                color = heroFg.copy(alpha = 0.85f)
+                            )
+                            Text(
+                                text = student.schoolName,
+                                fontSize = 10.5.sp,
+                                color = heroFg.copy(alpha = 0.7f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
+                    }
+                }
 
-                        IconButton(
-                            onClick = { refreshTick++ },
-                            modifier = Modifier
-                                .size(34.dp)
-                                .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.12f))
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                            .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(16.dp))
+                            .clickable { showDatePicker = true },
+                        shape = RoundedCornerShape(16.dp),
+                        color = JejakColors.SurfaceContainer
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(start = 12.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Refresh,
-                                contentDescription = "Segarkan",
-                                tint = Color.White,
-                                modifier = Modifier.size(18.dp)
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Tanggal",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = JejakColors.OnSurfaceVariant
+                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.CalendarMonth,
+                                        contentDescription = "Pilih tanggal",
+                                        tint = JejakColors.Primary,
+                                        modifier = Modifier.size(13.dp)
+                                    )
+                                    Text(
+                                        text = dateStr,
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = JejakColors.OnSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                            IconButton(
+                                onClick = { refreshTick++ },
+                                modifier = Modifier.size(30.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Refresh,
+                                    contentDescription = "Segarkan",
+                                    tint = JejakColors.OnSurfaceVariant,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    val leaveTuple = leaveRequest?.let { req ->
+                        when (req.reviewStatus) {
+                            "APPROVED" -> Triple("Disetujui", JejakColors.Ok, AttendanceLabels.labelOf(req.status))
+                            "REJECTED" -> Triple("Ditolak", JejakColors.Absent, AttendanceLabels.labelOf(req.status))
+                            else -> Triple("Menunggu", JejakColors.WarningText, AttendanceLabels.labelOf(req.status))
+                        }
+                    }
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                            .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(16.dp))
+                            .clickable { onOpenLeaveTab() },
+                        shape = RoundedCornerShape(16.dp),
+                        color = JejakColors.SurfaceContainer
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Text(
+                                text = leaveTuple?.let { "Izin · ${it.third}" } ?: "Izin / Sakit",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = JejakColors.OnSurfaceVariant
+                            )
+                            Text(
+                                text = leaveTuple?.first ?: "Ajukan",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = leaveTuple?.second ?: JejakColors.Primary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -204,51 +299,6 @@ fun ParentHomeScreen(
             }
         }
 
-        // Leave request status banner for selected date
-        if (leaveRequest != null) {
-            item {
-                val req = leaveRequest!!
-                val (bg, fg, label) = when (req.reviewStatus) {
-                    "APPROVED" -> Triple(JejakColors.OkContainer, JejakColors.Ok, "Disetujui")
-                    "REJECTED" -> Triple(JejakColors.AbsentContainer, JejakColors.Absent, "Ditolak")
-                    else -> Triple(JejakColors.WarningBg, JejakColors.WarningText, "Menunggu")
-                }
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(16.dp))
-                        .clickable { onOpenLeaveTab() },
-                    shape = RoundedCornerShape(16.dp),
-                    color = bg
-                ) {
-                    Row(
-                        modifier = Modifier.padding(14.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.EventNote,
-                            contentDescription = null,
-                            tint = fg
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Pengajuan ${AttendanceLabels.labelOf(req.status)}: $label",
-                                fontSize = 12.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = fg
-                            )
-                            Text(
-                                text = req.reason,
-                                fontSize = 11.5.sp,
-                                color = fg.copy(alpha = 0.85f)
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -256,26 +306,29 @@ fun ParentHomeScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Kehadiran Hari Ini",
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    text = "Catatan Sesi",
+                    fontSize = 14.5.sp,
+                    fontWeight = FontWeight.Bold,
                     color = JejakColors.OnSurface
                 )
-                TextButton(onClick = onOpenLeaveTab) {
-                    Text("Ajukan Izin/Sakit", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                }
+                Text(
+                    text = "Ajukan Izin",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = JejakColors.Primary,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable { onOpenLeaveTab() }
+                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                )
             }
         }
 
         if (loading && attendance.isEmpty()) {
             item {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 24.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator(color = Color(0xFF2A6DF4))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SkeletonBox(Modifier.fillMaxWidth().height(64.dp), RoundedCornerShape(16.dp))
+                    SkeletonBox(Modifier.fillMaxWidth().height(64.dp), RoundedCornerShape(16.dp))
                 }
             }
         } else if (attendance.isEmpty()) {
@@ -288,27 +341,47 @@ fun ParentHomeScreen(
                     color = JejakColors.SurfaceContainer
                 ) {
                     Column(
-                        modifier = Modifier.padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
                             text = "Belum ada catatan kehadiran",
-                            fontSize = 13.5.sp,
+                            fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             color = JejakColors.OnSurface
                         )
                         Text(
-                            text = "Status akan muncul otomatis setelah guru melakukan scan atau pencatatan pada tanggal $dateStr.",
-                            fontSize = 12.sp,
+                            text = "Status muncul otomatis setelah guru melakukan scan atau pencatatan pada tanggal $dateStr.",
+                            fontSize = 11.5.sp,
                             color = JejakColors.OnSurfaceVariant
                         )
                     }
                 }
             }
         } else {
-            items(attendance, key = { it.id }) { item ->
-                ParentAttendanceCard(item = item)
+            itemsIndexed(attendance, key = { _, it -> it.id }) { idx, item ->
+                val isFirst = idx == 0
+                val isLast = idx == attendance.lastIndex
+                val rowShape = RoundedCornerShape(
+                    topStart = if (isFirst) 18.dp else 0.dp,
+                    topEnd = if (isFirst) 18.dp else 0.dp,
+                    bottomStart = if (isLast) 18.dp else 0.dp,
+                    bottomEnd = if (isLast) 18.dp else 0.dp
+                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(rowShape)
+                        .background(JejakColors.SurfaceContainer)
+                ) {
+                    ParentAttendanceCard(item = item, flat = true)
+                    if (!isLast) {
+                        HorizontalDivider(
+                            color = JejakColors.OutlineVariant,
+                            modifier = Modifier.padding(horizontal = 14.dp)
+                        )
+                    }
+                }
             }
         }
 
@@ -317,7 +390,7 @@ fun ParentHomeScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 6.dp),
+                        .padding(top = 4.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -328,19 +401,26 @@ fun ParentHomeScreen(
                         Icon(
                             imageVector = Icons.Rounded.Campaign,
                             contentDescription = null,
-                            tint = Color(0xFF2A6DF4),
-                            modifier = Modifier.size(18.dp)
+                            tint = JejakColors.Primary,
+                            modifier = Modifier.size(17.dp)
                         )
                         Text(
-                            text = "Info Sekolah Terbaru",
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.ExtraBold,
+                            text = "Info Terbaru",
+                            fontSize = 14.5.sp,
+                            fontWeight = FontWeight.Bold,
                             color = JejakColors.OnSurface
                         )
                     }
-                    TextButton(onClick = onOpenInfoTab) {
-                        Text("Lihat Semua", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    }
+                    Text(
+                        text = "Lihat Semua",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = JejakColors.Primary,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable { onOpenInfoTab() }
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                    )
                 }
             }
 
@@ -348,10 +428,14 @@ fun ParentHomeScreen(
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(16.dp))
+                        .border(
+                            1.dp,
+                            if (info.isPinned) Color(0xFFD6E4FF) else JejakColors.OutlineVariant,
+                            RoundedCornerShape(16.dp)
+                        )
                         .clickable { onOpenInfoTab() },
                     shape = RoundedCornerShape(16.dp),
-                    color = JejakColors.SurfaceContainer
+                    color = if (info.isPinned) JejakColors.PrimaryContainer else JejakColors.SurfaceContainer
                 ) {
                     Column(
                         modifier = Modifier.padding(14.dp),
@@ -365,8 +449,8 @@ fun ParentHomeScreen(
                                 Icon(
                                     imageVector = Icons.Rounded.PushPin,
                                     contentDescription = "Disematkan",
-                                    tint = JejakColors.WarningText,
-                                    modifier = Modifier.size(14.dp)
+                                    tint = JejakColors.OnPrimaryContainer,
+                                    modifier = Modifier.size(13.dp)
                                 )
                             }
                             Text(
@@ -378,9 +462,10 @@ fun ParentHomeScreen(
                         }
                         Text(
                             text = info.body,
-                            fontSize = 12.sp,
+                            fontSize = 11.5.sp,
                             color = JejakColors.OnSurfaceVariant,
-                            maxLines = 2
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -416,7 +501,10 @@ fun ParentHomeScreen(
 }
 
 @Composable
-internal fun ParentAttendanceCard(item: ParentAttendanceItem) {
+internal fun ParentAttendanceCard(
+    item: ParentAttendanceItem,
+    flat: Boolean = false
+) {
     val (badgeBg, badgeFg) = when (AttendanceLabels.normalizeStatusKey(item.status)) {
         "H" -> JejakColors.OkContainer to JejakColors.Ok
         "S" -> JejakColors.SickContainer to JejakColors.Sick
@@ -430,37 +518,33 @@ internal fun ParentAttendanceCard(item: ParentAttendanceItem) {
         item.subjectName?.takeIf { it.isNotBlank() } ?: "Guru Bidang"
     }
 
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(16.dp)),
-        shape = RoundedCornerShape(16.dp),
-        color = JejakColors.SurfaceContainer
-    ) {
+    val rowContent: @Composable () -> Unit = {
         Row(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(3.dp)
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 Text(
                     text = sessionLabel,
-                    fontSize = 13.5.sp,
+                    fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
                     color = JejakColors.OnSurface
                 )
                 Text(
                     text = "${item.teacherName} · ${TimeUtils.formatWibTime(item.recordedAt)} WIB",
-                    fontSize = 11.5.sp,
+                    fontSize = 11.sp,
                     color = JejakColors.OnSurfaceVariant
                 )
                 if (!item.note.isNullOrBlank()) {
                     Text(
                         text = "Ket: ${item.note}",
-                        fontSize = 11.5.sp,
+                        fontSize = 11.sp,
                         color = JejakColors.OnSurfaceVariant
                     )
                 }
@@ -468,17 +552,30 @@ internal fun ParentAttendanceCard(item: ParentAttendanceItem) {
 
             Box(
                 modifier = Modifier
-                    .clip(CircleShape)
+                    .clip(RoundedCornerShape(8.dp))
                     .background(badgeBg)
-                    .padding(horizontal = 12.dp, vertical = 6.dp)
+                    .padding(horizontal = 10.dp, vertical = 4.dp)
             ) {
                 Text(
                     text = AttendanceLabels.labelOf(item.status),
-                    fontSize = 12.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     color = badgeFg
                 )
             }
         }
+    }
+
+    if (flat) {
+        rowContent()
+    } else {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(16.dp)),
+            shape = RoundedCornerShape(16.dp),
+            color = JejakColors.SurfaceContainer,
+            content = rowContent
+        )
     }
 }
