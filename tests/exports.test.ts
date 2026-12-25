@@ -1,0 +1,184 @@
+import ExcelJS from "exceljs";
+import { describe, expect, it } from "vitest";
+import {
+  buildAttendanceWorkbookBuffer,
+  buildSchoolWorkbookBuffer,
+} from "@/lib/excel-export";
+import {
+  buildSchoolSummaryPdfBuffer,
+  buildTeacherAttendancePdfBuffer,
+} from "@/lib/pdf-export";
+
+const baseStudent = {
+  id: "stu-1",
+  teacher_id: "t-1",
+  class_id: "tc-1",
+  school_class_id: "sc-1",
+  grade_level: 4,
+  nis: "4001",
+  full_name: "Ani Wijaya",
+  barcode_value: "SD-4001",
+  barcode_format: "QR_CODE" as const,
+  parent_name: "Ibu Ani",
+  parent_wa_number: "6281234567890",
+  is_active: true,
+  created_at: "2026-01-01T00:00:00.000Z",
+};
+
+const baseLog = {
+  id: "log-1",
+  teacher_id: "t-1",
+  session_id: "ses-1",
+  student_id: "stu-1",
+  status: "H" as const,
+  recorded_at: "2026-12-03T00:15:00.000Z",
+  input_method: "BARCODE_SCAN" as const,
+  note: null,
+  wa_status: "SENT" as const,
+  session_date: "2026-12-03",
+};
+
+async function loadWorkbook(buf: Buffer) {
+  const wb = new ExcelJS.Workbook();
+  const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+  await wb.xlsx.load(ab as ArrayBuffer);
+  return wb;
+}
+
+describe("excel exports", () => {
+  it("builds school workbook with COUI Blue headers, titles, and TOTAL SUM row", async () => {
+    const buf = await buildSchoolWorkbookBuffer({
+      schoolName: "SDN 01 Contoh",
+      adminName: "Admin Uji",
+      dateStr: "2026-12-25",
+      teacherRows: [
+        {
+          name: "Pak Budi",
+          username: "budi",
+          roleLabel: "Wali Kelas",
+          classesLabel: "4A",
+          totalStudents: 20,
+          hadir: 18,
+          sakit: 1,
+          izin: 0,
+          alpa: 1,
+          unrecorded: 0,
+        },
+      ],
+      classStudents: [],
+      detailLogs: [],
+    });
+
+    const wb = await loadWorkbook(buf);
+    const s1 = wb.getWorksheet("Ringkasan Semua Guru");
+    expect(s1).toBeDefined();
+    expect(String(s1?.getCell("A1").value)).toContain("SDN 01 Contoh");
+    expect(String(s1?.getCell("A2").value)).toContain("2026-12-25");
+    expect((s1?.getCell("A5").fill as ExcelJS.FillPattern).fgColor?.argb).toBe(
+      "FF1E54C7"
+    );
+    expect(s1?.getCell("A7").value).toBe("TOTAL");
+    expect(s1?.getCell("E7").formula).toBe("SUM(E6:E6)");
+    expect(String(wb.getWorksheet("Log Scan Sekolah")?.getCell("A6").value)).toContain(
+      "Belum ada log scan"
+    );
+  });
+
+  it("handles empty school workbook cleanly without invalid SUM range", async () => {
+    const buf = await buildSchoolWorkbookBuffer({
+      schoolName: "SDN Kosong",
+      adminName: "Admin Uji",
+      dateStr: "2026-12-25",
+      teacherRows: [],
+      classStudents: [],
+      detailLogs: [],
+    });
+
+    const wb = await loadWorkbook(buf);
+    expect(
+      String(wb.getWorksheet("Ringkasan Semua Guru")?.getCell("A6").value)
+    ).toContain("Belum ada guru terdaftar");
+  });
+
+  it("builds teacher workbook with blue header, COUNTIF formula, and Indonesian WA status", async () => {
+    const buf = await buildAttendanceWorkbookBuffer({
+      teacher: {
+        name: "Pak Budi",
+        email: "budi@jejakabsen.local",
+        school_name: "SDN 01 Contoh",
+        role_type: "BOTH",
+      },
+      teacherClass: {
+        class_name: "4A",
+        grade_level: 4,
+        subject_name: null,
+        context_type: "HOMEROOM",
+      },
+      month: 12,
+      year: 2026,
+      students: [baseStudent],
+      logs: [baseLog],
+    });
+
+    const wb = await loadWorkbook(buf);
+    const s1 = wb.getWorksheet("Rekap Bulanan");
+    const s2 = wb.getWorksheet("Log Harian & Keterangan");
+    expect((s1?.getCell("A6").fill as ExcelJS.FillPattern).fgColor?.argb).toBe(
+      "FF1E54C7"
+    );
+    expect(s1?.getCell("AI7").formula).toContain("COUNTIF");
+    expect(s2?.getCell("I6").value).toBe("Terkirim");
+    expect(String(s2?.getCell("A1").value)).toContain("SDN 01 Contoh");
+  });
+});
+
+describe("pdf exports", () => {
+  it("generates school PDF with empty states, footer, and principal signatures only", () => {
+    const buf = buildSchoolSummaryPdfBuffer({
+      schoolName: "SDN 01 Contoh",
+      adminName: "Admin Uji",
+      dateStr: "2026-12-25",
+      teacherRows: [],
+      classRows: [],
+      detailLogs: [],
+    });
+
+    const text = buf.toString("latin1");
+    expect(text.startsWith("%PDF-")).toBe(true);
+    expect(text).toContain("Kepala Sekolah");
+    expect(text).toContain("Wakil Kepala Sekolah");
+    expect(text).toContain("Belum ada guru terdaftar");
+    expect(text).toContain("Belum ada kelas terdaftar");
+    expect(text).toContain("Halaman 1 dari");
+  });
+
+  it("generates teacher PDF with Indonesian role label, matrix, and principal signatures", () => {
+    const buf = buildTeacherAttendancePdfBuffer({
+      teacher: {
+        name: "Pak Budi",
+        email: "budi@jejakabsen.local",
+        school_name: "SDN 01 Contoh",
+        role_type: "BOTH",
+        email_prefix: "budi",
+      },
+      teacherClass: {
+        class_name: "4A",
+        grade_level: 4,
+        subject_name: null,
+        context_type: "HOMEROOM",
+      },
+      month: 12,
+      year: 2026,
+      students: [baseStudent],
+      logs: [baseLog],
+    });
+
+    const text = buf.toString("latin1");
+    expect(text.startsWith("%PDF-")).toBe(true);
+    expect(text).toContain("Wali Kelas & Bidang");
+    expect(text).toContain("Matriks Kehadiran Harian");
+    expect(text).toContain("Kepala Sekolah");
+    expect(text).toContain("Wakil Kepala Sekolah");
+    expect(text).toContain("Halaman 1 dari");
+  });
+});

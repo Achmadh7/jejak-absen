@@ -309,10 +309,10 @@ describe("Excel 3-sheet export", () => {
     expect(formulaCell.formula).toContain("COUNTIF(");
 
     const s2 = wb.getWorksheet("Log Harian & Keterangan")!;
-    expect(s2.getRow(2).getCell(8).value).toBe("Demam izin orang tua");
+    expect(s2.getRow(6).getCell(8).value).toBe("Demam izin orang tua");
 
     const s3 = wb.getWorksheet("Data Siswa & Barcode")!;
-    expect(s3.getRow(2).getCell(5).value).toBe("STD:20260101");
+    expect(s3.getRow(6).getCell(5).value).toBe("STD:20260101");
   });
 
   it("creates 3-sheet school-wide workbook for Admin Portal", async () => {
@@ -369,7 +369,7 @@ describe("Excel 3-sheet export", () => {
       "Semua Kelas & Siswa",
       "Log Scan Sekolah",
     ]);
-    expect(wb.getWorksheet("Semua Kelas & Siswa")!.getRow(2).getCell(5).value).toBe(
+    expect(wb.getWorksheet("Semua Kelas & Siswa")!.getRow(6).getCell(5).value).toBe(
       "Aisyah Putri"
     );
   });
