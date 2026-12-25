@@ -10,7 +10,6 @@ import id.sch.sdn1.absensi.data.model.AuthSessionTokens
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.runBlocking
 
 private val Context.sessionDataStore: DataStore<Preferences> by preferencesDataStore(
     name = "jejak_hadir_session"
@@ -20,6 +19,7 @@ interface TokenStorage {
     fun getAccessTokenSync(): String?
     fun getRefreshTokenSync(): String?
     fun isPersistentSession(): Boolean = true
+    suspend fun preloadTokens(): Boolean = !getAccessTokenSync().isNullOrBlank()
     suspend fun saveTokens(tokens: AuthSessionTokens, persist: Boolean = true)
     suspend fun clearTokens()
     fun observeHasToken(): Flow<Boolean>
@@ -47,20 +47,19 @@ class SessionPreferences(private val context: Context) : TokenStorage {
     @Volatile
     private var persistTokens: Boolean = true
 
-    init {
-        runBlocking {
-            val prefs = context.sessionDataStore.data.first()
-            cachedAccessToken = prefs[Keys.ACCESS_TOKEN]
-            cachedRefreshToken = prefs[Keys.REFRESH_TOKEN]
-            persistTokens = !cachedAccessToken.isNullOrBlank()
-        }
-    }
-
     override fun getAccessTokenSync(): String? = cachedAccessToken
 
     override fun getRefreshTokenSync(): String? = cachedRefreshToken
 
     override fun isPersistentSession(): Boolean = persistTokens
+
+    override suspend fun preloadTokens(): Boolean {
+        val prefs = context.sessionDataStore.data.first()
+        cachedAccessToken = prefs[Keys.ACCESS_TOKEN]
+        cachedRefreshToken = prefs[Keys.REFRESH_TOKEN]
+        persistTokens = !cachedAccessToken.isNullOrBlank()
+        return persistTokens
+    }
 
     override suspend fun saveTokens(tokens: AuthSessionTokens, persist: Boolean) {
         cachedAccessToken = tokens.accessToken

@@ -56,7 +56,7 @@ class MainViewModel(
 
     fun bootstrapSession() {
         viewModelScope.launch {
-            if (!repository.hasSavedToken()) {
+            if (!repository.loadSavedSession()) {
                 _uiState.value = AppSessionUiState(checkingAuth = false, isLoggedIn = false)
                 return@launch
             }

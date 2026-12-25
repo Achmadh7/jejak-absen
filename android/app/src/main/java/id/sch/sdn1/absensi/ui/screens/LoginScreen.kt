@@ -90,6 +90,7 @@ import id.sch.sdn1.absensi.data.model.TeacherProfile
 import id.sch.sdn1.absensi.data.repository.AttendanceRepository
 import id.sch.sdn1.absensi.data.repository.RepoResult
 import id.sch.sdn1.absensi.ui.components.LoginHero3D
+import id.sch.sdn1.absensi.ui.theme.InterFontFamily
 import id.sch.sdn1.absensi.ui.theme.JejakColors
 import id.sch.sdn1.absensi.ui.theme.couiScreenTransition
 import kotlinx.coroutines.delay
@@ -130,7 +131,6 @@ fun LoginScreen(
     var selectedRole by remember { mutableStateOf(LoginPortalRole.NONE) }
     var isRegisterMode by remember { mutableStateOf(false) }
 
-    // 01: Scale + Fade splash-to-login animation
     var showSplashOverlay by remember { mutableStateOf(true) }
     val logoScale = remember { Animatable(0.55f) }
     val logoAlpha = remember { Animatable(0f) }
@@ -1232,6 +1232,7 @@ private fun LabeledField(
                         textStyle = TextStyle(
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium,
+                            fontFamily = InterFontFamily,
                             color = Color(0xFF0F172A)
                         ),
                         cursorBrush = SolidColor(JejakColors.Primary),

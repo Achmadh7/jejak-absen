@@ -21,10 +21,12 @@ import android.print.PrintManager
 import android.provider.MediaStore
 import android.util.LruCache
 import androidx.core.content.FileProvider
+import androidx.core.content.res.ResourcesCompat
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.MultiFormatWriter
 import com.google.zxing.common.BitMatrix
 import id.sch.sdn1.absensi.BuildConfig
+import id.sch.sdn1.absensi.R
 import id.sch.sdn1.absensi.data.model.StudentRecord
 import java.io.File
 import java.io.FileOutputStream
@@ -222,7 +224,7 @@ object CardPrintHelper {
     ) {
         val printManager = context.getSystemService(Context.PRINT_SERVICE) as? PrintManager ?: return
         val jobName = "Kartu-Absensi-$className"
-        val adapter = StudentCardsPrintAdapter(schoolName, className, students)
+        val adapter = StudentCardsPrintAdapter(context.applicationContext, schoolName, className, students)
         val attrs = PrintAttributes.Builder()
             .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
             .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
@@ -231,6 +233,7 @@ object CardPrintHelper {
     }
 
     private class StudentCardsPrintAdapter(
+        private val context: Context,
         private val schoolName: String,
         private val className: String,
         private val students: List<StudentRecord>
@@ -272,24 +275,27 @@ object CardPrintHelper {
                 style = Paint.Style.STROKE
                 strokeWidth = 1.5f
             }
+            val interRegular = ResourcesCompat.getFont(context, R.font.inter_regular) ?: Typeface.DEFAULT
+            val interBold = ResourcesCompat.getFont(context, R.font.inter_bold) ?: Typeface.create(interRegular, Typeface.BOLD)
             val schoolPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = Color.parseColor("#0D6E6E")
                 textSize = 9.5f
-                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                typeface = interBold
             }
             val namePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = Color.parseColor("#111827")
                 textSize = 13f
-                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                typeface = interBold
             }
             val metaPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = Color.parseColor("#4B5563")
                 textSize = 10f
+                typeface = interRegular
             }
             val codePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = Color.parseColor("#374151")
                 textSize = 9.5f
-                typeface = Typeface.MONOSPACE
+                typeface = interRegular
             }
 
             try {

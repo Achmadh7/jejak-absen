@@ -62,6 +62,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import id.sch.sdn1.absensi.data.model.AttendanceLog
 import id.sch.sdn1.absensi.data.model.ClassAttendanceSummary
 import id.sch.sdn1.absensi.data.model.LeaveRequestRecord
@@ -108,6 +110,7 @@ fun DashboardScreen(
     var manualInitialStudent by remember { mutableStateOf<StudentRecord?>(null) }
     var refreshTick by remember { mutableIntStateOf(0) }
 
+    val lifecycleOwner = LocalLifecycleOwner.current
     val classId = selectedClass?.id.orEmpty()
     val isHomeroomClass = selectedClass?.contextType == "HOMEROOM"
 
@@ -153,11 +156,15 @@ fun DashboardScreen(
         }
     }
 
-    LaunchedEffect(classId, manualSheetOpen, showDatePicker) {
-        if (classId.isEmpty() || manualSheetOpen || showDatePicker) return@LaunchedEffect
-        while (true) {
-            delay(25_000L)
-            refreshTick++
+    LaunchedEffect(classId, dateStr, manualSheetOpen, showDatePicker, lifecycleOwner) {
+        if (classId.isEmpty() || manualSheetOpen || showDatePicker || dateStr != TimeUtils.todayDateStr()) {
+            return@LaunchedEffect
+        }
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                delay(25_000L)
+                refreshTick++
+            }
         }
     }
 

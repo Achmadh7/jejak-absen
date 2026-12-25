@@ -6,7 +6,6 @@ import id.sch.sdn1.absensi.data.model.CreateClassRequest
 import id.sch.sdn1.absensi.data.model.CreateLeaveRequestBody
 import id.sch.sdn1.absensi.data.model.CreateLeaveRequestResponse
 import id.sch.sdn1.absensi.data.model.CreateStudentRequest
-import id.sch.sdn1.absensi.data.model.HistoryResponse
 import id.sch.sdn1.absensi.data.model.LeaveRequestRecord
 import id.sch.sdn1.absensi.data.model.LoginRequest
 import id.sch.sdn1.absensi.data.model.LoginResponse
@@ -14,7 +13,6 @@ import id.sch.sdn1.absensi.data.model.ManualAttendanceRequest
 import id.sch.sdn1.absensi.data.model.ManualAttendanceResponse
 import id.sch.sdn1.absensi.data.model.MeResponse
 import id.sch.sdn1.absensi.data.model.ParentDashboardResponse
-import id.sch.sdn1.absensi.data.model.ParentHistoryResponse
 import id.sch.sdn1.absensi.data.model.ParentInfoResponse
 import id.sch.sdn1.absensi.data.model.RegisterParentRequest
 import id.sch.sdn1.absensi.data.model.RegisterRequest
@@ -29,10 +27,6 @@ import id.sch.sdn1.absensi.data.model.UpdateSettingsRequest
 import id.sch.sdn1.absensi.data.remote.JejakHadirApi
 import id.sch.sdn1.absensi.data.remote.parseErrorMessage
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import java.io.File
-import java.io.FileOutputStream
 import java.util.concurrent.ConcurrentHashMap
 
 sealed class RepoResult<out T> {
@@ -47,9 +41,7 @@ class AttendanceRepository(
 
     private val todayCache = ConcurrentHashMap<String, TodayAttendanceResponse>()
     private val studentsCache = ConcurrentHashMap<String, List<StudentRecord>>()
-    private val historyCache = ConcurrentHashMap<String, HistoryResponse>()
     private val parentDashboardCache = ConcurrentHashMap<String, ParentDashboardResponse>()
-    private val parentHistoryCache = ConcurrentHashMap<String, ParentHistoryResponse>()
     private var parentInfoCache: ParentInfoResponse? = null
 
     fun getCachedToday(classId: String, dateStr: String): TodayAttendanceResponse? =
@@ -58,33 +50,26 @@ class AttendanceRepository(
     fun getCachedStudents(classId: String): List<StudentRecord>? =
         studentsCache[classId]
 
-    fun getCachedHistory(classId: String, month: Int, year: Int): HistoryResponse? =
-        historyCache["$classId:$month:$year"]
-
     fun getCachedParentDashboard(dateStr: String): ParentDashboardResponse? =
         parentDashboardCache[dateStr]
-
-    fun getCachedParentHistory(month: Int, year: Int): ParentHistoryResponse? =
-        parentHistoryCache["$month:$year"]
 
     fun getCachedParentInfo(): ParentInfoResponse? = parentInfoCache
 
     private fun invalidateAttendanceCaches(classId: String) {
         val prefix = "$classId:"
         todayCache.keys.removeAll { it.startsWith(prefix) }
-        historyCache.keys.removeAll { it.startsWith(prefix) }
     }
 
     private fun clearAllCaches() {
         todayCache.clear()
         studentsCache.clear()
-        historyCache.clear()
         parentDashboardCache.clear()
-        parentHistoryCache.clear()
         parentInfoCache = null
     }
 
     fun hasSavedToken(): Boolean = !tokenStorage.getAccessTokenSync().isNullOrBlank()
+
+    suspend fun loadSavedSession(): Boolean = tokenStorage.preloadTokens()
 
     suspend fun getSavedClassId(): String? = tokenStorage.getSelectedClassId()
 
@@ -299,18 +284,6 @@ class AttendanceRepository(
             RepoResult.Success(body.teacherClass)
         }
 
-    suspend fun fetchHistory(classId: String, month: Int, year: Int): RepoResult<HistoryResponse> =
-        safeCall("Koneksi gagal saat mengambil riwayat bulanan.") {
-            val res = api.getHistory(classId = classId, month = month, year = year)
-            val body = res.body()
-            if (!res.isSuccessful || body == null) {
-                val msg = parseErrorMessage(res.errorBody()?.string(), "Gagal memuat riwayat bulanan.")
-                return@safeCall RepoResult.Error(msg, res.code())
-            }
-            historyCache["$classId:$month:$year"] = body
-            RepoResult.Success(body)
-        }
-
     suspend fun updateSettings(request: UpdateSettingsRequest): RepoResult<TeacherProfile> =
         safeCall("Gagal menghubungi server saat menyimpan pengaturan.") {
             val res = api.updateSettings(request)
@@ -321,47 +294,6 @@ class AttendanceRepository(
             }
             RepoResult.Success(body.teacher)
         }
-
-    suspend fun downloadExportFile(
-        type: ExportType,
-        classId: String,
-        month: Int,
-        year: Int,
-        outputDir: File
-    ): RepoResult<File> = withContext(Dispatchers.IO) {
-        try {
-            val res = when (type) {
-                ExportType.EXCEL -> api.downloadExcel(classId, month, year)
-                ExportType.PDF -> api.downloadPdf(classId, month, year)
-            }
-            if (!res.isSuccessful) {
-                val msg = parseErrorMessage(res.errorBody()?.string(), "Gagal mengunduh laporan.")
-                return@withContext RepoResult.Error(msg, res.code())
-            }
-            val body = res.body() ?: return@withContext RepoResult.Error("File laporan kosong.")
-            val disposition = res.headers()["Content-Disposition"].orEmpty()
-            val ext = if (type == ExportType.EXCEL) "xlsx" else "pdf"
-            val parsedName = Regex("filename=\"?([^\";]+)\"?")
-                .find(disposition)
-                ?.groupValues
-                ?.getOrNull(1)
-                ?.replace(Regex("[^A-Za-z0-9._-]"), "_")
-                ?: "jejak-absen-$year-${month.toString().padStart(2, '0')}.$ext"
-
-            if (!outputDir.exists()) outputDir.mkdirs()
-            val outFile = File(outputDir, parsedName)
-            body.byteStream().use { input ->
-                FileOutputStream(outFile).use { output ->
-                    input.copyTo(output)
-                }
-            }
-            RepoResult.Success(outFile)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            RepoResult.Error(e.localizedMessage ?: "Gagal mengunduh file laporan.")
-        }
-    }
 
     suspend fun fetchTeacherLeaveRequests(
         classId: String,
@@ -406,18 +338,6 @@ class AttendanceRepository(
                 return@safeCall RepoResult.Error(msg, res.code())
             }
             parentDashboardCache[dateStr] = body
-            RepoResult.Success(body)
-        }
-
-    suspend fun fetchParentHistory(month: Int, year: Int): RepoResult<ParentHistoryResponse> =
-        safeCall("Koneksi gagal saat memuat rekap bulanan.") {
-            val res = api.getParentHistory(month, year)
-            val body = res.body()
-            if (!res.isSuccessful || body == null) {
-                val msg = parseErrorMessage(res.errorBody()?.string(), "Gagal memuat rekap bulanan anak.")
-                return@safeCall RepoResult.Error(msg, res.code())
-            }
-            parentHistoryCache["$month:$year"] = body
             RepoResult.Success(body)
         }
 
@@ -478,9 +398,4 @@ class AttendanceRepository(
             RepoResult.Error(networkFallback)
         }
     }
-}
-
-enum class ExportType {
-    EXCEL,
-    PDF
 }

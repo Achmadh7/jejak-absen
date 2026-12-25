@@ -57,6 +57,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -89,6 +90,7 @@ import id.sch.sdn1.absensi.util.AttendanceLabels
 import id.sch.sdn1.absensi.util.TimeUtils
 import id.sch.sdn1.absensi.util.WhatsAppHelper
 import kotlinx.coroutines.launch
+import java.util.concurrent.Executors
 
 data class ScanFeedEntry(
     val id: String,
@@ -199,6 +201,14 @@ fun ScannerScreen(
 
     val initFailure = barcodeScannerResult.exceptionOrNull() ?: cameraControllerResult.exceptionOrNull()
 
+    val currentPaused by rememberUpdatedState(paused)
+    val currentProcessing by rememberUpdatedState(processing)
+    val analysisExecutor = remember { Executors.newSingleThreadExecutor() }
+
+    DisposableEffect(analysisExecutor) {
+        onDispose { analysisExecutor.shutdown() }
+    }
+
     DisposableEffect(barcodeScanner, cameraController, hasCameraPermission, lifecycleOwner) {
         if (initFailure != null) {
             cameraInitError = initFailure.localizedMessage ?: initFailure::class.java.simpleName
@@ -209,20 +219,23 @@ fun ScannerScreen(
         val scanner = barcodeScanner
         val controller = cameraController
         if (scanner != null && controller != null && hasCameraPermission) {
-            val executor = ContextCompat.getMainExecutor(context)
             runCatching {
                 controller.setImageAnalysisAnalyzer(
-                    executor,
+                    analysisExecutor,
                     MlKitAnalyzer(
                         listOf(scanner),
                         ImageAnalysis.COORDINATE_SYSTEM_VIEW_REFERENCED,
-                        executor
+                        analysisExecutor
                     ) { result ->
-                        if (paused || processing) return@MlKitAnalyzer
+                        if (currentPaused || currentProcessing) return@MlKitAnalyzer
                         val barcodes = runCatching { result.getValue(scanner) }.getOrNull().orEmpty()
                         val rawValue = barcodes.firstOrNull { !it.rawValue.isNullOrBlank() }?.rawValue
                         if (!rawValue.isNullOrBlank()) {
-                            submitBarcode(rawValue)
+                            view.post {
+                                if (!currentPaused && !currentProcessing) {
+                                    submitBarcode(rawValue)
+                                }
+                            }
                         }
                     }
                 )
