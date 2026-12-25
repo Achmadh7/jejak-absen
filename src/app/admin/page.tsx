@@ -6,7 +6,6 @@ import {
   BookOpen,
   Calendar,
   Database,
-  Download,
   ExternalLink,
   Eye,
   FileSpreadsheet,
@@ -44,6 +43,7 @@ import { AdminAnnouncementsPanel } from "@/components/AdminAnnouncementsPanel";
 import { AdminParentAccountModal } from "@/components/AdminParentAccountModal";
 import { AdminParentDetailModal } from "@/components/AdminParentDetailModal";
 import { AdminTeacherAccountModal } from "@/components/AdminTeacherAccountModal";
+import { AdminTeacherClassesModal } from "@/components/AdminTeacherClassesModal";
 import { AttendanceTrafficChart } from "@/components/AttendanceTrafficChart";
 import { ChangePasswordModal } from "@/components/ChangePasswordModal";
 import { useAutoSync } from "@/hooks/useAutoSyncTick";
@@ -52,6 +52,7 @@ import {
   getDateStringInTimeZone,
   STATUS_LABELS,
 } from "@/lib/attendance-rules";
+import { splitClassesByContext } from "@/lib/teacher-role-sync";
 import { normalizeIndonesianPhone } from "@/lib/whatsapp";
 import type {
   AdminParentListItem,
@@ -170,9 +171,15 @@ export default function AdminDashboardPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [overview, setOverview] = useState<OverviewPayload | null>(null);
 
-  const [roleFilter, setRoleFilter] = useState<"ALL" | "HOMEROOM" | "SUBJECT">(
-    "ALL"
-  );
+  const [roleFilter, setRoleFilter] = useState<
+    "ALL" | "HOMEROOM" | "SUBJECT" | "BOTH"
+  >("ALL");
+  const [accountRoleFilter, setAccountRoleFilter] = useState<
+    "ALL" | "HOMEROOM" | "SUBJECT" | "BOTH"
+  >("ALL");
+  const [managingClassesTeacherId, setManagingClassesTeacherId] = useState<
+    string | null
+  >(null);
   const [teacherQuery, setTeacherQuery] = useState("");
   const [selectedTeacherId, setSelectedTeacherId] = useState("");
   const [selectedClassId, setSelectedClassId] = useState("");
@@ -447,16 +454,8 @@ export default function AdminDashboardPage() {
     if (!overview) return [];
     const q = teacherQuery.trim().toLowerCase();
     return overview.teachers.filter((item) => {
-      if (roleFilter === "HOMEROOM") {
-        const hasHomeroom =
-          item.teacher.role_type === "HOMEROOM" ||
-          item.classes.some((c) => c.teacherClass.context_type === "HOMEROOM");
-        if (!hasHomeroom) return false;
-      } else if (roleFilter === "SUBJECT") {
-        const hasSubject =
-          item.teacher.role_type === "SUBJECT" ||
-          item.classes.some((c) => c.teacherClass.context_type === "SUBJECT");
-        if (!hasSubject) return false;
+      if (roleFilter !== "ALL" && item.teacher.role_type !== roleFilter) {
+        return false;
       }
       if (!q) return true;
       const inName = item.teacher.name.toLowerCase().includes(q);
@@ -467,6 +466,15 @@ export default function AdminDashboardPage() {
       return inName || inPrefix || inClasses;
     });
   }, [overview, roleFilter, teacherQuery]);
+
+  const managingClassesItem = useMemo(() => {
+    if (!overview || !managingClassesTeacherId) return null;
+    return (
+      overview.teachers.find(
+        (t) => t.teacher.id === managingClassesTeacherId
+      ) ?? null
+    );
+  }, [overview, managingClassesTeacherId]);
 
   const selectedTeacherItem = useMemo(() => {
     if (!overview || !selectedTeacherId) return null;
@@ -991,20 +999,22 @@ export default function AdminDashboardPage() {
                 </div>
 
                 <div className="mt-2.5 flex flex-wrap gap-1.5">
-                  {(["ALL", "HOMEROOM", "SUBJECT"] as const).map((role) => (
-                    <button
-                      key={role}
-                      type="button"
-                      onClick={() => setRoleFilter(role)}
-                      className={`rounded-xl px-3 py-1.5 text-[11px] font-semibold transition ${
-                        roleFilter === role
-                          ? "bg-[var(--md-primary)] text-[var(--md-on-primary)]"
-                          : "border border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[var(--md-on-surface-variant)]"
-                      }`}
-                    >
-                      {role === "ALL" ? "Semua" : ROLE_LABEL[role]}
-                    </button>
-                  ))}
+                  {(["ALL", "HOMEROOM", "SUBJECT", "BOTH"] as const).map(
+                    (role) => (
+                      <button
+                        key={role}
+                        type="button"
+                        onClick={() => setRoleFilter(role)}
+                        className={`jh-press rounded-xl px-2.5 py-1.5 text-[11px] font-semibold transition ${
+                          roleFilter === role
+                            ? "bg-[var(--md-primary)] text-[var(--md-on-primary)]"
+                            : "border border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[var(--md-on-surface-variant)]"
+                        }`}
+                      >
+                        {role === "ALL" ? "Semua" : ROLE_LABEL[role]}
+                      </button>
+                    )
+                  )}
                 </div>
 
                 <div className="mt-3 max-h-[280px] space-y-2 overflow-y-auto pr-1 lg:max-h-[640px]">
@@ -1048,9 +1058,21 @@ export default function AdminDashboardPage() {
                                 {ROLE_LABEL[item.teacher.role_type]}
                               </p>
                             </div>
-                            <span className="shrink-0 rounded-full bg-[var(--md-surface-container)] px-2 py-0.5 text-[11px] font-bold tabular-nums text-[var(--md-on-surface)]">
+                            <span
+                              title={
+                                item.teacher.role_type === "BOTH" &&
+                                item.classes.length > 1
+                                  ? `Gabungan ${item.classes.length} sesi kelas (Wali Kelas + Bidang)`
+                                  : undefined
+                              }
+                              className="shrink-0 rounded-full bg-[var(--md-surface-container)] px-2 py-0.5 text-[11px] font-bold tabular-nums text-[var(--md-on-surface)]"
+                            >
                               {item.totals.recordedCount}/
                               {item.totals.totalStudents}
+                              {item.teacher.role_type === "BOTH" &&
+                              item.classes.length > 1
+                                ? " sesi"
+                                : ""}
                             </span>
                           </div>
 
@@ -1090,42 +1112,106 @@ export default function AdminDashboardPage() {
                   </p>
                 ) : (
                   <>
-                    <div className="border-b border-[var(--md-outline-variant)] pb-4">
-                      <span className="inline-flex items-center rounded-full bg-[var(--md-secondary-container)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--md-on-secondary-container)]">
-                        {ROLE_LABEL[selectedTeacherItem.teacher.role_type]}
-                      </span>
-                      <h3 className="mt-1.5 text-lg font-extrabold tracking-tight">
-                        {selectedTeacherItem.teacher.name}
-                      </h3>
-                      <p className="text-xs text-[var(--md-on-surface-variant)]">
-                        Username Aplikasi: @{selectedTeacherItem.teacher.email_prefix} ·{" "}
-                        Tanggal Tampil: {dateStr}
-                      </p>
+                    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--md-outline-variant)] pb-4">
+                      <div>
+                        <span className="inline-flex items-center rounded-md bg-[var(--md-secondary-container)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--md-on-secondary-container)]">
+                          {ROLE_LABEL[selectedTeacherItem.teacher.role_type]}
+                        </span>
+                        <h3 className="mt-1.5 text-lg font-bold tracking-tight">
+                          {selectedTeacherItem.teacher.name}
+                        </h3>
+                        <p className="text-xs text-[var(--md-on-surface-variant)]">
+                          Username Aplikasi: @{selectedTeacherItem.teacher.email_prefix} ·{" "}
+                          Tanggal Tampil: {dateStr}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setManagingClassesTeacherId(
+                            selectedTeacherItem.teacher.id
+                          )
+                        }
+                        className="jh-press inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3 text-xs font-semibold text-[var(--md-on-surface)] hover:border-[#2A6DF4] hover:text-[#2A6DF4]"
+                      >
+                        <GraduationCap className="h-3.5 w-3.5" aria-hidden="true" />
+                        Atur Kelas &amp; Peran
+                      </button>
                     </div>
 
                     {/* Class Context Tabs (Terpisah untuk Wali Kelas & Kelas Bidang) */}
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      {selectedTeacherItem.classes.map(
-                        ({ teacherClass, summary }) => (
-                          <button
-                            key={teacherClass.id}
-                            type="button"
-                            onClick={() => {
-                              setSelectedClassId(teacherClass.id);
-                              setDetailLoading(true);
-                            }}
-                            className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
-                              selectedClassId === teacherClass.id
-                                ? "bg-[var(--md-primary)] text-[var(--md-on-primary)]"
-                                : "border border-[var(--md-outline-variant)] bg-[var(--md-surface)]"
-                            }`}
-                          >
-                            {formatTeacherClassLabel(teacherClass)} (
-                            {summary.recordedCount}/{summary.totalStudents})
-                          </button>
-                        )
-                      )}
-                    </div>
+                    {(() => {
+                      const grouped = splitClassesByContext(
+                        selectedTeacherItem.classes.map((c) => ({
+                          ...c,
+                          context_type: c.teacherClass.context_type,
+                        }))
+                      );
+                      return (
+                        <div className="mt-4 space-y-3">
+                          {grouped.homeroom.length > 0 && (
+                            <div className="space-y-1.5">
+                              <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--md-on-surface-variant)]">
+                                Sesi Wali Kelas
+                              </p>
+                              <div className="flex flex-wrap gap-2">
+                                {grouped.homeroom.map(
+                                  ({ teacherClass, summary }) => (
+                                    <button
+                                      key={teacherClass.id}
+                                      type="button"
+                                      onClick={() => {
+                                        setSelectedClassId(teacherClass.id);
+                                        setDetailLoading(true);
+                                      }}
+                                      className={`jh-press rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                                        selectedClassId === teacherClass.id
+                                          ? "bg-[var(--md-primary)] text-[var(--md-on-primary)]"
+                                          : "border border-[var(--md-outline-variant)] bg-[var(--md-surface)]"
+                                      }`}
+                                    >
+                                      {formatTeacherClassLabel(teacherClass)} (
+                                      {summary.recordedCount}/
+                                      {summary.totalStudents})
+                                    </button>
+                                  )
+                                )}
+                              </div>
+                            </div>
+                          )}
+                          {grouped.subject.length > 0 && (
+                            <div className="space-y-1.5">
+                              <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--md-on-surface-variant)]">
+                                Sesi Guru Bidang
+                              </p>
+                              <div className="flex flex-wrap gap-2">
+                                {grouped.subject.map(
+                                  ({ teacherClass, summary }) => (
+                                    <button
+                                      key={teacherClass.id}
+                                      type="button"
+                                      onClick={() => {
+                                        setSelectedClassId(teacherClass.id);
+                                        setDetailLoading(true);
+                                      }}
+                                      className={`jh-press rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                                        selectedClassId === teacherClass.id
+                                          ? "bg-[var(--md-primary)] text-[var(--md-on-primary)]"
+                                          : "border border-[var(--md-outline-variant)] bg-[var(--md-surface)]"
+                                      }`}
+                                    >
+                                      {formatTeacherClassLabel(teacherClass)} (
+                                      {summary.recordedCount}/
+                                      {summary.totalStudents})
+                                    </button>
+                                  )
+                                )}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
 
                     {detailLoading || !detail ? (
                       <AdminTeacherDetailSkeleton />
@@ -1377,20 +1463,36 @@ export default function AdminDashboardPage() {
                             Belum ada guru terhubung ke kelas ini.
                           </span>
                         ) : (
-                          activeSchoolClass.assignedTeachers.map((t, idx) => (
-                            <span
-                              key={`${t.teacherId}-${t.contextType}-${idx}`}
-                              className="inline-flex items-center gap-1.5 rounded-md border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-2.5 py-1 text-xs"
-                            >
-                              <strong className="text-[var(--md-primary)]">
-                                {t.contextType === "HOMEROOM"
-                                  ? "Wali Kelas"
-                                  : t.subjectName || "Guru Bidang"}
-                                :
-                              </strong>
-                              <span>{t.teacherName}</span>
-                            </span>
-                          ))
+                          (() => {
+                            const roleCounts = new Map<string, number>();
+                            for (const row of activeSchoolClass.assignedTeachers) {
+                              roleCounts.set(
+                                row.teacherId,
+                                (roleCounts.get(row.teacherId) ?? 0) + 1
+                              );
+                            }
+                            return activeSchoolClass.assignedTeachers.map(
+                              (t, idx) => (
+                                <span
+                                  key={`${t.teacherId}-${t.contextType}-${idx}`}
+                                  className="inline-flex items-center gap-1.5 rounded-md border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-2.5 py-1 text-xs"
+                                >
+                                  <strong className="text-[var(--md-primary)]">
+                                    {t.contextType === "HOMEROOM"
+                                      ? "Wali Kelas"
+                                      : t.subjectName || "Guru Bidang"}
+                                    :
+                                  </strong>
+                                  <span>{t.teacherName}</span>
+                                  {(roleCounts.get(t.teacherId) ?? 0) > 1 && (
+                                    <span className="rounded bg-[#EAF1FF] px-1.5 py-0.5 text-[10px] font-semibold text-[#1E54C7]">
+                                      rangkap
+                                    </span>
+                                  )}
+                                </span>
+                              )
+                            );
+                          })()
                         )}
                       </div>
                     </div>
@@ -1724,21 +1826,47 @@ export default function AdminDashboardPage() {
                       id="export-class-select"
                       value={selectedClassId}
                       onChange={(e) => setSelectedClassId(e.target.value)}
-                      className="min-h-[40px] w-full rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 text-xs font-semibold text-[var(--md-on-surface)] outline-none"
+                      className="min-h-[40px] w-full rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 text-xs font-semibold text-[var(--md-on-surface)] outline-none"
                     >
                       {(selectedTeacherItem?.classes ?? []).length === 0 ? (
                         <option value="">Belum ada kelas</option>
                       ) : (
-                        (selectedTeacherItem?.classes ?? []).map(
-                          ({ teacherClass }) => (
-                            <option
-                              key={teacherClass.id}
-                              value={teacherClass.id}
-                            >
-                              {formatTeacherClassLabel(teacherClass)}
-                            </option>
-                          )
-                        )
+                        (() => {
+                          const grouped = splitClassesByContext(
+                            (selectedTeacherItem?.classes ?? []).map((c) => ({
+                              ...c,
+                              context_type: c.teacherClass.context_type,
+                            }))
+                          );
+                          return (
+                            <>
+                              {grouped.homeroom.length > 0 && (
+                                <optgroup label="Wali Kelas">
+                                  {grouped.homeroom.map(({ teacherClass }) => (
+                                    <option
+                                      key={teacherClass.id}
+                                      value={teacherClass.id}
+                                    >
+                                      {formatTeacherClassLabel(teacherClass)}
+                                    </option>
+                                  ))}
+                                </optgroup>
+                              )}
+                              {grouped.subject.length > 0 && (
+                                <optgroup label="Guru Bidang">
+                                  {grouped.subject.map(({ teacherClass }) => (
+                                    <option
+                                      key={teacherClass.id}
+                                      value={teacherClass.id}
+                                    >
+                                      {formatTeacherClassLabel(teacherClass)}
+                                    </option>
+                                  ))}
+                                </optgroup>
+                              )}
+                            </>
+                          );
+                        })()
                       )}
                     </select>
                   </div>
@@ -2411,6 +2539,21 @@ export default function AdminDashboardPage() {
                 </div>
               </div>
 
+              <div className="overflow-x-auto">
+                <SegmentedClipTabs<"ALL" | "HOMEROOM" | "SUBJECT" | "BOTH">
+                  ariaLabel="Filter peran akun guru"
+                  variant="segmented"
+                  activeKey={accountRoleFilter}
+                  onChange={setAccountRoleFilter}
+                  items={[
+                    { key: "ALL", label: "Semua" },
+                    { key: "HOMEROOM", label: "Wali Kelas" },
+                    { key: "SUBJECT", label: "Guru Bidang" },
+                    { key: "BOTH", label: "Wali Kelas & Bidang" },
+                  ]}
+                />
+              </div>
+
               {loading && !overview ? (
                 <AdminTableSkeleton rows={5} cols={7} />
               ) : (
@@ -2437,6 +2580,12 @@ export default function AdminDashboardPage() {
                           )
                         )
                         .filter((item) => {
+                          if (
+                            accountRoleFilter !== "ALL" &&
+                            item.teacher.role_type !== accountRoleFilter
+                          ) {
+                            return false;
+                          }
                           if (!q) return true;
                           const classesText = item.classes
                             .map((c) => formatTeacherClassLabel(c.teacherClass))
@@ -2516,14 +2665,26 @@ export default function AdminDashboardPage() {
                             )}
                           </td>
                           <td className="p-3 text-right">
-                            <button
-                              type="button"
-                              onClick={() => setEditingAccountTeacher(item.teacher)}
-                              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-3 text-xs font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
-                            >
-                              <KeyRound className="h-3 w-3 text-[var(--md-primary)]" />
-                              Kelola Akun
-                            </button>
+                            <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setManagingClassesTeacherId(item.teacher.id)
+                                }
+                                className="jh-press inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-3 text-xs font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
+                              >
+                                <GraduationCap className="h-3.5 w-3.5 text-[var(--md-primary)]" aria-hidden="true" />
+                                Atur Kelas
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setEditingAccountTeacher(item.teacher)}
+                                className="jh-press inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-3 text-xs font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
+                              >
+                                <KeyRound className="h-3 w-3 text-[var(--md-primary)]" aria-hidden="true" />
+                                Kelola Akun
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       ));
@@ -2563,6 +2724,22 @@ export default function AdminDashboardPage() {
           onSaved={(msg) => {
             setNotice(msg);
             loadParentAccounts();
+          }}
+        />
+      )}
+
+      {managingClassesItem && (
+        <AdminTeacherClassesModal
+          key={managingClassesItem.teacher.id}
+          teacher={managingClassesItem.teacher}
+          assignedClasses={managingClassesItem.classes.map(
+            (c) => c.teacherClass
+          )}
+          schoolClassesOverview={overview?.schoolClassesOverview ?? []}
+          onClose={() => setManagingClassesTeacherId(null)}
+          onUpdated={(msg) => {
+            setNotice(msg);
+            setRefreshTick((t) => t + 1);
           }}
         />
       )}
