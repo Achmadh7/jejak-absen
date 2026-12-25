@@ -113,6 +113,8 @@ fun ScannerScreen(
 
     var paused by remember { mutableStateOf(false) }
     var torchOn by remember { mutableStateOf(false) }
+    var cameraBound by remember { mutableStateOf(false) }
+    var cameraInitError by remember { mutableStateOf<String?>(null) }
     var manualBarcode by remember { mutableStateOf("") }
     var processing by remember { mutableStateOf(false) }
     var scanError by remember { mutableStateOf<String?>(null) }
@@ -164,40 +166,77 @@ fun ScannerScreen(
         }
     }
 
-    val barcodeScanner = remember {
-        val options = BarcodeScannerOptions.Builder()
-            .setBarcodeFormats(Barcode.FORMAT_QR_CODE, Barcode.FORMAT_CODE_128)
-            .build()
-        BarcodeScanning.getClient(options)
+    val barcodeScannerResult = remember {
+        runCatching {
+            val options = BarcodeScannerOptions.Builder()
+                .setBarcodeFormats(Barcode.FORMAT_QR_CODE, Barcode.FORMAT_CODE_128)
+                .build()
+            BarcodeScanning.getClient(options)
+        }
     }
+    val barcodeScanner = barcodeScannerResult.getOrNull()
 
-    val cameraController = remember {
-        LifecycleCameraController(context).apply {
-            cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA
+    val cameraControllerResult = remember {
+        runCatching {
+            LifecycleCameraController(context).apply {
+                cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA
+            }
+        }
+    }
+    val cameraController = cameraControllerResult.getOrNull()
+
+    val initFailure = barcodeScannerResult.exceptionOrNull() ?: cameraControllerResult.exceptionOrNull()
+
+    DisposableEffect(barcodeScanner, cameraController, hasCameraPermission, lifecycleOwner) {
+        if (initFailure != null) {
+            cameraInitError = initFailure.localizedMessage ?: initFailure::class.java.simpleName
+            cameraBound = false
+            return@DisposableEffect onDispose {}
+        }
+
+        val scanner = barcodeScanner
+        val controller = cameraController
+        if (scanner != null && controller != null && hasCameraPermission) {
+            val executor = ContextCompat.getMainExecutor(context)
+            runCatching {
+                controller.setImageAnalysisAnalyzer(
+                    executor,
+                    MlKitAnalyzer(
+                        listOf(scanner),
+                        ImageAnalysis.COORDINATE_SYSTEM_VIEW_REFERENCED,
+                        executor
+                    ) { result ->
+                        if (paused || processing) return@MlKitAnalyzer
+                        val barcodes = runCatching { result.getValue(scanner) }.getOrNull().orEmpty()
+                        val rawValue = barcodes.firstOrNull { !it.rawValue.isNullOrBlank() }?.rawValue
+                        if (!rawValue.isNullOrBlank()) {
+                            submitBarcode(rawValue)
+                        }
+                    }
+                )
+                controller.bindToLifecycle(lifecycleOwner)
+                cameraInitError = null
+                cameraBound = true
+            }.onFailure { err ->
+                cameraBound = false
+                cameraInitError = err.localizedMessage ?: err::class.java.simpleName
+            }
+        } else {
+            cameraBound = false
+        }
+
+        onDispose {
+            cameraBound = false
+            torchOn = false
+            runCatching { controller?.enableTorch(false) }
+            runCatching { controller?.clearImageAnalysisAnalyzer() }
+            runCatching { controller?.unbind() }
         }
     }
 
-    DisposableEffect(barcodeScanner, cameraController) {
-        val executor = ContextCompat.getMainExecutor(context)
-        cameraController.setImageAnalysisAnalyzer(
-            executor,
-            MlKitAnalyzer(
-                listOf(barcodeScanner),
-                ImageAnalysis.COORDINATE_SYSTEM_VIEW_REFERENCED,
-                executor
-            ) { result ->
-                if (paused || processing) return@MlKitAnalyzer
-                val barcodes = result.getValue(barcodeScanner).orEmpty()
-                val rawValue = barcodes.firstOrNull { !it.rawValue.isNullOrBlank() }?.rawValue
-                if (!rawValue.isNullOrBlank()) {
-                    submitBarcode(rawValue)
-                }
-            }
-        )
+    DisposableEffect(barcodeScanner) {
         onDispose {
-            cameraController.clearImageAnalysisAnalyzer()
-            cameraController.unbind()
-            barcodeScanner.close()
+            runCatching { barcodeScanner?.close() }
         }
     }
 
@@ -243,9 +282,17 @@ fun ScannerScreen(
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             IconButton(
                                 onClick = {
-                                    torchOn = !torchOn
-                                    cameraController.enableTorch(torchOn)
+                                    val controller = cameraController ?: return@IconButton
+                                    val nextTorch = !torchOn
+                                    runCatching {
+                                        controller.enableTorch(nextTorch)
+                                        torchOn = nextTorch
+                                    }.onFailure { err ->
+                                        torchOn = false
+                                        scanError = "Lampu flash tidak tersedia: ${err.localizedMessage ?: "gagal"}"
+                                    }
                                 },
+                                enabled = hasCameraPermission && cameraBound && cameraController != null,
                                 modifier = Modifier
                                     .size(38.dp)
                                     .border(1.dp, JejakColors.OutlineVariant, CircleShape)
@@ -305,13 +352,35 @@ fun ScannerScreen(
                                     Text("Izinkan Kamera", fontWeight = FontWeight.Bold)
                                 }
                             }
+                        } else if (!cameraInitError.isNullOrBlank() || cameraController == null) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier.padding(16.dp)
+                            ) {
+                                Text(
+                                    text = "Kamera / pemindai gagal dimulai",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White
+                                )
+                                Text(
+                                    text = "${cameraInitError ?: "Layanan kamera tidak tersedia."}\nGunakan input NIS manual di bawah.",
+                                    fontSize = 11.5.sp,
+                                    color = Color.White.copy(alpha = 0.85f)
+                                )
+                            }
                         } else {
                             AndroidView(
                                 factory = { ctx ->
                                     PreviewView(ctx).apply {
                                         scaleType = PreviewView.ScaleType.FILL_CENTER
                                         controller = cameraController
-                                        cameraController.bindToLifecycle(lifecycleOwner)
+                                    }
+                                },
+                                update = { preview ->
+                                    if (preview.controller !== cameraController) {
+                                        preview.controller = cameraController
                                     }
                                 },
                                 modifier = Modifier.fillMaxSize()

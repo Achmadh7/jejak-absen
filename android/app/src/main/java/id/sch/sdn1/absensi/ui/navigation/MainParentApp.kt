@@ -1,5 +1,6 @@
 package id.sch.sdn1.absensi.ui.navigation
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -80,6 +81,10 @@ fun MainParentApp(
 
     var activeTab by remember { mutableStateOf(ParentTab.BERANDA) }
     var changePwOpen by remember { mutableStateOf(false) }
+
+    BackHandler(enabled = activeTab != ParentTab.BERANDA) {
+        activeTab = ParentTab.BERANDA
+    }
 
     Scaffold(
         containerColor = JejakColors.Surface,

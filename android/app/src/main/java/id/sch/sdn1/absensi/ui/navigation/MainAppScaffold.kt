@@ -1,5 +1,6 @@
 package id.sch.sdn1.absensi.ui.navigation
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -83,6 +84,13 @@ fun MainTeacherApp(
     var activeTab by remember { mutableStateOf(TeacherTab.DASHBOARD) }
     var settingsOpen by remember { mutableStateOf(false) }
     var changePwOpen by remember { mutableStateOf(false) }
+
+    BackHandler(enabled = settingsOpen) {
+        settingsOpen = false
+    }
+    BackHandler(enabled = !settingsOpen && activeTab != TeacherTab.DASHBOARD) {
+        activeTab = TeacherTab.DASHBOARD
+    }
 
     AnimatedContent(
         targetState = settingsOpen,
