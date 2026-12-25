@@ -2,6 +2,7 @@ package id.sch.sdn1.absensi.ui.navigation
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -20,8 +21,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Home
@@ -161,25 +164,49 @@ fun MainTeacherApp(
 
                             DropdownMenu(
                                 expanded = classMenuOpen,
-                                onDismissRequest = { classMenuOpen = false }
+                                onDismissRequest = { classMenuOpen = false },
+                                shape = RoundedCornerShape(18.dp),
+                                containerColor = JejakColors.SurfaceContainer,
+                                tonalElevation = 0.dp,
+                                shadowElevation = 10.dp,
+                                border = BorderStroke(1.dp, JejakColors.OutlineVariant)
                             ) {
                                 sessionState.classes.forEach { tc ->
+                                    val isSelected = tc.id == sessionState.selectedClassId
                                     DropdownMenuItem(
+                                        modifier = Modifier
+                                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(
+                                                if (isSelected) JejakColors.PrimaryContainer
+                                                else Color.Transparent
+                                            ),
                                         text = {
                                             Text(
                                                 text = tc.displayLabel(),
-                                                fontWeight = if (tc.id == sessionState.selectedClassId) {
+                                                fontSize = 12.5.sp,
+                                                fontWeight = if (isSelected) {
                                                     FontWeight.Bold
                                                 } else {
-                                                    FontWeight.Normal
+                                                    FontWeight.Medium
                                                 },
-                                                color = if (tc.id == sessionState.selectedClassId) {
-                                                    JejakColors.Primary
+                                                color = if (isSelected) {
+                                                    JejakColors.OnPrimaryContainer
                                                 } else {
                                                     JejakColors.OnSurface
                                                 }
                                             )
                                         },
+                                        trailingIcon = if (isSelected) {
+                                            {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.Check,
+                                                    contentDescription = null,
+                                                    tint = JejakColors.Primary,
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                            }
+                                        } else null,
                                         onClick = {
                                             classMenuOpen = false
                                             onSelectClass(tc.id)
@@ -229,58 +256,113 @@ fun MainTeacherApp(
 
                             DropdownMenu(
                                 expanded = accountMenuOpen,
-                                onDismissRequest = { accountMenuOpen = false }
+                                onDismissRequest = { accountMenuOpen = false },
+                                shape = RoundedCornerShape(18.dp),
+                                containerColor = JejakColors.SurfaceContainer,
+                                tonalElevation = 0.dp,
+                                shadowElevation = 10.dp,
+                                border = BorderStroke(1.dp, JejakColors.OutlineVariant),
+                                modifier = Modifier.width(248.dp)
                             ) {
                                 Column(
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
                                 ) {
                                     Text(
                                         text = teacher.name,
                                         fontSize = 13.sp,
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = JejakColors.OnSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
                                         text = "@${teacher.emailPrefix} · ${teacher.schoolName}",
                                         fontSize = 11.sp,
-                                        color = JejakColors.OnSurfaceVariant
+                                        color = JejakColors.OnSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
-                                HorizontalDivider()
+                                HorizontalDivider(color = JejakColors.OutlineVariant)
+                                Spacer(modifier = Modifier.height(4.dp))
                                 DropdownMenuItem(
+                                    modifier = Modifier
+                                        .padding(horizontal = 6.dp)
+                                        .clip(RoundedCornerShape(10.dp)),
                                     leadingIcon = {
-                                        Icon(Icons.Rounded.Settings, contentDescription = null)
+                                        Icon(
+                                            Icons.Rounded.Settings,
+                                            contentDescription = null,
+                                            tint = JejakColors.OnSurfaceVariant,
+                                            modifier = Modifier.size(18.dp)
+                                        )
                                     },
-                                    text = { Text("Pengaturan & WhatsApp") },
+                                    text = {
+                                        Text(
+                                            "Pengaturan & WhatsApp",
+                                            fontSize = 12.5.sp,
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                    },
                                     onClick = {
                                         accountMenuOpen = false
                                         settingsOpen = true
                                     }
                                 )
                                 DropdownMenuItem(
+                                    modifier = Modifier
+                                        .padding(horizontal = 6.dp)
+                                        .clip(RoundedCornerShape(10.dp)),
                                     leadingIcon = {
-                                        Icon(Icons.Rounded.Key, contentDescription = null)
+                                        Icon(
+                                            Icons.Rounded.Key,
+                                            contentDescription = null,
+                                            tint = JejakColors.OnSurfaceVariant,
+                                            modifier = Modifier.size(18.dp)
+                                        )
                                     },
-                                    text = { Text("Ganti Kata Sandi") },
+                                    text = {
+                                        Text(
+                                            "Ganti Kata Sandi",
+                                            fontSize = 12.5.sp,
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                    },
                                     onClick = {
                                         accountMenuOpen = false
                                         changePwOpen = true
                                     }
                                 )
-                                HorizontalDivider()
+                                Spacer(modifier = Modifier.height(4.dp))
+                                HorizontalDivider(color = JejakColors.OutlineVariant)
+                                Spacer(modifier = Modifier.height(4.dp))
                                 DropdownMenuItem(
+                                    modifier = Modifier
+                                        .padding(horizontal = 6.dp)
+                                        .clip(RoundedCornerShape(10.dp)),
                                     leadingIcon = {
                                         Icon(
                                             Icons.AutoMirrored.Rounded.Logout,
                                             contentDescription = null,
-                                            tint = JejakColors.Error
+                                            tint = JejakColors.Error,
+                                            modifier = Modifier.size(18.dp)
                                         )
                                     },
-                                    text = { Text("Keluar", color = JejakColors.Error, fontWeight = FontWeight.Bold) },
+                                    text = {
+                                        Text(
+                                            "Keluar",
+                                            fontSize = 12.5.sp,
+                                            color = JejakColors.Error,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    },
                                     onClick = {
                                         accountMenuOpen = false
                                         onLogout()
                                     }
                                 )
+                                Spacer(modifier = Modifier.height(4.dp))
                             }
                         }
                     }

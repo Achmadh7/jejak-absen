@@ -43,23 +43,26 @@ function unwrapTeacher(row: ClassAssignmentRow) {
 
 export async function getParentAndStudentContext(
   adminClient: SupabaseClient,
-  parentUserId: string
+  parentUserId: string,
+  options?: { existingParent?: ParentProfile | null }
 ): Promise<{
   parent: ParentProfile | null;
   student: ParentLinkedStudent | null;
   teachers: ParentTeacherContact[];
 }> {
-  const { data: parentRow } = await adminClient
-    .from("parent_users")
-    .select("*")
-    .eq("user_id", parentUserId)
-    .maybeSingle();
+  let parent = options?.existingParent ?? null;
+  if (!parent) {
+    const { data: parentRow } = await adminClient
+      .from("parent_users")
+      .select("*")
+      .eq("user_id", parentUserId)
+      .maybeSingle();
 
-  if (!parentRow) {
-    return { parent: null, student: null, teachers: [] };
+    if (!parentRow) {
+      return { parent: null, student: null, teachers: [] };
+    }
+    parent = parentRow as ParentProfile;
   }
-
-  const parent = parentRow as ParentProfile;
 
   const { data: studentRow } = await adminClient
     .from("students")

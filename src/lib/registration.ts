@@ -93,12 +93,12 @@ export function validateTeacherRegistrationInput(
   if (
     !parsedUsername.valid ||
     parsedUsername.kind !== "username" ||
-    parsedUsername.normalized.length < 12
+    parsedUsername.normalized.length < 4
   ) {
     return {
       ok: false,
       error:
-        "Username minimal 12 karakter, boleh memakai spasi, dan tidak boleh menggunakan @.",
+        "Username minimal 4 karakter, boleh memakai spasi, dan tidak boleh menggunakan @.",
     };
   }
 

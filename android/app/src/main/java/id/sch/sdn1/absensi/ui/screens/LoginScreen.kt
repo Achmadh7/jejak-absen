@@ -1,5 +1,8 @@
 package id.sch.sdn1.absensi.ui.screens
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -9,6 +12,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,6 +28,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -38,9 +43,9 @@ import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -61,8 +66,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -82,12 +91,16 @@ import id.sch.sdn1.absensi.data.repository.AttendanceRepository
 import id.sch.sdn1.absensi.data.repository.RepoResult
 import id.sch.sdn1.absensi.ui.components.LoginHero3D
 import id.sch.sdn1.absensi.ui.theme.JejakColors
+import id.sch.sdn1.absensi.ui.theme.couiScreenTransition
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private val InputFillColor = Color(0xFFF3F4F6)
-private val MintDotColor = Color(0xFF2DD4BF)
-private val SubtleLineColor = Color(0xFFE5E7EB)
+private val FormCanvasColor = Color(0xFFF6F8FB)
+private val SubtleLineColor = Color(0xFFE2E8F0)
+private val SegTrackColor = Color(0xFFEAEFF5)
+private val LabelTextColor = Color(0xFF334155)
+private val SectionTitleColor = Color(0xFF64748B)
 
 private data class SubjectClassDraft(
     val subjectName: String = "",
@@ -138,6 +151,7 @@ fun LoginScreen(
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var showPassword by remember { mutableStateOf(false) }
+    var keepLoggedIn by remember { mutableStateOf(true) }
 
     // Registration fields
     var fullName by remember { mutableStateOf("") }
@@ -155,6 +169,15 @@ fun LoginScreen(
     var loading by remember { mutableStateOf(false) }
     var errorMsg by remember(initialBannerError) { mutableStateOf(initialBannerError) }
 
+    BackHandler(enabled = selectedRole != LoginPortalRole.NONE) {
+        if (isRegisterMode) {
+            isRegisterMode = false
+        } else {
+            selectedRole = LoginPortalRole.NONE
+        }
+        errorMsg = null
+    }
+
     fun submitLogin() {
         val cleanUser = username.trim()
         if (cleanUser.isEmpty() || password.isEmpty()) {
@@ -165,7 +188,14 @@ fun LoginScreen(
         scope.launch {
             loading = true
             errorMsg = null
-            when (val res = repository.login(cleanUser, password, expectedRole = expectedRole)) {
+            when (
+                val res = repository.login(
+                    cleanUser,
+                    password,
+                    expectedRole = expectedRole,
+                    keepLoggedIn = keepLoggedIn
+                )
+            ) {
                 is RepoResult.Success -> {
                     if (res.data.accountType == "PARENT") {
                         val parent = res.data.parent
@@ -263,8 +293,8 @@ fun LoginScreen(
             errorMsg = "Masukkan alamat email yang valid."
             return
         }
-        if (cleanUser.contains("@") || cleanUser.length < 12) {
-            errorMsg = "Username minimal 12 karakter, boleh ada spasi, dan tidak menggunakan @."
+        if (cleanUser.contains("@") || cleanUser.length < 4) {
+            errorMsg = "Username minimal 4 karakter, boleh ada spasi, dan tidak menggunakan @."
             return
         }
         if (password.length < 6) {
@@ -343,639 +373,601 @@ fun LoginScreen(
         cursorColor = JejakColors.Primary
     )
 
+    // Step ordering drives directional slide animation: 0 (Role) <-> 1 (Login) <-> 2 (Register)
+    val screenStep = when {
+        selectedRole == LoginPortalRole.NONE -> 0
+        !isRegisterMode -> 1
+        else -> 2
+    }
+
+    val containerBg by animateColorAsState(
+        targetValue = if (screenStep == 2) FormCanvasColor else JejakColors.Surface,
+        animationSpec = tween(260, easing = FastOutSlowInEasing),
+        label = "login_bg_color"
+    )
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(JejakColors.Surface)
+            .background(containerBg)
     ) {
-        // Minimalist White Login / Register Screen
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 28.dp),
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                // Left-Aligned Brand Header
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    BrandBadge(size = 46.dp, textSize = 18.sp)
-                    Column {
-                        Text(
-                            text = "Jejak Absen",
-                            fontSize = 19.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = Color(0xFF0F172A)
-                        )
-                        Text(
-                            text = "SISTEM KEHADIRAN SD",
-                            fontSize = 9.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.sp,
-                            color = Color(0xFF94A3B8)
-                        )
-                    }
-                }
+        AnimatedContent(
+            targetState = screenStep,
+            transitionSpec = { couiScreenTransition(forward = targetState > initialState) },
+            modifier = Modifier.fillMaxSize(),
+            label = "login_step_transition"
+        ) { step ->
+            val scrollState = rememberScrollState()
 
-                Spacer(modifier = Modifier.height(14.dp))
-
-                if (selectedRole == LoginPortalRole.NONE) {
+            when (step) {
+                0 -> {
                     // Role Picker Home Screen (Android App Only)
-                    LoginHero3D(modifier = Modifier.padding(bottom = 4.dp))
-
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
-                            text = "Pilih cara masuk",
-                            fontSize = 27.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = (-0.5).sp,
-                            color = Color(0xFF0F172A)
-                        )
-                        Text(
-                            text = "Silakan pilih peran Anda untuk mengakses fitur yang sesuai di aplikasi Jejak Absen.",
-                            fontSize = 13.5.sp,
-                            lineHeight = 19.sp,
-                            color = Color(0xFF64748B)
-                        )
-                    }
-
-                    if (!errorMsg.isNullOrBlank()) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(JejakColors.ErrorContainer)
-                                .padding(horizontal = 14.dp, vertical = 10.dp)
-                        ) {
-                            Text(
-                                text = errorMsg!!,
-                                fontSize = 12.5.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = JejakColors.OnErrorContainer
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    RoleOptionCard(
-                        title = "Masuk sebagai Guru",
-                        subtitle = "Scan kartu siswa, input absensi kelas, dan kelola pengajuan izin.",
-                        icon = Icons.Rounded.School,
-                        accentBg = JejakColors.PrimaryContainer,
-                        accentColor = JejakColors.Primary,
-                        onClick = {
-                            selectedRole = LoginPortalRole.TEACHER
-                            isRegisterMode = false
-                            errorMsg = null
-                        }
-                    )
-
-                    RoleOptionCard(
-                        title = "Masuk sebagai Wali Murid",
-                        subtitle = "Pantau kehadiran anak hari ini, ajukan izin/sakit, dan lihat info sekolah.",
-                        icon = Icons.Rounded.FamilyRestroom,
-                        accentBg = JejakColors.PrimaryContainer,
-                        accentColor = JejakColors.Primary,
-                        onClick = {
-                            selectedRole = LoginPortalRole.PARENT
-                            isRegisterMode = false
-                            errorMsg = null
-                        }
-                    )
-                } else {
-                // Back to role picker
-                Row(
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .clickable {
-                            selectedRole = LoginPortalRole.NONE
-                            isRegisterMode = false
-                            errorMsg = null
-                        }
-                        .padding(vertical = 4.dp, horizontal = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = "Ganti peran",
-                        tint = JejakColors.Primary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Text(
-                        text = "Ganti pilihan peran",
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = JejakColors.Primary
-                    )
-                }
-
-                // Heading Block
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    val isParent = selectedRole == LoginPortalRole.PARENT
-                    Text(
-                        text = when {
-                            isParent && isRegisterMode -> "Aktivasi akun wali murid"
-                            isParent -> "Portal Wali Murid"
-                            isRegisterMode -> "Buat akun guru"
-                            else -> "Masuk sebagai Guru"
-                        },
-                        fontSize = 26.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = (-0.5).sp,
-                        color = Color(0xFF0F172A)
-                    )
-                    Text(
-                        text = when {
-                            isParent && isRegisterMode -> "Verifikasi menggunakan NIS dan nomor WhatsApp wali yang terdaftar di sekolah."
-                            isParent -> "Pantau kehadiran anak dan ajukan izin langsung dari aplikasi."
-                            isRegisterMode -> "Isi data akun & kelas mengajar secara manual, langsung tersinkron."
-                            else -> "Masuk dengan akun guru untuk melanjutkan"
-                        },
-                        fontSize = 13.5.sp,
-                        lineHeight = 19.sp,
-                        color = Color(0xFF64748B)
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(6.dp))
-
-                if (!errorMsg.isNullOrBlank()) {
-                    Box(
+                    Column(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(JejakColors.ErrorContainer)
-                            .padding(horizontal = 14.dp, vertical = 10.dp)
+                            .fillMaxSize()
+                            .statusBarsPadding()
+                            .navigationBarsPadding()
+                            .verticalScroll(scrollState)
+                            .padding(horizontal = 24.dp, vertical = 28.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Text(
-                            text = errorMsg!!,
-                            fontSize = 12.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = JejakColors.OnErrorContainer
-                        )
-                    }
-                }
+                        BrandHeaderRow()
 
-                if (isRegisterMode && selectedRole == LoginPortalRole.PARENT) {
-                    TextField(
-                        value = parentNis,
-                        onValueChange = { parentNis = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        placeholder = { Text("NIS Anak (contoh: 20260101)", fontSize = 13.5.sp) },
-                        singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Number,
-                            imeAction = ImeAction.Next
-                        ),
-                        colors = fieldColors
-                    )
+                        Spacer(modifier = Modifier.height(6.dp))
 
-                    TextField(
-                        value = parentWaNumber,
-                        onValueChange = { parentWaNumber = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        placeholder = { Text("Nomor WA Wali Terdaftar (0812...)", fontSize = 13.5.sp) },
-                        singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Phone,
-                            imeAction = ImeAction.Next
-                        ),
-                        colors = fieldColors
-                    )
+                        LoginHero3D(modifier = Modifier.padding(bottom = 4.dp))
 
-                    TextField(
-                        value = fullName,
-                        onValueChange = { fullName = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        placeholder = { Text("Nama Lengkap Wali Murid", fontSize = 13.5.sp) },
-                        singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                        colors = fieldColors
-                    )
-
-                    TextField(
-                        value = email,
-                        onValueChange = { email = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        placeholder = { Text("Email (untuk pemulihan akun)", fontSize = 13.5.sp) },
-                        singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Email,
-                            imeAction = ImeAction.Next
-                        ),
-                        colors = fieldColors
-                    )
-                }
-
-                if (isRegisterMode && selectedRole == LoginPortalRole.TEACHER) {
-                    TextField(
-                        value = fullName,
-                        onValueChange = { fullName = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        placeholder = { Text("Nama Lengkap Guru (contoh: Siti Rahma, S.Pd)", fontSize = 13.5.sp) },
-                        singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                        colors = fieldColors
-                    )
-
-                    TextField(
-                        value = email,
-                        onValueChange = { email = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        placeholder = { Text("Email (contoh@sekolah.sch.id)", fontSize = 13.5.sp) },
-                        singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Email,
-                            imeAction = ImeAction.Next
-                        ),
-                        colors = fieldColors
-                    )
-                }
-
-                TextField(
-                    value = username,
-                    onValueChange = { username = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    placeholder = {
-                        Text(
-                            text = when {
-                                isRegisterMode && selectedRole == LoginPortalRole.PARENT -> "Username Wali (min 4 karakter)"
-                                isRegisterMode -> "Username (min 12 karakter, boleh spasi)"
-                                else -> "Username atau Email"
-                            },
-                            fontSize = 13.5.sp
-                        )
-                    },
-                    singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Text,
-                        imeAction = ImeAction.Next
-                    ),
-                    colors = fieldColors
-                )
-
-                TextField(
-                    value = password,
-                    onValueChange = { password = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text("Kata Sandi", fontSize = 13.5.sp) },
-                    singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
-                    visualTransformation = if (showPassword) {
-                        VisualTransformation.None
-                    } else {
-                        PasswordVisualTransformation()
-                    },
-                    trailingIcon = {
-                        IconButton(onClick = { showPassword = !showPassword }) {
-                            Icon(
-                                imageVector = if (showPassword) {
-                                    Icons.Rounded.VisibilityOff
-                                } else {
-                                    Icons.Rounded.Visibility
-                                },
-                                contentDescription = "Tampilkan sandi",
-                                tint = Color(0xFF64748B)
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                text = "Pilih cara masuk",
+                                fontSize = 27.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = (-0.5).sp,
+                                color = Color(0xFF0F172A)
+                            )
+                            Text(
+                                text = "Silakan pilih peran Anda untuk mengakses fitur yang sesuai di aplikasi Jejak Absen.",
+                                fontSize = 13.5.sp,
+                                lineHeight = 19.sp,
+                                color = SectionTitleColor
                             )
                         }
-                    },
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Password,
-                        imeAction = if (isRegisterMode) ImeAction.Next else ImeAction.Done
-                    ),
-                    keyboardActions = KeyboardActions(
-                        onDone = { if (!isRegisterMode) submitLogin() }
-                    ),
-                    colors = fieldColors
-                )
 
-                if (!isRegisterMode) {
-                    Text(
-                        text = "Lupa kata sandi? Hubungi Admin",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = JejakColors.Primary,
-                        textAlign = TextAlign.End,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-
-                if (isRegisterMode && selectedRole == LoginPortalRole.TEACHER) {
-                    TextField(
-                        value = registrationCode,
-                        onValueChange = { registrationCode = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        placeholder = { Text("Kode Sekolah (dari Admin)", fontSize = 13.5.sp) },
-                        singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
-                        colors = fieldColors
-                    )
-
-                    Text(
-                        text = "Kategori Guru",
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF0F172A)
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        listOf(
-                            "HOMEROOM" to "Wali Kelas",
-                            "SUBJECT" to "Guru Bidang",
-                            "BOTH" to "Keduanya"
-                        ).forEach { (code, label) ->
-                            FilterChip(
-                                selected = roleCategory == code,
-                                onClick = { roleCategory = code },
-                                label = { Text(label, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = JejakColors.PrimaryContainer,
-                                    selectedLabelColor = JejakColors.OnPrimaryContainer
-                                )
-                            )
+                        if (!errorMsg.isNullOrBlank()) {
+                            ErrorBanner(message = errorMsg!!)
                         }
-                    }
 
-                    if (roleCategory == "HOMEROOM" || roleCategory == "BOTH") {
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .border(1.dp, SubtleLineColor, RoundedCornerShape(16.dp)),
-                            shape = RoundedCornerShape(16.dp),
-                            color = Color(0xFFF9FAFB)
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(12.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Text(
-                                    text = "Wali Kelas (Isi Manual)",
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = JejakColors.Primary
-                                )
-                                TextField(
-                                    value = homeroomClassName,
-                                    onValueChange = { next ->
-                                        homeroomClassName = next
-                                        homeroomGrade = inferGradeFromClassName(next, homeroomGrade)
-                                    },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    placeholder = { Text("Nama Kelas Wali (contoh: 4A)", fontSize = 13.sp) },
-                                    singleLine = true,
-                                    shape = RoundedCornerShape(12.dp),
-                                    colors = fieldColors
-                                )
-                                Text(
-                                    text = "Tingkat Kelas",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = Color(0xFF64748B)
-                                )
-                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    (1..6).forEach { g ->
-                                        FilterChip(
-                                            selected = homeroomGrade == g,
-                                            onClick = { homeroomGrade = g },
-                                            label = { Text("$g", fontSize = 11.5.sp) }
-                                        )
-                                    }
-                                }
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        RoleOptionCard(
+                            title = "Masuk sebagai Guru",
+                            subtitle = "Scan kartu siswa, input absensi kelas, dan kelola pengajuan izin.",
+                            icon = Icons.Rounded.School,
+                            accentBg = JejakColors.PrimaryContainer,
+                            accentColor = JejakColors.Primary,
+                            onClick = {
+                                selectedRole = LoginPortalRole.TEACHER
+                                isRegisterMode = false
+                                errorMsg = null
                             }
-                        }
-                    }
-
-                    if (roleCategory == "SUBJECT" || roleCategory == "BOTH") {
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .border(1.dp, SubtleLineColor, RoundedCornerShape(16.dp)),
-                            shape = RoundedCornerShape(16.dp),
-                            color = Color(0xFFF9FAFB)
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(12.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Text(
-                                    text = "Guru Bidang (Isi Manual)",
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = JejakColors.Primary
-                                )
-
-                                subjectDrafts.forEachIndexed { idx, draft ->
-                                    Column(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .background(Color.White)
-                                            .border(1.dp, SubtleLineColor, RoundedCornerShape(12.dp))
-                                            .padding(10.dp),
-                                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Text(
-                                                text = "Kelas Bidang #${idx + 1}",
-                                                fontSize = 11.5.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                color = Color(0xFF64748B)
-                                            )
-                                            if (subjectDrafts.size > 1) {
-                                                IconButton(
-                                                    onClick = { subjectDrafts.removeAt(idx) },
-                                                    modifier = Modifier.size(28.dp)
-                                                ) {
-                                                    Icon(
-                                                        Icons.Rounded.DeleteOutline,
-                                                        contentDescription = "Hapus baris",
-                                                        tint = JejakColors.Error,
-                                                        modifier = Modifier.size(16.dp)
-                                                    )
-                                                }
-                                            }
-                                        }
-                                        TextField(
-                                            value = draft.subjectName,
-                                            onValueChange = { next ->
-                                                subjectDrafts[idx] = draft.copy(subjectName = next)
-                                            },
-                                            modifier = Modifier.fillMaxWidth(),
-                                            placeholder = { Text("Mata Pelajaran (contoh: PJOK)", fontSize = 13.sp) },
-                                            singleLine = true,
-                                            shape = RoundedCornerShape(12.dp),
-                                            colors = fieldColors
-                                        )
-                                        TextField(
-                                            value = draft.className,
-                                            onValueChange = { next ->
-                                                subjectDrafts[idx] = draft.copy(
-                                                    className = next,
-                                                    gradeLevel = inferGradeFromClassName(next, draft.gradeLevel)
-                                                )
-                                            },
-                                            modifier = Modifier.fillMaxWidth(),
-                                            placeholder = { Text("Nama Kelas (contoh: 4A)", fontSize = 13.sp) },
-                                            singleLine = true,
-                                            shape = RoundedCornerShape(12.dp),
-                                            colors = fieldColors
-                                        )
-                                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                            (1..6).forEach { g ->
-                                                FilterChip(
-                                                    selected = draft.gradeLevel == g,
-                                                    onClick = {
-                                                        subjectDrafts[idx] = draft.copy(gradeLevel = g)
-                                                    },
-                                                    label = { Text("$g", fontSize = 11.5.sp) }
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-
-                                OutlinedButton(
-                                    onClick = {
-                                        val lastSubject = subjectDrafts.lastOrNull()?.subjectName.orEmpty()
-                                        subjectDrafts.add(SubjectClassDraft(subjectName = lastSubject))
-                                    },
-                                    shape = CircleShape,
-                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                                    modifier = Modifier.height(36.dp)
-                                ) {
-                                    Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(15.dp))
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text("Tambah Kelas Bidang", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
-                                }
-                            }
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(6.dp))
-
-                Button(
-                    onClick = {
-                        when {
-                            isRegisterMode && selectedRole == LoginPortalRole.PARENT -> submitParentRegister()
-                            isRegisterMode -> submitRegister()
-                            else -> submitLogin()
-                        }
-                    },
-                    enabled = !loading,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = JejakColors.Primary,
-                        contentColor = JejakColors.OnPrimary
-                    )
-                ) {
-                    if (loading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(20.dp),
-                            strokeWidth = 2.dp,
-                            color = JejakColors.OnPrimary
                         )
-                    } else {
-                        Text(
-                            text = when {
-                                isRegisterMode && selectedRole == LoginPortalRole.PARENT -> "Aktivasi & Masuk"
-                                isRegisterMode -> "Buat Akun & Masuk"
-                                else -> "Masuk Sekarang"
-                            },
-                            fontSize = 14.5.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-                }
-            }
 
-            // Minimal Footer Mode Switch
-            if (selectedRole != LoginPortalRole.NONE) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 28.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        HorizontalDivider(modifier = Modifier.weight(1f), color = SubtleLineColor)
-                        Text(text = "atau", fontSize = 11.5.sp, color = Color(0xFF94A3B8))
-                        HorizontalDivider(modifier = Modifier.weight(1f), color = SubtleLineColor)
-                    }
-
-                    Row(
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        val isParent = selectedRole == LoginPortalRole.PARENT
-                        Text(
-                            text = when {
-                                isRegisterMode -> "Sudah punya akun? "
-                                isParent -> "Belum aktivasi akun wali? "
-                                else -> "Belum punya akun guru? "
-                            },
-                            fontSize = 13.sp,
-                            color = Color(0xFF64748B)
-                        )
-                        Text(
-                            text = when {
-                                isRegisterMode -> "Masuk di sini"
-                                isParent -> "Aktivasi sekarang"
-                                else -> "Buat akun baru"
-                            },
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = JejakColors.Primary,
-                            modifier = Modifier.clickable {
-                                isRegisterMode = !isRegisterMode
+                        RoleOptionCard(
+                            title = "Masuk sebagai Wali Murid",
+                            subtitle = "Pantau kehadiran anak hari ini, ajukan izin/sakit, dan lihat info sekolah.",
+                            icon = Icons.Rounded.FamilyRestroom,
+                            accentBg = JejakColors.PrimaryContainer,
+                            accentColor = JejakColors.Primary,
+                            onClick = {
+                                selectedRole = LoginPortalRole.PARENT
+                                isRegisterMode = false
                                 errorMsg = null
                             }
                         )
                     }
                 }
-            } else {
-                Text(
-                    text = "Portal Admin sekolah hanya tersedia melalui browser web.",
-                    fontSize = 11.5.sp,
-                    color = Color(0xFF94A3B8),
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 24.dp)
-                )
+
+                1 -> {
+                    // Sign-in Screen (Teacher / Parent)
+                    val isParent = selectedRole == LoginPortalRole.PARENT
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .statusBarsPadding()
+                            .navigationBarsPadding()
+                            .imePadding()
+                            .verticalScroll(scrollState)
+                            .padding(horizontal = 24.dp, vertical = 24.dp),
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            CompactStepHeader(
+                                backLabel = "Ganti pilihan peran",
+                                onBack = {
+                                    selectedRole = LoginPortalRole.NONE
+                                    isRegisterMode = false
+                                    errorMsg = null
+                                }
+                            )
+
+                            Spacer(modifier = Modifier.height(6.dp))
+
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(
+                                    text = if (isParent) "Portal Wali Murid" else "Masuk sebagai Guru",
+                                    fontSize = 26.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    letterSpacing = (-0.5).sp,
+                                    color = Color(0xFF0F172A)
+                                )
+                                Text(
+                                    text = if (isParent) {
+                                        "Pantau kehadiran anak dan ajukan izin langsung dari aplikasi."
+                                    } else {
+                                        "Masuk dengan akun guru untuk melanjutkan."
+                                    },
+                                    fontSize = 13.5.sp,
+                                    lineHeight = 19.sp,
+                                    color = SectionTitleColor
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.height(4.dp))
+
+                            if (!errorMsg.isNullOrBlank()) {
+                                ErrorBanner(message = errorMsg!!)
+                            }
+
+                            TextField(
+                                value = username,
+                                onValueChange = { username = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                placeholder = { Text("Username atau Email", fontSize = 13.5.sp) },
+                                singleLine = true,
+                                shape = RoundedCornerShape(14.dp),
+                                keyboardOptions = KeyboardOptions(
+                                    keyboardType = KeyboardType.Text,
+                                    imeAction = ImeAction.Next
+                                ),
+                                colors = fieldColors
+                            )
+
+                            TextField(
+                                value = password,
+                                onValueChange = { password = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                placeholder = { Text("Kata Sandi", fontSize = 13.5.sp) },
+                                singleLine = true,
+                                shape = RoundedCornerShape(14.dp),
+                                visualTransformation = if (showPassword) {
+                                    VisualTransformation.None
+                                } else {
+                                    PasswordVisualTransformation()
+                                },
+                                trailingIcon = {
+                                    IconButton(onClick = { showPassword = !showPassword }) {
+                                        Icon(
+                                            imageVector = if (showPassword) {
+                                                Icons.Rounded.VisibilityOff
+                                            } else {
+                                                Icons.Rounded.Visibility
+                                            },
+                                            contentDescription = "Tampilkan sandi",
+                                            tint = SectionTitleColor
+                                        )
+                                    }
+                                },
+                                keyboardOptions = KeyboardOptions(
+                                    keyboardType = KeyboardType.Password,
+                                    imeAction = ImeAction.Done
+                                ),
+                                keyboardActions = KeyboardActions(onDone = { submitLogin() }),
+                                colors = fieldColors
+                            )
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .clickable(role = Role.Checkbox) { keepLoggedIn = !keepLoggedIn }
+                                        .padding(end = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Checkbox(
+                                        checked = keepLoggedIn,
+                                        onCheckedChange = null,
+                                        colors = CheckboxDefaults.colors(
+                                            checkedColor = JejakColors.Primary,
+                                            uncheckedColor = Color(0xFF94A3B8),
+                                            checkmarkColor = Color.White
+                                        ),
+                                        modifier = Modifier.size(36.dp)
+                                    )
+                                    Text(
+                                        text = "Tetap login",
+                                        fontSize = 12.5.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = LabelTextColor
+                                    )
+                                }
+                                Text(
+                                    text = "Lupa sandi? Hubungi Admin",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = JejakColors.Primary,
+                                    textAlign = TextAlign.End
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.height(4.dp))
+
+                            PrimaryAuthButton(
+                                label = "Masuk Sekarang",
+                                loading = loading,
+                                onClick = { submitLogin() }
+                            )
+
+                            Spacer(modifier = Modifier.height(6.dp))
+
+                            ModeSwitchLink(
+                                prefix = if (isParent) "Belum aktivasi akun wali? " else "Belum punya akun guru? ",
+                                actionLabel = if (isParent) "Aktivasi sekarang" else "Buat akun baru",
+                                onClick = {
+                                    isRegisterMode = true
+                                    errorMsg = null
+                                }
+                            )
+                        }
+                    }
+                }
+
+                else -> {
+                    // R1 · Kartu Grup COUI for Register / Activation
+                    val isParent = selectedRole == LoginPortalRole.PARENT
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .statusBarsPadding()
+                            .navigationBarsPadding()
+                            .imePadding()
+                            .verticalScroll(scrollState)
+                            .padding(horizontal = 20.dp, vertical = 20.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        CompactStepHeader(
+                            backLabel = "Kembali",
+                            onBack = {
+                                isRegisterMode = false
+                                errorMsg = null
+                            }
+                        )
+
+                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(
+                                text = if (isParent) "Aktivasi wali murid" else "Buat akun guru",
+                                fontSize = 24.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = (-0.5).sp,
+                                color = Color(0xFF0F172A)
+                            )
+                            Text(
+                                text = if (isParent) {
+                                    "Cocokkan NIS & nomor WA anak yang terdaftar."
+                                } else {
+                                    "Lengkapi profil, akun login, dan kelas yang diampu."
+                                },
+                                fontSize = 13.sp,
+                                lineHeight = 18.sp,
+                                color = SectionTitleColor
+                            )
+                        }
+
+                        if (!errorMsg.isNullOrBlank()) {
+                            ErrorBanner(message = errorMsg!!)
+                        }
+
+                        if (isParent) {
+                            FormGroupCard(title = "Verifikasi Anak") {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    LabeledField(
+                                        label = "NIS Anak",
+                                        value = parentNis,
+                                        onValueChange = { parentNis = it },
+                                        placeholder = "20260101",
+                                        modifier = Modifier.weight(1f),
+                                        keyboardType = KeyboardType.Number,
+                                        imeAction = ImeAction.Next
+                                    )
+                                    LabeledField(
+                                        label = "No. WA Wali",
+                                        value = parentWaNumber,
+                                        onValueChange = { parentWaNumber = it },
+                                        placeholder = "0812...",
+                                        modifier = Modifier.weight(1f),
+                                        keyboardType = KeyboardType.Phone,
+                                        imeAction = ImeAction.Next
+                                    )
+                                }
+                            }
+
+                            FormGroupCard(title = "Data & Akun Wali") {
+                                LabeledField(
+                                    label = "Nama Lengkap Wali",
+                                    value = fullName,
+                                    onValueChange = { fullName = it },
+                                    placeholder = "Nama sesuai data sekolah",
+                                    imeAction = ImeAction.Next
+                                )
+                                LabeledField(
+                                    label = "Email Pemulihan",
+                                    value = email,
+                                    onValueChange = { email = it },
+                                    placeholder = "nama@email.com",
+                                    keyboardType = KeyboardType.Email,
+                                    imeAction = ImeAction.Next
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    LabeledField(
+                                        label = "Username",
+                                        value = username,
+                                        onValueChange = { username = it },
+                                        placeholder = "Min 4 karakter",
+                                        modifier = Modifier.weight(1f),
+                                        imeAction = ImeAction.Next
+                                    )
+                                    LabeledField(
+                                        label = "Kata Sandi",
+                                        value = password,
+                                        onValueChange = { password = it },
+                                        placeholder = "Min 6 karakter",
+                                        modifier = Modifier.weight(1f),
+                                        keyboardType = KeyboardType.Password,
+                                        imeAction = ImeAction.Done,
+                                        onDone = { submitParentRegister() },
+                                        isPassword = true,
+                                        showPassword = showPassword,
+                                        onTogglePassword = { showPassword = !showPassword }
+                                    )
+                                }
+                            }
+                        } else {
+                            FormGroupCard(title = "Data & Akun Guru") {
+                                LabeledField(
+                                    label = "Nama Lengkap",
+                                    value = fullName,
+                                    onValueChange = { fullName = it },
+                                    placeholder = "Siti Rahma, S.Pd",
+                                    imeAction = ImeAction.Next
+                                )
+                                LabeledField(
+                                    label = "Email",
+                                    value = email,
+                                    onValueChange = { email = it },
+                                    placeholder = "nama@sekolah.sch.id",
+                                    keyboardType = KeyboardType.Email,
+                                    imeAction = ImeAction.Next
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    LabeledField(
+                                        label = "Username",
+                                        value = username,
+                                        onValueChange = { username = it },
+                                        placeholder = "Min 4 karakter",
+                                        modifier = Modifier.weight(1f),
+                                        imeAction = ImeAction.Next
+                                    )
+                                    LabeledField(
+                                        label = "Kata Sandi",
+                                        value = password,
+                                        onValueChange = { password = it },
+                                        placeholder = "Min 6 karakter",
+                                        modifier = Modifier.weight(1f),
+                                        keyboardType = KeyboardType.Password,
+                                        imeAction = ImeAction.Next,
+                                        isPassword = true,
+                                        showPassword = showPassword,
+                                        onTogglePassword = { showPassword = !showPassword }
+                                    )
+                                }
+                                LabeledField(
+                                    label = "Kode Sekolah (dari Admin)",
+                                    value = registrationCode,
+                                    onValueChange = { registrationCode = it },
+                                    placeholder = "Masukkan kode sekolah",
+                                    imeAction = ImeAction.Next
+                                )
+                            }
+
+                            FormGroupCard(title = "Kelas Mengajar") {
+                                CouiSegmentedRow(
+                                    options = listOf(
+                                        "HOMEROOM" to "Wali Kelas",
+                                        "SUBJECT" to "Bidang",
+                                        "BOTH" to "Keduanya"
+                                    ),
+                                    selectedKey = roleCategory,
+                                    onSelect = { roleCategory = it }
+                                )
+
+                                if (roleCategory == "HOMEROOM" || roleCategory == "BOTH") {
+                                    if (roleCategory == "BOTH") {
+                                        Text(
+                                            text = "Wali Kelas",
+                                            fontSize = 11.5.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = JejakColors.Primary
+                                        )
+                                    }
+                                    LabeledField(
+                                        label = "Nama Kelas Wali",
+                                        value = homeroomClassName,
+                                        onValueChange = { next ->
+                                            homeroomClassName = next
+                                            homeroomGrade = inferGradeFromClassName(next, homeroomGrade)
+                                        },
+                                        placeholder = "Contoh: 4A",
+                                        imeAction = ImeAction.Next
+                                    )
+                                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                        Text(
+                                            text = "Tingkat Kelas (1–6)",
+                                            fontSize = 11.5.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = LabelTextColor
+                                        )
+                                        GradeSelectorRow(
+                                            selectedGrade = homeroomGrade,
+                                            onSelect = { homeroomGrade = it }
+                                        )
+                                    }
+                                }
+
+                                if (roleCategory == "BOTH") {
+                                    HorizontalDivider(color = SubtleLineColor)
+                                }
+
+                                if (roleCategory == "SUBJECT" || roleCategory == "BOTH") {
+                                    Text(
+                                        text = "Kelas Guru Bidang",
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = JejakColors.Primary
+                                    )
+
+                                    subjectDrafts.forEachIndexed { idx, draft ->
+                                        Column(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .background(FormCanvasColor)
+                                                .border(1.dp, SubtleLineColor, RoundedCornerShape(12.dp))
+                                                .padding(10.dp),
+                                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Text(
+                                                    text = "Kelas Bidang #${idx + 1}",
+                                                    fontSize = 11.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = SectionTitleColor
+                                                )
+                                                if (subjectDrafts.size > 1) {
+                                                    IconButton(
+                                                        onClick = { subjectDrafts.removeAt(idx) },
+                                                        modifier = Modifier.size(28.dp)
+                                                    ) {
+                                                        Icon(
+                                                            Icons.Rounded.DeleteOutline,
+                                                            contentDescription = "Hapus baris",
+                                                            tint = JejakColors.Error,
+                                                            modifier = Modifier.size(16.dp)
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                LabeledField(
+                                                    label = "Mata Pelajaran",
+                                                    value = draft.subjectName,
+                                                    onValueChange = { next ->
+                                                        subjectDrafts[idx] = draft.copy(subjectName = next)
+                                                    },
+                                                    placeholder = "PJOK",
+                                                    modifier = Modifier.weight(1.2f),
+                                                    surfaceColor = Color.White,
+                                                    imeAction = ImeAction.Next
+                                                )
+                                                LabeledField(
+                                                    label = "Kelas",
+                                                    value = draft.className,
+                                                    onValueChange = { next ->
+                                                        subjectDrafts[idx] = draft.copy(
+                                                            className = next,
+                                                            gradeLevel = inferGradeFromClassName(next, draft.gradeLevel)
+                                                        )
+                                                    },
+                                                    placeholder = "4A",
+                                                    modifier = Modifier.weight(0.8f),
+                                                    surfaceColor = Color.White,
+                                                    imeAction = ImeAction.Next
+                                                )
+                                            }
+                                            GradeSelectorRow(
+                                                selectedGrade = draft.gradeLevel,
+                                                onSelect = { subjectDrafts[idx] = draft.copy(gradeLevel = it) }
+                                            )
+                                        }
+                                    }
+
+                                    OutlinedButton(
+                                        onClick = {
+                                            val lastSubject = subjectDrafts.lastOrNull()?.subjectName.orEmpty()
+                                            subjectDrafts.add(SubjectClassDraft(subjectName = lastSubject))
+                                        },
+                                        shape = RoundedCornerShape(10.dp),
+                                        border = androidx.compose.foundation.BorderStroke(1.dp, SubtleLineColor),
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                        modifier = Modifier.height(36.dp)
+                                    ) {
+                                        Icon(
+                                            Icons.Rounded.Add,
+                                            contentDescription = null,
+                                            tint = JejakColors.Primary,
+                                            modifier = Modifier.size(15.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text(
+                                            "Tambah Kelas Bidang",
+                                            fontSize = 11.5.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = JejakColors.Primary
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(2.dp))
+
+                        PrimaryAuthButton(
+                            label = if (isParent) "Aktivasi & Masuk" else "Buat Akun & Masuk",
+                            loading = loading,
+                            onClick = { if (isParent) submitParentRegister() else submitRegister() }
+                        )
+
+                        ModeSwitchLink(
+                            prefix = if (isParent) "Sudah aktivasi? " else "Sudah punya akun? ",
+                            actionLabel = "Masuk",
+                            onClick = {
+                                isRegisterMode = false
+                                errorMsg = null
+                            }
+                        )
+                    }
+                }
             }
         }
 
@@ -1005,6 +997,351 @@ fun LoginScreen(
                         color = Color(0xFF0F172A)
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BrandHeaderRow() {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        BrandBadge(size = 46.dp, textSize = 18.sp)
+        Column {
+            Text(
+                text = "Jejak Absen",
+                fontSize = 19.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = Color(0xFF0F172A)
+            )
+            Text(
+                text = "SISTEM KEHADIRAN SD",
+                fontSize = 9.5.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.sp,
+                color = Color(0xFF94A3B8)
+            )
+        }
+    }
+}
+
+@Composable
+private fun CompactStepHeader(
+    backLabel: String,
+    onBack: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(
+            modifier = Modifier
+                .clip(CircleShape)
+                .clickable(onClick = onBack)
+                .padding(vertical = 4.dp, horizontal = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                contentDescription = backLabel,
+                tint = JejakColors.Primary,
+                modifier = Modifier.size(17.dp)
+            )
+            Text(
+                text = backLabel,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                color = JejakColors.Primary
+            )
+        }
+        BrandBadge(size = 32.dp, textSize = 12.sp)
+    }
+}
+
+@Composable
+private fun ErrorBanner(message: String) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(JejakColors.ErrorContainer)
+            .padding(horizontal = 14.dp, vertical = 10.dp)
+    ) {
+        Text(
+            text = message,
+            fontSize = 12.5.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = JejakColors.OnErrorContainer
+        )
+    }
+}
+
+@Composable
+private fun PrimaryAuthButton(
+    label: String,
+    loading: Boolean,
+    onClick: () -> Unit
+) {
+    Button(
+        onClick = onClick,
+        enabled = !loading,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(50.dp),
+        shape = RoundedCornerShape(14.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = JejakColors.Primary,
+            contentColor = JejakColors.OnPrimary
+        )
+    ) {
+        if (loading) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(20.dp),
+                strokeWidth = 2.dp,
+                color = JejakColors.OnPrimary
+            )
+        } else {
+            Text(
+                text = label,
+                fontSize = 14.5.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
+}
+
+@Composable
+private fun ModeSwitchLink(
+    prefix: String,
+    actionLabel: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = prefix,
+            fontSize = 13.sp,
+            color = SectionTitleColor
+        )
+        Text(
+            text = actionLabel,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+            color = JejakColors.Primary,
+            modifier = Modifier
+                .clip(RoundedCornerShape(6.dp))
+                .clickable(onClick = onClick)
+                .padding(horizontal = 4.dp, vertical = 2.dp)
+        )
+    }
+}
+
+@Composable
+private fun FormGroupCard(
+    title: String,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, SubtleLineColor, RoundedCornerShape(16.dp)),
+        shape = RoundedCornerShape(16.dp),
+        color = Color.White,
+        tonalElevation = 0.dp
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                text = title.uppercase(),
+                fontSize = 10.5.sp,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = 0.7.sp,
+                color = SectionTitleColor
+            )
+            content()
+        }
+    }
+}
+
+@Composable
+private fun LabeledField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    surfaceColor: Color = Color(0xFFF1F5F9),
+    keyboardType: KeyboardType = KeyboardType.Text,
+    imeAction: ImeAction = ImeAction.Next,
+    onDone: (() -> Unit)? = null,
+    isPassword: Boolean = false,
+    showPassword: Boolean = false,
+    onTogglePassword: (() -> Unit)? = null
+) {
+    var isFocused by remember { mutableStateOf(false) }
+    val borderColor = if (isFocused) JejakColors.Primary else SubtleLineColor
+
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(
+            text = label,
+            fontSize = 11.5.sp,
+            fontWeight = FontWeight.Bold,
+            color = LabelTextColor
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(44.dp)
+                .clip(RoundedCornerShape(11.dp))
+                .background(surfaceColor)
+                .border(if (isFocused) 1.4.dp else 1.dp, borderColor, RoundedCornerShape(11.dp))
+                .padding(horizontal = 12.dp),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(modifier = Modifier.weight(1f)) {
+                    if (value.isEmpty()) {
+                        Text(
+                            text = placeholder,
+                            fontSize = 12.5.sp,
+                            color = Color(0xFF94A3B8),
+                            maxLines = 1
+                        )
+                    }
+                    BasicTextField(
+                        value = value,
+                        onValueChange = onValueChange,
+                        singleLine = true,
+                        textStyle = TextStyle(
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = Color(0xFF0F172A)
+                        ),
+                        cursorBrush = SolidColor(JejakColors.Primary),
+                        visualTransformation = if (isPassword && !showPassword) {
+                            PasswordVisualTransformation()
+                        } else {
+                            VisualTransformation.None
+                        },
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = keyboardType,
+                            imeAction = imeAction
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onDone = { onDone?.invoke() }
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onFocusChanged { isFocused = it.isFocused }
+                    )
+                }
+                if (isPassword && onTogglePassword != null) {
+                    IconButton(
+                        onClick = onTogglePassword,
+                        modifier = Modifier.size(32.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (showPassword) {
+                                Icons.Rounded.VisibilityOff
+                            } else {
+                                Icons.Rounded.Visibility
+                            },
+                            contentDescription = "Tampilkan sandi",
+                            tint = SectionTitleColor,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CouiSegmentedRow(
+    options: List<Pair<String, String>>,
+    selectedKey: String,
+    onSelect: (String) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(11.dp))
+            .background(SegTrackColor)
+            .padding(3.dp),
+        horizontalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        options.forEach { (key, label) ->
+            val active = selectedKey == key
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(34.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(if (active) Color.White else Color.Transparent)
+                    .clickable { onSelect(key) },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = label,
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (active) Color(0xFF1E54C7) else SectionTitleColor,
+                    maxLines = 1
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun GradeSelectorRow(
+    selectedGrade: Int,
+    onSelect: (Int) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        (1..6).forEach { grade ->
+            val active = selectedGrade == grade
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(36.dp)
+                    .clip(RoundedCornerShape(9.dp))
+                    .background(if (active) JejakColors.Primary else Color.White)
+                    .border(
+                        width = 1.dp,
+                        color = if (active) JejakColors.Primary else SubtleLineColor,
+                        shape = RoundedCornerShape(9.dp)
+                    )
+                    .clickable { onSelect(grade) },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "$grade",
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (active) Color.White else LabelTextColor
+                )
             }
         }
     }
@@ -1060,7 +1397,7 @@ private fun RoleOptionCard(
                     text = subtitle,
                     fontSize = 12.sp,
                     lineHeight = 16.5.sp,
-                    color = Color(0xFF64748B)
+                    color = SectionTitleColor
                 )
             }
             Icon(
@@ -1091,14 +1428,6 @@ private fun BrandBadge(
             fontWeight = FontWeight.Black,
             color = Color.White,
             letterSpacing = (-0.5).sp
-        )
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(top = size * 0.16f, end = size * 0.16f)
-                .size(size * 0.14f)
-                .clip(CircleShape)
-                .background(MintDotColor)
         )
     }
 }

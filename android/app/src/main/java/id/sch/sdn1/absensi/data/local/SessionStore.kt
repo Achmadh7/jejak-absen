@@ -19,7 +19,8 @@ private val Context.sessionDataStore: DataStore<Preferences> by preferencesDataS
 interface TokenStorage {
     fun getAccessTokenSync(): String?
     fun getRefreshTokenSync(): String?
-    suspend fun saveTokens(tokens: AuthSessionTokens)
+    fun isPersistentSession(): Boolean = true
+    suspend fun saveTokens(tokens: AuthSessionTokens, persist: Boolean = true)
     suspend fun clearTokens()
     fun observeHasToken(): Flow<Boolean>
     suspend fun getSelectedClassId(): String?
@@ -43,11 +44,15 @@ class SessionPreferences(private val context: Context) : TokenStorage {
     @Volatile
     private var cachedRefreshToken: String? = null
 
+    @Volatile
+    private var persistTokens: Boolean = true
+
     init {
         runBlocking {
             val prefs = context.sessionDataStore.data.first()
             cachedAccessToken = prefs[Keys.ACCESS_TOKEN]
             cachedRefreshToken = prefs[Keys.REFRESH_TOKEN]
+            persistTokens = !cachedAccessToken.isNullOrBlank()
         }
     }
 
@@ -55,18 +60,28 @@ class SessionPreferences(private val context: Context) : TokenStorage {
 
     override fun getRefreshTokenSync(): String? = cachedRefreshToken
 
-    override suspend fun saveTokens(tokens: AuthSessionTokens) {
+    override fun isPersistentSession(): Boolean = persistTokens
+
+    override suspend fun saveTokens(tokens: AuthSessionTokens, persist: Boolean) {
         cachedAccessToken = tokens.accessToken
         cachedRefreshToken = tokens.refreshToken
+        persistTokens = persist
         context.sessionDataStore.edit { prefs ->
-            prefs[Keys.ACCESS_TOKEN] = tokens.accessToken
-            prefs[Keys.REFRESH_TOKEN] = tokens.refreshToken
+            if (persist) {
+                prefs[Keys.ACCESS_TOKEN] = tokens.accessToken
+                prefs[Keys.REFRESH_TOKEN] = tokens.refreshToken
+            } else {
+                prefs.remove(Keys.ACCESS_TOKEN)
+                prefs.remove(Keys.REFRESH_TOKEN)
+                prefs.remove(Keys.ACCOUNT_TYPE)
+            }
         }
     }
 
     override suspend fun clearTokens() {
         cachedAccessToken = null
         cachedRefreshToken = null
+        persistTokens = true
         context.sessionDataStore.edit { prefs ->
             prefs.remove(Keys.ACCESS_TOKEN)
             prefs.remove(Keys.REFRESH_TOKEN)

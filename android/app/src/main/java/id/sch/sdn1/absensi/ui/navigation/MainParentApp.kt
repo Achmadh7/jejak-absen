@@ -2,6 +2,7 @@ package id.sch.sdn1.absensi.ui.navigation
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,6 +19,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -177,43 +180,79 @@ fun MainParentApp(
 
                             DropdownMenu(
                                 expanded = accountMenuOpen,
-                                onDismissRequest = { accountMenuOpen = false }
+                                onDismissRequest = { accountMenuOpen = false },
+                                shape = RoundedCornerShape(18.dp),
+                                containerColor = JejakColors.SurfaceContainer,
+                                tonalElevation = 0.dp,
+                                shadowElevation = 10.dp,
+                                border = BorderStroke(1.dp, JejakColors.OutlineVariant),
+                                modifier = Modifier.width(236.dp)
                             ) {
                                 Column(
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
                                 ) {
                                     Text(
                                         text = parent.fullName,
                                         fontSize = 13.sp,
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = JejakColors.OnSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
                                         text = "@${parent.username} · NIS ${student.nis}",
                                         fontSize = 11.sp,
-                                        color = JejakColors.OnSurfaceVariant
+                                        color = JejakColors.OnSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
-                                HorizontalDivider()
+                                HorizontalDivider(color = JejakColors.OutlineVariant)
+                                Spacer(modifier = Modifier.height(4.dp))
                                 DropdownMenuItem(
-                                    leadingIcon = { Icon(Icons.Rounded.Key, contentDescription = null) },
-                                    text = { Text("Ganti Kata Sandi") },
+                                    modifier = Modifier
+                                        .padding(horizontal = 6.dp)
+                                        .clip(RoundedCornerShape(10.dp)),
+                                    leadingIcon = {
+                                        Icon(
+                                            Icons.Rounded.Key,
+                                            contentDescription = null,
+                                            tint = JejakColors.OnSurfaceVariant,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    },
+                                    text = {
+                                        Text(
+                                            "Ganti Kata Sandi",
+                                            fontSize = 12.5.sp,
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                    },
                                     onClick = {
                                         accountMenuOpen = false
                                         changePwOpen = true
                                     }
                                 )
-                                HorizontalDivider()
+                                Spacer(modifier = Modifier.height(4.dp))
+                                HorizontalDivider(color = JejakColors.OutlineVariant)
+                                Spacer(modifier = Modifier.height(4.dp))
                                 DropdownMenuItem(
+                                    modifier = Modifier
+                                        .padding(horizontal = 6.dp)
+                                        .clip(RoundedCornerShape(10.dp)),
                                     leadingIcon = {
                                         Icon(
                                             Icons.AutoMirrored.Rounded.Logout,
                                             contentDescription = null,
-                                            tint = JejakColors.Error
+                                            tint = JejakColors.Error,
+                                            modifier = Modifier.size(18.dp)
                                         )
                                     },
                                     text = {
                                         Text(
                                             "Keluar",
+                                            fontSize = 12.5.sp,
                                             color = JejakColors.Error,
                                             fontWeight = FontWeight.Bold
                                         )
@@ -223,6 +262,7 @@ fun MainParentApp(
                                         onLogout()
                                     }
                                 )
+                                Spacer(modifier = Modifier.height(4.dp))
                             }
                         }
                     }

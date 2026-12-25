@@ -115,22 +115,33 @@ class TokenRefreshAuthenticator(
                 .post(jsonBody.toRequestBody("application/json; charset=utf-8".toMediaType()))
                 .build()
 
-            val refreshResp = runCatching { refreshClient.newCall(refreshReq).execute() }.getOrNull()
-            val respBody = refreshResp?.use { res ->
-                if (!res.isSuccessful) null else res.body?.string()
+            val refreshResult = runCatching {
+                refreshClient.newCall(refreshReq).execute().use { res ->
+                    res.code to (if (res.isSuccessful) res.body?.string() else null)
+                }
+            }.getOrNull()
+
+            if (refreshResult == null) {
+                // Network or timeout error: keep saved tokens so "Tetap login" survives offline blips.
+                return null
             }
 
+            val (statusCode, respBody) = refreshResult
             val parsed = respBody?.let {
                 runCatching { AppJson.decodeFromString(RefreshResponse.serializer(), it) }.getOrNull()
             }
             val newSession = parsed?.session
             if (newSession == null || newSession.accessToken.isBlank()) {
-                runBlocking { tokenStorage.clearTokens() }
-                onSessionExpired()
+                if (statusCode == 400 || statusCode == 401 || statusCode == 403) {
+                    runBlocking { tokenStorage.clearTokens() }
+                    onSessionExpired()
+                }
                 return null
             }
 
-            runBlocking { tokenStorage.saveTokens(newSession) }
+            runBlocking {
+                tokenStorage.saveTokens(newSession, persist = tokenStorage.isPersistentSession())
+            }
             return response.request.newBuilder()
                 .header("Authorization", "Bearer ${newSession.accessToken}")
                 .build()

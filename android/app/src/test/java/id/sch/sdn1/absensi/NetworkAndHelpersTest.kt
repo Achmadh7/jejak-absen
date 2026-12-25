@@ -28,16 +28,19 @@ private class InMemoryTokenStorage(
 ) : TokenStorage {
     private var access: String? = initialAccess
     private var refresh: String? = initialRefresh
+    private var persist: Boolean = true
     private var classId: String? = null
     private var accountType: String? = null
     private val hasTokenFlow = MutableStateFlow(!initialAccess.isNullOrBlank())
 
     override fun getAccessTokenSync(): String? = access
     override fun getRefreshTokenSync(): String? = refresh
-    override suspend fun saveTokens(tokens: AuthSessionTokens) {
+    override fun isPersistentSession(): Boolean = persist
+    override suspend fun saveTokens(tokens: AuthSessionTokens, persist: Boolean) {
         access = tokens.accessToken
         refresh = tokens.refreshToken
-        hasTokenFlow.value = true
+        this.persist = persist
+        hasTokenFlow.value = persist
     }
 
     override suspend fun clearTokens() {

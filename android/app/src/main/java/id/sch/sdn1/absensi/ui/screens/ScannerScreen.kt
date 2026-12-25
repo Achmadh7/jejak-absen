@@ -10,8 +10,10 @@ import androidx.camera.core.ImageAnalysis
 import androidx.camera.mlkit.vision.MlKitAnalyzer
 import androidx.camera.view.LifecycleCameraController
 import androidx.camera.view.PreviewView
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +34,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Chat
+import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
 import androidx.compose.material.icons.rounded.FlashOff
 import androidx.compose.material.icons.rounded.FlashOn
 import androidx.compose.material.icons.rounded.Keyboard
@@ -39,10 +42,12 @@ import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -56,11 +61,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -89,6 +99,7 @@ data class ScanFeedEntry(
     val waLink: String?
 )
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ScannerScreen(
     repository: AttendanceRepository,
@@ -119,6 +130,7 @@ fun ScannerScreen(
     var processing by remember { mutableStateOf(false) }
     var scanError by remember { mutableStateOf<String?>(null) }
     var recentScans by remember { mutableStateOf<List<ScanFeedEntry>>(emptyList()) }
+    var historySheetOpen by remember { mutableStateOf(false) }
 
     var lastCode by remember { mutableStateOf("") }
     var lastScanTime by remember { mutableLongStateOf(0L) }
@@ -153,7 +165,7 @@ fun ScannerScreen(
                             message = data.message,
                             waLink = data.waLink
                         )
-                        recentScans = (listOf(entry) + recentScans).take(10)
+                        recentScans = (listOf(entry) + recentScans).take(15)
                     } else {
                         scanError = data.message.ifBlank { "Barcode tidak dikenali di kelas ini." }
                     }
@@ -240,325 +252,457 @@ fun ScannerScreen(
         }
     }
 
-    LazyColumn(
+    // Konsep Q1: Full-Height Kamera + Panel Input Bawah
+    Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(JejakColors.Surface),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+            .background(JejakColors.Surface)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        item {
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(20.dp)),
-                shape = RoundedCornerShape(20.dp),
-                color = JejakColors.SurfaceContainer
-            ) {
+        // Tall Camera Preview Card (~78-82% height)
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(22.dp))
+                .background(Color(0xFF0F172A)),
+            contentAlignment = Alignment.Center
+        ) {
+            if (!hasCameraPermission) {
                 Column(
-                    modifier = Modifier.padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.padding(24.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                    Text(
+                        text = "Izinkan akses kamera untuk memindai QR Code dan Code 128 kartu siswa.",
+                        fontSize = 13.sp,
+                        color = Color.White
+                    )
+                    Button(
+                        onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) },
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = JejakColors.Primary)
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "SCAN BARCODE SISWA",
-                                fontSize = 10.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 1.sp,
-                                color = JejakColors.Primary
-                            )
-                            Text(
-                                text = selectedClass?.className ?: "Pilih Kelas",
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = JejakColors.OnSurface
-                            )
+                        Text("Izinkan Kamera", fontWeight = FontWeight.Bold)
+                    }
+                }
+            } else if (!cameraInitError.isNullOrBlank() || cameraController == null) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.padding(24.dp)
+                ) {
+                    Text(
+                        text = "Kamera / pemindai gagal dimulai",
+                        fontSize = 13.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                    Text(
+                        text = "${cameraInitError ?: "Layanan kamera tidak tersedia."}\nGunakan input NIS manual di bawah.",
+                        fontSize = 12.sp,
+                        color = Color.White.copy(alpha = 0.85f)
+                    )
+                }
+            } else {
+                AndroidView(
+                    factory = { ctx ->
+                        PreviewView(ctx).apply {
+                            scaleType = PreviewView.ScaleType.FILL_CENTER
+                            controller = cameraController
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            IconButton(
-                                onClick = {
-                                    val controller = cameraController ?: return@IconButton
-                                    val nextTorch = !torchOn
-                                    runCatching {
-                                        controller.enableTorch(nextTorch)
-                                        torchOn = nextTorch
-                                    }.onFailure { err ->
-                                        torchOn = false
-                                        scanError = "Lampu flash tidak tersedia: ${err.localizedMessage ?: "gagal"}"
-                                    }
-                                },
-                                enabled = hasCameraPermission && cameraBound && cameraController != null,
-                                modifier = Modifier
-                                    .size(38.dp)
-                                    .border(1.dp, JejakColors.OutlineVariant, CircleShape)
-                            ) {
-                                Icon(
-                                    imageVector = if (torchOn) Icons.Rounded.FlashOn else Icons.Rounded.FlashOff,
-                                    contentDescription = "Lampu Flash",
-                                    tint = if (torchOn) JejakColors.Primary else JejakColors.OnSurface
-                                )
-                            }
-                            OutlinedButton(
-                                onClick = { paused = !paused },
-                                shape = CircleShape,
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                                modifier = Modifier.height(38.dp)
-                            ) {
-                                Icon(
-                                    imageVector = if (paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = if (paused) "Lanjut" else "Jeda",
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            }
+                    },
+                    update = { preview ->
+                        if (preview.controller !== cameraController) {
+                            preview.controller = cameraController
                         }
+                    },
+                    modifier = Modifier.fillMaxSize()
+                )
+
+                // COUI Blue Corner Reticle
+                ScannerCornerBrackets(
+                    color = if (paused) Color(0xFF94A3B8) else Color(0xFF60A5FA),
+                    modifier = Modifier.size(width = 230.dp, height = 180.dp)
+                )
+            }
+
+            // Floating Top Controls inside Camera Frame
+            Row(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .padding(12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(Color.Black.copy(alpha = 0.50f))
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                    Text(
+                        text = "${selectedClass?.className ?: "Pilih Kelas"} · ${if (paused) "Dijeda" else "Aktif"}",
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    IconButton(
+                        onClick = {
+                            val controller = cameraController ?: return@IconButton
+                            val nextTorch = !torchOn
+                            runCatching {
+                                controller.enableTorch(nextTorch)
+                                torchOn = nextTorch
+                            }.onFailure { err ->
+                                torchOn = false
+                                scanError = "Lampu flash tidak tersedia: ${err.localizedMessage ?: "gagal"}"
+                            }
+                        },
+                        enabled = hasCameraPermission && cameraBound && cameraController != null,
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(Color.Black.copy(alpha = 0.50f))
+                    ) {
+                        Icon(
+                            imageVector = if (torchOn) Icons.Rounded.FlashOn else Icons.Rounded.FlashOff,
+                            contentDescription = "Lampu Flash",
+                            tint = if (torchOn) Color(0xFF60A5FA) else Color.White,
+                            modifier = Modifier.size(20.dp)
+                        )
                     }
 
-                    // Camera Preview Box
-                    Box(
+                    IconButton(
+                        onClick = { paused = !paused },
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(Color.Black.copy(alpha = 0.50f))
+                    ) {
+                        Icon(
+                            imageVector = if (paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
+                            contentDescription = if (paused) "Lanjut" else "Jeda",
+                            tint = Color.White,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            }
+
+            // Bottom Overlay inside Camera Frame: latest scan pill or subtle hint
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                recentScans.firstOrNull()?.let { latest ->
+                    Surface(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(270.dp)
-                            .clip(RoundedCornerShape(18.dp))
-                            .background(Color(0xFF111827)),
-                        contentAlignment = Alignment.Center
+                            .border(
+                                1.dp,
+                                if (latest.duplicate) Color(0xFFFCD34D) else Color(0xFFA7F3D0),
+                                RoundedCornerShape(14.dp)
+                            )
+                            .clickable { historySheetOpen = true },
+                        shape = RoundedCornerShape(14.dp),
+                        color = if (latest.duplicate) JejakColors.WarningBg else JejakColors.OkContainer
                     ) {
-                        if (!hasCameraPermission) {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(10.dp),
-                                modifier = Modifier.padding(16.dp)
-                            ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Izinkan akses kamera untuk memindai QR Code dan Code 128 kartu siswa.",
-                                    fontSize = 13.sp,
-                                    color = Color.White
+                                    text = latest.student.fullName,
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = JejakColors.OnSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
+                                Text(
+                                    text = "${latest.message} · ${TimeUtils.formatWibTime(latest.log.recordedAt)} WIB",
+                                    fontSize = 11.sp,
+                                    color = if (latest.duplicate) JejakColors.WarningText else JejakColors.Ok,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            if (!latest.waLink.isNullOrBlank()) {
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Button(
-                                    onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) },
-                                    shape = CircleShape,
+                                    onClick = { WhatsAppHelper.openExternalUrl(context, latest.waLink) },
+                                    shape = RoundedCornerShape(10.dp),
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                                    modifier = Modifier.height(32.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = JejakColors.Primary)
                                 ) {
-                                    Text("Izinkan Kamera", fontWeight = FontWeight.Bold)
-                                }
-                            }
-                        } else if (!cameraInitError.isNullOrBlank() || cameraController == null) {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(6.dp),
-                                modifier = Modifier.padding(16.dp)
-                            ) {
-                                Text(
-                                    text = "Kamera / pemindai gagal dimulai",
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.White
-                                )
-                                Text(
-                                    text = "${cameraInitError ?: "Layanan kamera tidak tersedia."}\nGunakan input NIS manual di bawah.",
-                                    fontSize = 11.5.sp,
-                                    color = Color.White.copy(alpha = 0.85f)
-                                )
-                            }
-                        } else {
-                            AndroidView(
-                                factory = { ctx ->
-                                    PreviewView(ctx).apply {
-                                        scaleType = PreviewView.ScaleType.FILL_CENTER
-                                        controller = cameraController
-                                    }
-                                },
-                                update = { preview ->
-                                    if (preview.controller !== cameraController) {
-                                        preview.controller = cameraController
-                                    }
-                                },
-                                modifier = Modifier.fillMaxSize()
-                            )
-
-                            Box(
-                                modifier = Modifier
-                                    .size(width = 210.dp, height = 140.dp)
-                                    .border(
-                                        width = 2.dp,
-                                        color = if (paused) Color.Gray else Color(0xFF5EEAD4),
-                                        shape = RoundedCornerShape(16.dp)
-                                    )
-                            )
-
-                            if (paused) {
-                                Box(
-                                    modifier = Modifier
-                                        .clip(CircleShape)
-                                        .background(Color.Black.copy(alpha = 0.7f))
-                                        .padding(horizontal = 14.dp, vertical = 6.dp)
-                                ) {
-                                    Text(
-                                        text = "Pemindai Dijeda",
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color.White
-                                    )
+                                    Text("WA", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
                     }
+                }
 
-                    // Manual Barcode Fallback
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        OutlinedTextField(
-                            value = manualBarcode,
-                            onValueChange = { manualBarcode = it },
-                            modifier = Modifier.weight(1f),
-                            singleLine = true,
-                            placeholder = { Text("Atau ketik NIS / STD:NIS...", fontSize = 12.5.sp) },
-                            leadingIcon = {
-                                Icon(Icons.Rounded.Keyboard, contentDescription = null)
-                            },
-                            shape = CircleShape,
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                            keyboardActions = KeyboardActions(
-                                onSend = {
-                                    val code = manualBarcode.trim()
-                                    if (code.isNotEmpty()) {
-                                        manualBarcode = ""
-                                        submitBarcode(code)
-                                    }
-                                }
-                            )
-                        )
-                        Button(
-                            onClick = {
-                                val code = manualBarcode.trim()
-                                if (code.isNotEmpty()) {
-                                    manualBarcode = ""
-                                    submitBarcode(code)
-                                }
-                            },
-                            enabled = !processing && manualBarcode.isNotBlank() && classId.isNotEmpty(),
-                            shape = CircleShape,
-                            colors = ButtonDefaults.buttonColors(containerColor = JejakColors.Primary),
-                            modifier = Modifier.height(48.dp)
-                        ) {
-                            Text("Kirim", fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(Color.Black.copy(alpha = 0.52f))
+                        .padding(horizontal = 12.dp, vertical = 5.dp)
+                ) {
+                    Text(
+                        text = if (paused) "Pemindai Dijeda" else "Arahkan ke QR atau Code 128",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color.White
+                    )
                 }
             }
         }
 
         if (!scanError.isNullOrBlank()) {
-            item {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(JejakColors.ErrorContainer)
-                        .padding(14.dp)
-                ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(JejakColors.ErrorContainer)
+                    .padding(horizontal = 12.dp, vertical = 9.dp)
+            ) {
+                Text(
+                    text = scanError!!,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = JejakColors.OnErrorContainer
+                )
+            }
+        }
+
+        // Compact Bottom Manual Input + History Trigger Bar (Konsep Q1)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            OutlinedTextField(
+                value = manualBarcode,
+                onValueChange = { manualBarcode = it },
+                modifier = Modifier.weight(1f),
+                singleLine = true,
+                placeholder = {
                     Text(
-                        text = scanError!!,
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = JejakColors.OnErrorContainer
+                        "Ketik NIS / STD:NIS",
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
+                leadingIcon = {
+                    Icon(
+                        Icons.Rounded.Keyboard,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                        tint = JejakColors.OnSurfaceVariant
+                    )
+                },
+                shape = RoundedCornerShape(12.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = JejakColors.SurfaceContainer,
+                    unfocusedContainerColor = JejakColors.SurfaceContainer,
+                    focusedBorderColor = JejakColors.Primary,
+                    unfocusedBorderColor = JejakColors.OutlineVariant
+                ),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                keyboardActions = KeyboardActions(
+                    onSend = {
+                        val code = manualBarcode.trim()
+                        if (code.isNotEmpty()) {
+                            manualBarcode = ""
+                            submitBarcode(code)
+                        }
+                    }
+                )
+            )
+
+            Button(
+                onClick = {
+                    val code = manualBarcode.trim()
+                    if (code.isNotEmpty()) {
+                        manualBarcode = ""
+                        submitBarcode(code)
+                    }
+                },
+                enabled = !processing && manualBarcode.isNotBlank() && classId.isNotEmpty(),
+                shape = RoundedCornerShape(12.dp),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = JejakColors.Primary),
+                modifier = Modifier.height(50.dp)
+            ) {
+                Text("Kirim", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
+
+            Surface(
+                modifier = Modifier
+                    .height(50.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(12.dp))
+                    .clickable { historySheetOpen = true },
+                shape = RoundedCornerShape(12.dp),
+                color = JejakColors.SurfaceContainer
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 11.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.FormatListBulleted,
+                        contentDescription = "Riwayat scan",
+                        tint = JejakColors.OnSurface,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = "${recentScans.size}",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = JejakColors.OnSurface
                     )
                 }
             }
         }
+    }
 
-        item {
-            Text(
-                text = "Hasil Scan Terbaru (${recentScans.size})",
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
-                color = JejakColors.OnSurface
-            )
-        }
-
-        if (recentScans.isEmpty()) {
-            item {
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(16.dp)),
-                    shape = RoundedCornerShape(16.dp),
-                    color = JejakColors.SurfaceContainer
-                ) {
+    if (historySheetOpen) {
+        ModalBottomSheet(
+            onDismissRequest = { historySheetOpen = false },
+            containerColor = JejakColors.SurfaceContainer
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = "Hasil Scan Terbaru (${recentScans.size})",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = JejakColors.OnSurface
+                )
+                if (recentScans.isEmpty()) {
                     Text(
-                        text = "Arahkan kamera ke QR Code atau Code 128 pada kartu siswa.",
+                        text = "Belum ada scan pada sesi ini. Arahkan kamera ke QR Code atau Code 128 pada kartu siswa.",
                         fontSize = 12.5.sp,
                         color = JejakColors.OnSurfaceVariant,
-                        modifier = Modifier.padding(16.dp)
+                        modifier = Modifier.padding(vertical = 12.dp)
                     )
-                }
-            }
-        } else {
-            items(recentScans, key = { it.id }) { item ->
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .border(
-                            1.dp,
-                            if (item.duplicate) Color(0xFFFCD34D) else Color(0xFFA7F3D0),
-                            RoundedCornerShape(16.dp)
-                        ),
-                    shape = RoundedCornerShape(16.dp),
-                    color = if (item.duplicate) JejakColors.WarningBg else JejakColors.PrimaryContainer
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                } else {
+                    LazyColumn(
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        contentPadding = PaddingValues(bottom = 8.dp)
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = item.student.fullName,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = JejakColors.OnSurface
-                            )
-                            Text(
-                                text = "${item.message} · ${TimeUtils.formatWibTime(item.log.recordedAt)} WIB · ${AttendanceLabels.labelOf(item.log.status)}",
-                                fontSize = 11.5.sp,
-                                color = JejakColors.OnSurfaceVariant
-                            )
-                        }
-                        if (!item.waLink.isNullOrBlank()) {
-                            Button(
-                                onClick = { WhatsAppHelper.openExternalUrl(context, item.waLink) },
-                                shape = CircleShape,
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                                modifier = Modifier.height(34.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = JejakColors.Primary)
+                        items(recentScans, key = { it.id }) { item ->
+                            Surface(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .border(
+                                        1.dp,
+                                        if (item.duplicate) Color(0xFFFCD34D) else Color(0xFFA7F3D0),
+                                        RoundedCornerShape(14.dp)
+                                    ),
+                                shape = RoundedCornerShape(14.dp),
+                                color = if (item.duplicate) JejakColors.WarningBg else JejakColors.PrimaryContainer
                             ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.Chat,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text("WA", fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(12.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = item.student.fullName,
+                                            fontSize = 13.5.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = JejakColors.OnSurface
+                                        )
+                                        Text(
+                                            text = "${item.message} · ${TimeUtils.formatWibTime(item.log.recordedAt)} WIB · ${AttendanceLabels.labelOf(item.log.status)}",
+                                            fontSize = 11.5.sp,
+                                            color = JejakColors.OnSurfaceVariant
+                                        )
+                                    }
+                                    if (!item.waLink.isNullOrBlank()) {
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Button(
+                                            onClick = { WhatsAppHelper.openExternalUrl(context, item.waLink) },
+                                            shape = RoundedCornerShape(10.dp),
+                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                            modifier = Modifier.height(34.dp),
+                                            colors = ButtonDefaults.buttonColors(containerColor = JejakColors.Primary)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.AutoMirrored.Rounded.Chat,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                            Spacer(modifier = Modifier.width(4.dp))
+                                            Text("WA", fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ScannerCornerBrackets(
+    color: Color,
+    modifier: Modifier = Modifier
+) {
+    Canvas(modifier = modifier) {
+        val strokeWidth = 3.5.dp.toPx()
+        val cornerLen = 28.dp.toPx()
+        val radius = 14.dp.toPx()
+        val arcSize = Size(radius * 2, radius * 2)
+        val stroke = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+
+        // Top-left
+        drawArc(color, 180f, 90f, false, Offset(0f, 0f), arcSize, style = stroke)
+        drawLine(color, Offset(radius, 0f), Offset(cornerLen, 0f), strokeWidth, StrokeCap.Round)
+        drawLine(color, Offset(0f, radius), Offset(0f, cornerLen), strokeWidth, StrokeCap.Round)
+
+        // Top-right
+        drawArc(color, 270f, 90f, false, Offset(size.width - radius * 2, 0f), arcSize, style = stroke)
+        drawLine(color, Offset(size.width - cornerLen, 0f), Offset(size.width - radius, 0f), strokeWidth, StrokeCap.Round)
+        drawLine(color, Offset(size.width, radius), Offset(size.width, cornerLen), strokeWidth, StrokeCap.Round)
+
+        // Bottom-left
+        drawArc(color, 90f, 90f, false, Offset(0f, size.height - radius * 2), arcSize, style = stroke)
+        drawLine(color, Offset(radius, size.height), Offset(cornerLen, size.height), strokeWidth, StrokeCap.Round)
+        drawLine(color, Offset(0f, size.height - cornerLen), Offset(0f, size.height - radius), strokeWidth, StrokeCap.Round)
+
+        // Bottom-right
+        drawArc(color, 0f, 90f, false, Offset(size.width - radius * 2, size.height - radius * 2), arcSize, style = stroke)
+        drawLine(color, Offset(size.width - cornerLen, size.height), Offset(size.width - radius, size.height), strokeWidth, StrokeCap.Round)
+        drawLine(color, Offset(size.width, size.height - cornerLen), Offset(size.width, size.height - radius), strokeWidth, StrokeCap.Round)
     }
 }

@@ -10,11 +10,18 @@ export async function GET(request: Request) {
 
   const { supabase, user, isAndroidApp } = auth.ctx;
 
-  const { data: adminRow } = await supabase
-    .from("admin_users")
-    .select("*")
-    .eq("user_id", user.id)
-    .maybeSingle();
+  const [{ data: adminRow }, { data: parentRow }] = await Promise.all([
+    supabase
+      .from("admin_users")
+      .select("*")
+      .eq("user_id", user.id)
+      .maybeSingle(),
+    supabase
+      .from("parent_users")
+      .select("*")
+      .eq("user_id", user.id)
+      .maybeSingle(),
+  ]);
 
   if (adminRow) {
     if (isAndroidApp) {
@@ -36,12 +43,6 @@ export async function GET(request: Request) {
     );
   }
 
-  const { data: parentRow } = await supabase
-    .from("parent_users")
-    .select("user_id")
-    .eq("user_id", user.id)
-    .maybeSingle();
-
   if (parentRow) {
     const adminClient = createServiceRoleSupabaseClient();
     if (!adminClient) {
@@ -53,7 +54,9 @@ export async function GET(request: Request) {
         { status: 503 }
       );
     }
-    const parentCtx = await getParentAndStudentContext(adminClient, user.id);
+    const parentCtx = await getParentAndStudentContext(adminClient, user.id, {
+      existingParent: parentRow,
+    });
     if (!parentCtx.parent || !parentCtx.student) {
       return NextResponse.json(
         { error: "Data siswa yang terhubung dengan akun ini tidak ditemukan." },

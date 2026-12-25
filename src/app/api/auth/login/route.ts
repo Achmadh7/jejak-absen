@@ -50,12 +50,38 @@ export async function POST(request: Request) {
         );
       }
 
-      const { data: resolvedEmail, error: rpcError } = await serviceClient.rpc(
-        "resolve_login_email",
-        { p_username: parsed.normalized }
-      );
+      // Scope username lookup strictly by portal so Admin, Teacher, and Parent
+      // can each use direct real names without prefixes like guru./wali.
+      let resolvedEmail: string | null = null;
+      if (!isAndroidApp) {
+        const { data } = await serviceClient
+          .from("admin_users")
+          .select("email")
+          .eq("username", parsed.normalized)
+          .maybeSingle();
+        resolvedEmail = (data?.email as string | undefined) ?? null;
+      } else if (expectedRole === "PARENT") {
+        const { data } = await serviceClient
+          .from("parent_users")
+          .select("email")
+          .eq("username", parsed.normalized)
+          .maybeSingle();
+        resolvedEmail = (data?.email as string | undefined) ?? null;
+      } else if (expectedRole === "TEACHER") {
+        const { data } = await serviceClient
+          .from("teachers")
+          .select("email")
+          .eq("email_prefix", parsed.normalized)
+          .maybeSingle();
+        resolvedEmail = (data?.email as string | undefined) ?? null;
+      } else {
+        const { data } = await serviceClient.rpc("resolve_login_email", {
+          p_username: parsed.normalized,
+        });
+        resolvedEmail = typeof data === "string" ? data : null;
+      }
 
-      if (rpcError || typeof resolvedEmail !== "string" || !resolvedEmail) {
+      if (!resolvedEmail) {
         return NextResponse.json(
           { error: "Username atau kata sandi salah." },
           { status: 401 }
@@ -77,11 +103,18 @@ export async function POST(request: Request) {
       );
     }
 
-    const { data: adminRow } = await supabase
-      .from("admin_users")
-      .select("*")
-      .eq("user_id", authData.user.id)
-      .maybeSingle();
+    const [{ data: adminRow }, { data: parentRow }] = await Promise.all([
+      supabase
+        .from("admin_users")
+        .select("*")
+        .eq("user_id", authData.user.id)
+        .maybeSingle(),
+      supabase
+        .from("parent_users")
+        .select("*")
+        .eq("user_id", authData.user.id)
+        .maybeSingle(),
+    ]);
 
     if (adminRow) {
       if (isAndroidApp) {
@@ -100,13 +133,6 @@ export async function POST(request: Request) {
         admin: adminRow,
       });
     }
-
-    // Check parent_users first if exists, or teachers
-    const { data: parentRow } = await supabase
-      .from("parent_users")
-      .select("user_id")
-      .eq("user_id", authData.user.id)
-      .maybeSingle();
 
     if (parentRow) {
       if (!isAndroidApp) {
@@ -145,7 +171,8 @@ export async function POST(request: Request) {
 
       const parentCtx = await getParentAndStudentContext(
         adminClient,
-        authData.user.id
+        authData.user.id,
+        { existingParent: parentRow }
       );
       if (!parentCtx.parent || !parentCtx.student) {
         await supabase.auth.signOut();
@@ -197,7 +224,8 @@ export async function POST(request: Request) {
 
     const profileData = await getTeacherProfileAndClasses(
       supabase,
-      authData.user.id
+      authData.user.id,
+      { includePrivateSettings: false }
     );
 
     if (!profileData.teacher) {

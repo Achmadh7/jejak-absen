@@ -42,11 +42,9 @@ export async function POST(request: Request) {
 
     const input = parsed.data;
 
-    // 1. Check username & email uniqueness across all 3 account tables
+    // 1. Username is scoped to parent_users portal; email must stay globally unique for Supabase Auth
     const [
-      { data: teacherByUser },
       { data: teacherByEmail },
-      { data: adminByUser },
       { data: adminByEmail },
       { data: parentByUser },
       { data: parentByEmail },
@@ -54,17 +52,7 @@ export async function POST(request: Request) {
       adminClient
         .from("teachers")
         .select("id")
-        .eq("email_prefix", input.username)
-        .maybeSingle(),
-      adminClient
-        .from("teachers")
-        .select("id")
         .eq("email", input.email)
-        .maybeSingle(),
-      adminClient
-        .from("admin_users")
-        .select("user_id")
-        .eq("username", input.username)
         .maybeSingle(),
       adminClient
         .from("admin_users")
@@ -90,9 +78,9 @@ export async function POST(request: Request) {
       );
     }
 
-    if (teacherByUser || adminByUser || parentByUser) {
+    if (parentByUser) {
       return NextResponse.json(
-        { error: `Username "${input.username}" sudah dipakai akun lain.` },
+        { error: `Username "${input.username}" sudah dipakai akun wali murid lain.` },
         { status: 409 }
       );
     }

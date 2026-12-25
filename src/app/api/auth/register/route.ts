@@ -57,12 +57,12 @@ export async function POST(request: Request) {
 
     const input = parsed.data;
 
-    // Ensure username & email do not collide with existing teachers or admins
+    // Username is scoped to teachers portal; email must stay globally unique for Supabase Auth
     const [
       { data: teacherByUser },
       { data: teacherByEmail },
-      { data: adminByUser },
       { data: adminByEmail },
+      { data: parentByEmail },
     ] = await Promise.all([
       adminClient
         .from("teachers")
@@ -77,25 +77,25 @@ export async function POST(request: Request) {
       adminClient
         .from("admin_users")
         .select("user_id")
-        .eq("username", input.username)
+        .eq("email", input.email)
         .maybeSingle(),
       adminClient
-        .from("admin_users")
+        .from("parent_users")
         .select("user_id")
         .eq("email", input.email)
         .maybeSingle(),
     ]);
 
-    if (teacherByEmail || adminByEmail) {
+    if (teacherByEmail || adminByEmail || parentByEmail) {
       return NextResponse.json(
         { error: `Email ${input.email} sudah terdaftar.` },
         { status: 409 }
       );
     }
 
-    if (teacherByUser || adminByUser) {
+    if (teacherByUser) {
       return NextResponse.json(
-        { error: `Username ${input.username} sudah dipakai akun lain.` },
+        { error: `Username ${input.username} sudah dipakai akun guru lain.` },
         { status: 409 }
       );
     }

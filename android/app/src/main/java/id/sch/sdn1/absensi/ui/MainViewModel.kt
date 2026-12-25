@@ -104,7 +104,6 @@ class MainViewModel(
                 linkedStudent = student,
                 sessionError = null
             )
-            loadProfile(forceLoading = false)
         }
     }
 

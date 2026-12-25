@@ -95,7 +95,8 @@ class AttendanceRepository(
     suspend fun login(
         username: String,
         password: String,
-        expectedRole: String? = null
+        expectedRole: String? = null,
+        keepLoggedIn: Boolean = true
     ): RepoResult<LoginResponse> {
         return safeCall("Username atau kata sandi salah.") {
             val res = api.login(
@@ -114,8 +115,10 @@ class AttendanceRepository(
             if (session == null || session.accessToken.isBlank()) {
                 return@safeCall RepoResult.Error("Token sesi tidak diterima dari server.")
             }
-            tokenStorage.saveTokens(session)
-            tokenStorage.setAccountType(body.accountType)
+            tokenStorage.saveTokens(session, persist = keepLoggedIn)
+            if (keepLoggedIn) {
+                tokenStorage.setAccountType(body.accountType)
+            }
             RepoResult.Success(body)
         }
     }

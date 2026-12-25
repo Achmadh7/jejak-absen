@@ -583,11 +583,11 @@ describe("Teacher self-registration validation and security checks", () => {
     expect(verifyRegistrationCode(" KODE-SDN1 ", "KODE-SDN1").ok).toBe(true);
   });
 
-  it("validates homeroom, subject, and both manual class assignments with >=12 char free-form username", () => {
+  it("validates homeroom, subject, and both manual class assignments with >=4 char free-form username", () => {
     const shortUsername = validateTeacherRegistrationInput({
       name: "Budi Santoso",
       email: "budi@sekolah.sch.id",
-      username: "guru.budi", // < 12 chars
+      username: "bud", // < 4 chars
       password: "Password123",
       roleCategory: "HOMEROOM",
       homeroomClass: { className: "4a" },
