@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
+import { notifyAnnouncementParents } from "@/lib/fcm";
 import { getAnnouncementsForSchoolClass } from "@/lib/server-parent";
 import { requireAdminUser } from "@/lib/supabase/auth-guard";
 import { createServiceRoleSupabaseClient } from "@/lib/supabase/server";
@@ -103,6 +104,19 @@ export async function POST(request: Request) {
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 400 });
     }
+
+    after(async () => {
+      await notifyAnnouncementParents(
+        targetClassId,
+        {
+          key: `ann:${inserted.id}`,
+          title: `Pengumuman: ${title}`,
+          body: content.slice(0, 140),
+          channel: "SCHOOL",
+        },
+        adminClient
+      );
+    });
 
     return NextResponse.json({ announcement: inserted }, { status: 201 });
   } catch {

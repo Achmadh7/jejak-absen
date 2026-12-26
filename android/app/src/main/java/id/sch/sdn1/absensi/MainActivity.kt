@@ -48,6 +48,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import id.sch.sdn1.absensi.di.AppContainer
@@ -59,9 +60,11 @@ import id.sch.sdn1.absensi.ui.screens.LoginScreen
 import id.sch.sdn1.absensi.ui.theme.JejakColors
 import id.sch.sdn1.absensi.ui.theme.JejakHadirTheme
 import id.sch.sdn1.absensi.ui.theme.couiScreenTransition
+import id.sch.sdn1.absensi.util.JejakMessagingService
 import id.sch.sdn1.absensi.util.NotificationPollWorker
 import id.sch.sdn1.absensi.util.SystemNotifier
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
@@ -113,28 +116,36 @@ class MainActivity : ComponentActivity() {
                         ) {
                             notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                         }
-                        NotificationPollWorker.schedule(applicationContext)
-                        NotificationPollWorker.pollOnce(
+                        val fcmActive = JejakMessagingService.syncToken(
                             applicationContext,
-                            appContainer.repository,
-                            uiState.accountType
+                            appContainer.repository
                         )
+                        if (fcmActive) {
+                            NotificationPollWorker.cancel(applicationContext)
+                        } else {
+                            NotificationPollWorker.schedule(applicationContext)
+                            NotificationPollWorker.pollOnce(
+                                applicationContext,
+                                appContainer.repository
+                            )
+                        }
                     } else {
                         NotificationPollWorker.cancel(applicationContext)
                         SystemNotifier.clearSeen(applicationContext)
                     }
                 }
 
-                // Responsive foreground check (every 15s) while app is visible.
-                LaunchedEffect(lifecycleOwner, uiState.isLoggedIn, uiState.accountType) {
-                    if (!uiState.isLoggedIn) return@LaunchedEffect
+                // Fallback polling runs only when Firebase is not configured in this build.
+                LaunchedEffect(lifecycleOwner, uiState.isLoggedIn) {
+                    if (!uiState.isLoggedIn || JejakMessagingService.isAvailable(applicationContext)) {
+                        return@LaunchedEffect
+                    }
                     lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
                         while (true) {
-                            delay(15_000L)
+                            delay(20_000L)
                             NotificationPollWorker.pollOnce(
                                 applicationContext,
-                                appContainer.repository,
-                                uiState.accountType
+                                appContainer.repository
                             )
                         }
                     }
@@ -149,14 +160,6 @@ class MainActivity : ComponentActivity() {
 
                 LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
                     SystemNotifier.isAppForeground = false
-                }
-
-                LaunchedEffect(uiState.isLoggedIn) {
-                    if (!uiState.isLoggedIn) return@LaunchedEffect
-                    while (true) {
-                        delay(60_000L)
-                        mainVm.refreshProfileSilent()
-                    }
                 }
 
                 val routeKey = when {
@@ -187,14 +190,30 @@ class MainActivity : ComponentActivity() {
                                 repository = appContainer.repository,
                                 sessionState = uiState,
                                 onRefreshProfile = { mainVm.refreshProfileSilent() },
-                                onLogout = { mainVm.logout() }
+                                onLogout = {
+                                    lifecycleScope.launch {
+                                        JejakMessagingService.unregisterAndClear(
+                                            applicationContext,
+                                            appContainer.repository
+                                        )
+                                        mainVm.logout()
+                                    }
+                                }
                             )
                             else -> MainTeacherApp(
                                 repository = appContainer.repository,
                                 sessionState = uiState,
                                 onSelectClass = { mainVm.selectClass(it) },
                                 onRefreshProfile = { mainVm.refreshProfileSilent() },
-                                onLogout = { mainVm.logout() }
+                                onLogout = {
+                                    lifecycleScope.launch {
+                                        JejakMessagingService.unregisterAndClear(
+                                            applicationContext,
+                                            appContainer.repository
+                                        )
+                                        mainVm.logout()
+                                    }
+                                }
                             )
                         }
                     }

@@ -153,6 +153,37 @@ object SystemNotifier {
             .apply()
     }
 
+    fun showIncomingEvent(context: Context, event: SystemNotificationEvent) {
+        ensureChannels(context)
+        if (isAppForeground) {
+            _latestPopup.value = event
+            return
+        }
+        if (!hasNotificationPermission(context)) return
+        val nm = NotificationManagerCompat.from(context)
+        val launchIntent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val pendingIntent = PendingIntent.getActivity(
+            context,
+            0,
+            launchIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val notification = NotificationCompat.Builder(context, event.channelId)
+            .setSmallIcon(R.drawable.ic_stat_notification)
+            .setContentTitle(event.title)
+            .setContentText(event.body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(event.body))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
+            .setAutoCancel(true)
+            .setContentIntent(pendingIntent)
+            .build()
+        runCatching { nm.notify(event.key.hashCode(), notification) }
+    }
+
     fun clearSeen(context: Context) {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()

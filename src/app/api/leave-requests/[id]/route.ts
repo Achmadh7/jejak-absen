@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
+import { notifyStudentParents } from "@/lib/fcm";
 import { ensureAttendanceSession } from "@/lib/server-attendance";
 import { requireAuthenticatedTeacher } from "@/lib/supabase/auth-guard";
 import { createServiceRoleSupabaseClient } from "@/lib/supabase/server";
@@ -139,6 +140,20 @@ export async function PATCH(
         );
       }
     }
+
+    const statusText = reviewStatus === "APPROVED" ? "Disetujui" : "Ditolak";
+    after(async () => {
+      await notifyStudentParents(
+        reqRow.student_id as string,
+        {
+          key: `lr:${id}:${reviewStatus}`,
+          title: `Pengajuan Izin ${statusText}`,
+          body: `Tanggal ${reqRow.request_date}${reviewNote ? ` · ${reviewNote}` : ""}`,
+          channel: "ATTENDANCE",
+        },
+        adminClient
+      );
+    });
 
     return NextResponse.json({
       ok: true,

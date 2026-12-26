@@ -1,8 +1,9 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import {
   getDateStringInTimeZone,
   STATUS_LABELS,
 } from "@/lib/attendance-rules";
+import { notifyStudentParents } from "@/lib/fcm";
 import {
   ensureAttendanceSession,
   resolveTeacherClassScope,
@@ -126,6 +127,17 @@ export async function POST(request: Request) {
         { status: 500 }
       );
     }
+
+    const sourceLabel =
+      targetClass.context_type === "SUBJECT" ? "Guru Bidang" : "Wali Kelas";
+    after(async () => {
+      await notifyStudentParents(student.id, {
+        key: `att:${savedLog.id}:${status}`,
+        title: `Presensi ${student.full_name}: ${STATUS_LABELS[status]}`,
+        body: `${sourceLabel} · ${sessionDate}`,
+        channel: "ATTENDANCE",
+      });
+    });
 
     return NextResponse.json({
       message: `${student.full_name} berhasil dicatat ${STATUS_LABELS[status]}.`,

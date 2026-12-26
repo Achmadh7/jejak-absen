@@ -6,12 +6,14 @@ import id.sch.sdn1.absensi.data.model.CreateClassRequest
 import id.sch.sdn1.absensi.data.model.CreateLeaveRequestBody
 import id.sch.sdn1.absensi.data.model.CreateLeaveRequestResponse
 import id.sch.sdn1.absensi.data.model.CreateStudentRequest
+import id.sch.sdn1.absensi.data.model.DeviceTokenRequest
 import id.sch.sdn1.absensi.data.model.LeaveRequestRecord
 import id.sch.sdn1.absensi.data.model.LoginRequest
 import id.sch.sdn1.absensi.data.model.LoginResponse
 import id.sch.sdn1.absensi.data.model.ManualAttendanceRequest
 import id.sch.sdn1.absensi.data.model.ManualAttendanceResponse
 import id.sch.sdn1.absensi.data.model.MeResponse
+import id.sch.sdn1.absensi.data.model.NotifPingResponse
 import id.sch.sdn1.absensi.data.model.ParentDashboardResponse
 import id.sch.sdn1.absensi.data.model.ParentInfoResponse
 import id.sch.sdn1.absensi.data.model.RegisterParentRequest
@@ -72,8 +74,6 @@ class AttendanceRepository(
     suspend fun loadSavedSession(): Boolean = tokenStorage.preloadTokens()
 
     suspend fun getSavedClassId(): String? = tokenStorage.getSelectedClassId()
-
-    suspend fun getSavedAccountType(): String? = tokenStorage.getAccountType()
 
     suspend fun saveSelectedClassId(classId: String) {
         tokenStorage.setSelectedClassId(classId)
@@ -156,6 +156,24 @@ class AttendanceRepository(
             }
             RepoResult.Success(body)
         }
+
+    suspend fun fetchNotifPing(): RepoResult<NotifPingResponse> =
+        safeCall("Gagal memeriksa notifikasi.") {
+            val res = api.getNotifPing()
+            val body = res.body()
+            if (!res.isSuccessful || body == null) {
+                return@safeCall RepoResult.Error("Gagal memeriksa notifikasi.", res.code())
+            }
+            RepoResult.Success(body)
+        }
+
+    suspend fun registerDeviceToken(token: String) {
+        runCatching { api.registerDeviceToken(DeviceTokenRequest(token = token)) }
+    }
+
+    suspend fun unregisterDeviceToken(token: String) {
+        runCatching { api.unregisterDeviceToken(token = token) }
+    }
 
     suspend fun logout() {
         runCatching { api.logout() }

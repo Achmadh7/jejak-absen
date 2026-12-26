@@ -163,16 +163,9 @@ fun StudentsScreen(
         hasLoaded = true
     }
 
+    // Sync on resume and after local mutations; roster rarely changes mid-minute.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         if (classId.isNotEmpty() && !addStudentOpen && !addClassOpen) {
-            refreshTick++
-        }
-    }
-
-    LaunchedEffect(classId, addStudentOpen, addClassOpen) {
-        if (classId.isEmpty() || addStudentOpen || addClassOpen) return@LaunchedEffect
-        while (true) {
-            delay(25_000L)
             refreshTick++
         }
     }

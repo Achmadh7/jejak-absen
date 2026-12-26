@@ -4,6 +4,11 @@ plugins {
     id 'org.jetbrains.kotlin.plugin.serialization'
 }
 
+// Apply Google Services only when google-services.json is present locally.
+if (file('google-services.json').exists()) {
+    apply plugin: 'com.google.gms.google-services'
+}
+
 def keystorePropsFile = rootProject.file('keystore.properties')
 def keystoreProps = new Properties()
 if (keystorePropsFile.exists()) {
@@ -92,8 +97,12 @@ dependencies {
     // Local Session Preferences
     implementation 'androidx.datastore:datastore-preferences:1.1.4'
 
-    // Background polling for system notifications (no Firebase required)
+    // Background polling fallback when Firebase is not configured
     implementation 'androidx.work:work-runtime-ktx:2.10.1'
+
+    // Firebase Cloud Messaging for real-time push notifications
+    implementation platform('com.google.firebase:firebase-bom:35.3.0')
+    implementation 'com.google.firebase:firebase-messaging'
 
     // CameraX + Bundled ML Kit Barcode Scanning (QR Code & Code 128)
     def cameraxVersion = '1.4.2'

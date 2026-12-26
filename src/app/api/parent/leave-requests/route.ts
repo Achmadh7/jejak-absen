@@ -1,5 +1,6 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { getDateStringInTimeZone } from "@/lib/attendance-rules";
+import { notifyClassHomeroomTeachers } from "@/lib/fcm";
 import {
   validateLeaveRequestInput,
   type CreateLeaveRequestPayload,
@@ -164,6 +165,22 @@ export async function POST(request: Request) {
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 400 });
     }
+
+    const kind = parsed.data.status === "S" ? "Sakit" : "Izin";
+    const schoolClassId = ctx.student.school_class_id;
+    const studentName = ctx.student.full_name;
+    after(async () => {
+      await notifyClassHomeroomTeachers(
+        schoolClassId,
+        {
+          key: `tlr:${saved.id}`,
+          title: `Pengajuan ${kind} Baru`,
+          body: `${studentName} · ${parsed.data.requestDate}`,
+          channel: "ATTENDANCE",
+        },
+        adminClient
+      );
+    });
 
     return NextResponse.json(
       {

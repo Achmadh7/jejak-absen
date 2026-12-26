@@ -429,6 +429,26 @@ data class HistoryResponse(
 )
 
 @Serializable
+data class NotifPingEvent(
+    val key: String = "",
+    val title: String = "",
+    val body: String = "",
+    val channel: String = "ATTENDANCE"
+)
+
+@Serializable
+data class NotifPingResponse(
+    val accountType: String = "",
+    val accountKey: String = "",
+    val events: List<NotifPingEvent> = emptyList()
+)
+
+@Serializable
+data class DeviceTokenRequest(
+    val token: String
+)
+
+@Serializable
 data class UpdateSettingsRequest(
     val name: String,
     @SerialName("school_name") val schoolName: String,

@@ -145,7 +145,7 @@ fun DashboardScreen(
         loading = false
     }
 
-    // Auto-sync when returning to app + periodic 25s silent sync
+    // Sync on resume and gently every 60s; urgent leave alerts arrive via /api/notif/ping.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         if (classId.isNotEmpty() && !manualSheetOpen) {
             refreshTick++
@@ -158,7 +158,7 @@ fun DashboardScreen(
         }
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
-                delay(25_000L)
+                delay(60_000L)
                 refreshTick++
             }
         }

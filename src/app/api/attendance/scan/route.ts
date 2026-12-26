@@ -1,10 +1,11 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import {
   determineScanStatus,
   getDateStringInTimeZone,
   parseStudentBarcode,
   STATUS_LABELS,
 } from "@/lib/attendance-rules";
+import { notifyStudentParents } from "@/lib/fcm";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 import {
   ensureAttendanceSession,
@@ -139,6 +140,23 @@ export async function POST(request: Request) {
         { status: 500 }
       );
     }
+
+    const sourceLabel =
+      targetClass.context_type === "SUBJECT" ? "Guru Bidang" : "Wali Kelas";
+    const timeStr = new Intl.DateTimeFormat("id-ID", {
+      timeZone: "Asia/Jakarta",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    }).format(now);
+    after(async () => {
+      await notifyStudentParents(student.id, {
+        key: `att:${insertedLog.id}:${status}`,
+        title: `Presensi ${student.full_name}: ${STATUS_LABELS[status]}`,
+        body: `${sourceLabel} · ${sessionDate} pukul ${timeStr} WIB`,
+        channel: "ATTENDANCE",
+      });
+    });
 
     return NextResponse.json(
       {
