@@ -1,6 +1,6 @@
 "use client";
 
-import { MessageCircle, X } from "lucide-react";
+import { X } from "lucide-react";
 import React, { useEffect, useMemo, useState } from "react";
 import type { AttendanceStatus, StudentRecord } from "@/lib/types";
 
@@ -11,10 +11,7 @@ interface ManualAbsentModalProps {
   sessionDate: string;
   students: StudentRecord[];
   initialStudent?: StudentRecord | null;
-  onSaved: (result: {
-    message: string;
-    waLink: string | null;
-  }) => void;
+  onSaved: (result: { message: string }) => void;
 }
 
 const STATUS_OPTIONS: Array<{
@@ -44,8 +41,6 @@ function ManualAbsentInner({
   const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [savedWaLink, setSavedWaLink] = useState<string | null>(null);
-  const [savedMsg, setSavedMsg] = useState<string | null>(null);
 
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
@@ -101,7 +96,6 @@ function ManualAbsentInner({
       const json = (await res.json()) as {
         error?: string;
         message?: string;
-        waLink?: string | null;
       };
 
       if (!res.ok) {
@@ -110,16 +104,8 @@ function ManualAbsentInner({
         return;
       }
 
-      setSavedMsg(json.message ?? "Berhasil disimpan.");
-      setSavedWaLink(json.waLink ?? null);
-      onSaved({
-        message: json.message ?? "Berhasil disimpan.",
-        waLink: json.waLink ?? null,
-      });
-
-      if (!json.waLink) {
-        onClose();
-      }
+      onSaved({ message: json.message ?? "Berhasil disimpan." });
+      onClose();
     } catch {
       setErrorMsg("Koneksi bermasalah saat menyimpan absensi.");
     } finally {
@@ -158,34 +144,7 @@ function ManualAbsentInner({
           </button>
         </div>
 
-        {savedMsg ? (
-          <div className="space-y-4 py-2">
-            <div className="rounded-xl border border-[#C2E0D6] bg-[#E3F1EC] p-4 text-sm font-medium text-[#0C5C50]">
-              {savedMsg}
-            </div>
-            {savedWaLink ? (
-              <div className="flex flex-col gap-2">
-                <a
-                  href={savedWaLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="jh-btn jh-btn-primary w-full text-xs"
-                >
-                  <MessageCircle className="w-4 h-4" />
-                  Kirim Kabar ke WhatsApp Orang Tua
-                </a>
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="jh-btn jh-btn-ghost w-full text-xs"
-                >
-                  Selesai
-                </button>
-              </div>
-            ) : null}
-          </div>
-        ) : (
-          <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label
                 htmlFor="manual-student-search"
@@ -316,7 +275,6 @@ function ManualAbsentInner({
               </button>
             </div>
           </form>
-        )}
       </div>
     </div>
   );

@@ -372,7 +372,6 @@ fun MainTeacherApp(
                     TeacherTab.AKUN -> SettingsScreen(
                         repository = repository,
                         teacher = teacher,
-                        privateSettings = sessionState.privateSettings,
                         onSettingsSaved = onRefreshProfile,
                         onLogout = onLogout
                     )

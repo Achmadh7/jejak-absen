@@ -7,7 +7,6 @@ import {
   ensureAttendanceSession,
   resolveTeacherClassScope,
 } from "@/lib/server-attendance";
-import { prepareParentNotification } from "@/lib/server-wa";
 import { requireAuthenticatedTeacher } from "@/lib/supabase/auth-guard";
 import type { AttendanceStatus, StudentRecord } from "@/lib/types";
 
@@ -103,14 +102,6 @@ export async function POST(request: Request) {
     }
 
     const recordedAt = now.toISOString();
-    const wa = await prepareParentNotification(supabase, {
-      teacher: scope.teacher,
-      teacherClass: targetClass,
-      student,
-      status,
-      recordedAt,
-      note: note || null,
-    });
 
     const { data: savedLog, error: upsertErr } = await supabase
       .from("attendance_logs")
@@ -123,7 +114,6 @@ export async function POST(request: Request) {
           recorded_at: recordedAt,
           input_method: "MANUAL",
           note: note || "",
-          wa_status: wa.waStatus,
         },
         { onConflict: "session_id,student_id" }
       )
@@ -141,8 +131,6 @@ export async function POST(request: Request) {
       message: `${student.full_name} berhasil dicatat ${STATUS_LABELS[status]}.`,
       student,
       log: savedLog,
-      waLink: wa.waLink,
-      waMessage: wa.waMessage,
     });
   } catch {
     return NextResponse.json(

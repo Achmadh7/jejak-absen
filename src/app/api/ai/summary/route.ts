@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 import {
   AI_SUMMARY_SYSTEM_PROMPT,
   buildAttendanceAiPrompt,
@@ -17,6 +18,16 @@ export async function POST(request: Request) {
   if (!auth.ok) return auth.response;
 
   const { supabase, user } = auth.ctx;
+  const rl = checkRateLimit(`ai-summary:${user.id}`, {
+    limit: 6,
+    windowMs: 60_000,
+  });
+  if (!rl.ok) {
+    return rateLimitResponse(
+      rl.retryAfterSec,
+      "Permintaan ringkasan AI terlalu sering. Coba lagi sebentar."
+    );
+  }
 
   let body: { classId?: unknown; month?: unknown; year?: unknown };
   try {

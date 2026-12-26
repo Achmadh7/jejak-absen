@@ -1,7 +1,5 @@
 import { NextResponse } from "next/server";
-import { assertSafeResolvedGatewayUrl } from "@/lib/server-attendance";
 import { requireAuthenticatedTeacher } from "@/lib/supabase/auth-guard";
-import type { WaMode } from "@/lib/types";
 import { normalizeIndonesianPhone } from "@/lib/whatsapp";
 
 export async function PATCH(request: Request) {
@@ -16,9 +14,6 @@ export async function PATCH(request: Request) {
       school_name?: string;
       phone_number?: string;
       late_cutoff_time?: string;
-      wa_mode?: WaMode;
-      wa_gateway_url?: string;
-      wa_gateway_token?: string;
     };
 
     const teacherPatch: Record<string, string> = {};
@@ -38,7 +33,7 @@ export async function PATCH(request: Request) {
           return NextResponse.json(
             {
               error:
-                "Nomor WhatsApp guru tidak valid (contoh: 081234567890).",
+                "Nomor HP guru tidak valid (contoh: 081234567890).",
             },
             { status: 400 }
           );
@@ -55,12 +50,6 @@ export async function PATCH(request: Request) {
       }
       teacherPatch.late_cutoff_time = body.late_cutoff_time.trim();
     }
-    if (
-      body.wa_mode &&
-      ["OFF", "WA_LINK", "GATEWAY"].includes(body.wa_mode)
-    ) {
-      teacherPatch.wa_mode = body.wa_mode;
-    }
 
     if (Object.keys(teacherPatch).length > 0) {
       const { error } = await supabase
@@ -70,49 +59,6 @@ export async function PATCH(request: Request) {
 
       if (error) {
         return NextResponse.json({ error: error.message }, { status: 400 });
-      }
-    }
-
-    if (
-      typeof body.wa_gateway_url === "string" ||
-      typeof body.wa_gateway_token === "string"
-    ) {
-      const urlVal = body.wa_gateway_url?.trim() ?? "";
-      if (urlVal && !(await assertSafeResolvedGatewayUrl(urlVal))) {
-        return NextResponse.json(
-          {
-            error:
-              "URL WA Gateway harus menggunakan HTTPS publik yang valid.",
-          },
-          { status: 400 }
-        );
-      }
-
-      const privatePatch: {
-        teacher_id: string;
-        updated_at: string;
-        wa_gateway_url?: string;
-        wa_gateway_token?: string;
-      } = {
-        teacher_id: user.id,
-        updated_at: new Date().toISOString(),
-      };
-      if (typeof body.wa_gateway_url === "string") {
-        privatePatch.wa_gateway_url = urlVal;
-      }
-      if (
-        typeof body.wa_gateway_token === "string" &&
-        body.wa_gateway_token.trim() !== ""
-      ) {
-        privatePatch.wa_gateway_token = body.wa_gateway_token.trim();
-      }
-
-      const { error: privErr } = await supabase
-        .from("teacher_private_settings")
-        .upsert(privatePatch, { onConflict: "teacher_id" });
-
-      if (privErr) {
-        return NextResponse.json({ error: privErr.message }, { status: 400 });
       }
     }
 

@@ -73,6 +73,8 @@ class AttendanceRepository(
 
     suspend fun getSavedClassId(): String? = tokenStorage.getSelectedClassId()
 
+    suspend fun getSavedAccountType(): String? = tokenStorage.getAccountType()
+
     suspend fun saveSelectedClassId(classId: String) {
         tokenStorage.setSelectedClassId(classId)
     }

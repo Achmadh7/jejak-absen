@@ -5,7 +5,6 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import id.sch.sdn1.absensi.data.model.ParentLinkedStudent
 import id.sch.sdn1.absensi.data.model.ParentProfile
-import id.sch.sdn1.absensi.data.model.PrivateSettingsSummary
 import id.sch.sdn1.absensi.data.model.TeacherClass
 import id.sch.sdn1.absensi.data.model.TeacherProfile
 import id.sch.sdn1.absensi.data.repository.AttendanceRepository
@@ -26,7 +25,6 @@ data class AppSessionUiState(
     val selectedClassId: String = "",
     val parent: ParentProfile? = null,
     val linkedStudent: ParentLinkedStudent? = null,
-    val privateSettings: PrivateSettingsSummary = PrivateSettingsSummary(),
     val sessionError: String? = null
 ) {
     val selectedClass: TeacherClass?
@@ -86,7 +84,7 @@ class MainViewModel(
                 selectedClassId = nextClassId,
                 sessionError = null
             )
-            // Pull full profile + privateSettings silently
+            // Pull full profile silently
             loadProfile(forceLoading = false)
         }
     }
@@ -175,7 +173,6 @@ class MainViewModel(
                     teacher = teacher,
                     classes = me.classes,
                     selectedClassId = nextId,
-                    privateSettings = me.privateSettings,
                     sessionError = null
                 )
             }

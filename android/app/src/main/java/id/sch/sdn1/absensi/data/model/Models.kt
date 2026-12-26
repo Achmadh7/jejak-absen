@@ -27,7 +27,6 @@ data class TeacherProfile(
     @SerialName("homeroom_grade") val homeroomGrade: Int? = null,
     @SerialName("school_name") val schoolName: String = "",
     @SerialName("late_cutoff_time") val lateCutoffTime: String = "07:15",
-    @SerialName("wa_mode") val waMode: String = "WA_LINK",
     @SerialName("phone_number") val phoneNumber: String = "",
     @SerialName("is_default_password") val isDefaultPassword: Boolean = false,
     @SerialName("created_at") val createdAt: String = ""
@@ -126,12 +125,6 @@ data class SchoolAnnouncement(
 )
 
 @Serializable
-data class PrivateSettingsSummary(
-    @SerialName("wa_gateway_url") val waGatewayUrl: String = "",
-    @SerialName("has_gateway_token") val hasGatewayToken: Boolean = false
-)
-
-@Serializable
 data class TeacherClass(
     val id: String,
     @SerialName("teacher_id") val teacherId: String = "",
@@ -187,7 +180,6 @@ data class AttendanceLog(
     @SerialName("recorded_at") val recordedAt: String = "",
     @SerialName("input_method") val inputMethod: String = "BARCODE_SCAN",
     val note: String? = null,
-    @SerialName("wa_status") val waStatus: String = "SKIPPED",
     @SerialName("session_date") val sessionDate: String? = null
 )
 
@@ -270,7 +262,6 @@ data class MeResponse(
     val classes: List<TeacherClass> = emptyList(),
     val parent: ParentProfile? = null,
     val student: ParentLinkedStudent? = null,
-    val privateSettings: PrivateSettingsSummary = PrivateSettingsSummary(),
     val error: String? = null
 )
 
@@ -408,8 +399,6 @@ data class ScanResponse(
     val message: String = "",
     val student: StudentRecord? = null,
     val log: AttendanceLog? = null,
-    val waLink: String? = null,
-    val waMessage: String? = null,
     val error: String? = null
 )
 
@@ -426,8 +415,6 @@ data class ManualAttendanceRequest(
 data class ManualAttendanceResponse(
     val message: String = "",
     val log: AttendanceLog? = null,
-    val waLink: String? = null,
-    val waMessage: String? = null,
     val error: String? = null
 )
 
@@ -445,10 +432,7 @@ data class HistoryResponse(
 data class UpdateSettingsRequest(
     val name: String,
     @SerialName("school_name") val schoolName: String,
-    @SerialName("phone_number") val phoneNumber: String = "",
-    @SerialName("wa_mode") val waMode: String,
-    @SerialName("wa_gateway_url") val waGatewayUrl: String,
-    @SerialName("wa_gateway_token") val waGatewayToken: String
+    @SerialName("phone_number") val phoneNumber: String = ""
 )
 
 @Serializable

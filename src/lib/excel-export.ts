@@ -6,7 +6,6 @@ import type {
   StudentRecord,
   TeacherClass,
   TeacherProfile,
-  WaNotifyStatus,
 } from "@/lib/types";
 
 export interface BuildExcelInput {
@@ -73,13 +72,6 @@ const PRINT_PAGE_SETUP: Partial<ExcelJS.PageSetup> = {
     header: 0.2,
     footer: 0.2,
   },
-};
-
-const WA_STATUS_LABELS: Record<WaNotifyStatus, string> = {
-  SKIPPED: "Dilewati",
-  PENDING: "Menunggu",
-  SENT: "Terkirim",
-  FAILED: "Gagal",
 };
 
 const STATUS_STYLE: Record<
@@ -337,7 +329,6 @@ export async function buildAttendanceWorkbookBuffer(
     { key: "status", header: "Status", width: 16 },
     { key: "method", header: "Metode Input", width: 16 },
     { key: "note", header: "Keterangan", width: 34 },
-    { key: "wa", header: "Notifikasi WA", width: 15 },
   ];
   sheet2.columns = s2Cols.map((c) => ({ key: c.key, width: c.width }));
 
@@ -378,9 +369,8 @@ export async function buildAttendanceWorkbookBuffer(
         `${displayCode} (${STATUS_LABELS[log.status]})`,
         log.input_method === "BARCODE_SCAN" ? "Scan Barcode" : "Input Manual",
         log.note ?? "-",
-        WA_STATUS_LABELS[log.wa_status] ?? log.wa_status,
       ];
-      styleDataRow(row, s2Cols.length, [1, 2, 3, 6, 7, 9]);
+      styleDataRow(row, s2Cols.length, [1, 2, 3, 6, 7]);
     });
   }
 

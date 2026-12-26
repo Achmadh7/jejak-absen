@@ -84,44 +84,6 @@ object WhatsAppHelper {
             else -> digits
         }
     }
-
-    fun buildDeepLink(phone: String?, message: String): String? {
-        val normalized = normalizeIndonesianPhone(phone)
-        if (normalized.isEmpty()) return null
-        val encoded = URLEncoder.encode(message, "UTF-8").replace("+", "%20")
-        return "https://wa.me/$normalized?text=$encoded"
-    }
-
-    fun buildParentAttendanceMessage(
-        schoolName: String,
-        studentName: String,
-        classLabel: String,
-        status: String,
-        timeText: String,
-        dateText: String,
-        teacherName: String,
-        note: String?
-    ): String {
-        val statusLabel = AttendanceLabels.labelOf(status)
-        val notePart = if (!note.isNullOrBlank()) "\nKeterangan: $note" else ""
-        return """
-            Yth. Bapak/Ibu Wali Murid dari *$studentName*
-            Kelas: $classLabel ($schoolName)
-
-            Informasi kehadiran tanggal $dateText pukul $timeText WIB:
-            Status: *$statusLabel*$notePart
-
-            Dicatat oleh: $teacherName
-            Terima kasih.
-        """.trimIndent()
-    }
-
-    fun openExternalUrl(context: Context, url: String) {
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        runCatching { context.startActivity(intent) }
-    }
 }
 
 object BarcodeGenerator {

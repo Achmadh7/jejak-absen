@@ -3,7 +3,6 @@
 import {
   Download,
   FileSpreadsheet,
-  MessageCircle,
   Plus,
   Printer,
   Search,
@@ -20,7 +19,6 @@ import {
 import { useAutoSync } from "@/hooks/useAutoSyncTick";
 import { useTeacherSession } from "@/hooks/useTeacherSession";
 import type { BarcodeFormat, SessionContext, StudentRecord } from "@/lib/types";
-import { buildWhatsAppDeepLink } from "@/lib/whatsapp";
 
 export default function StudentsPage() {
   const sessionState = useTeacherSession();
@@ -303,11 +301,6 @@ export default function StudentsPage() {
         ) : (
           <section className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {students.map((stu) => {
-              const waCardLink = buildWhatsAppDeepLink(
-                stu.parent_wa_number,
-                `Assalamualaikum / Selamat pagi ${stu.parent_name ?? "Wali Murid"}, berikut identitas kartu absensi statis untuk ${stu.full_name} (NIS: ${stu.nis}, Kode Barcode: ${stu.barcode_value}).`
-              );
-
               return (
                 <article
                   key={stu.id}
@@ -359,18 +352,6 @@ export default function StudentsPage() {
                       <Download className="w-3.5 h-3.5" />
                       Unduh PNG
                     </button>
-                    {waCardLink && (
-                      <a
-                        href={waCardLink}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3 text-[11.5px] font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)]"
-                        title="Kirim info kartu ke WhatsApp Orang Tua"
-                      >
-                        <MessageCircle className="w-3.5 h-3.5 text-[var(--md-primary)]" />
-                        WA
-                      </a>
-                    )}
                     <button
                       type="button"
                       onClick={() => void handleDeleteStudent(stu)}

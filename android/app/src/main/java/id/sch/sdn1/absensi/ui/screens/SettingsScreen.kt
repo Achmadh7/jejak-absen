@@ -46,7 +46,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import id.sch.sdn1.absensi.data.model.PrivateSettingsSummary
 import id.sch.sdn1.absensi.data.model.TeacherProfile
 import id.sch.sdn1.absensi.data.model.UpdateSettingsRequest
 import id.sch.sdn1.absensi.data.repository.AttendanceRepository
@@ -58,7 +57,6 @@ import kotlinx.coroutines.launch
 fun SettingsScreen(
     repository: AttendanceRepository,
     teacher: TeacherProfile,
-    privateSettings: PrivateSettingsSummary,
     onSettingsSaved: () -> Unit,
     onLogout: () -> Unit
 ) {
@@ -67,13 +65,6 @@ fun SettingsScreen(
     var name by remember(teacher.name) { mutableStateOf(teacher.name) }
     var schoolName by remember(teacher.schoolName) { mutableStateOf(teacher.schoolName) }
     var phoneNumber by remember(teacher.phoneNumber) { mutableStateOf(teacher.phoneNumber) }
-    // Normalize DB default "WA_INTENT" to "WA_LINK" so the active segment lights up cleanly
-    val normalizedWaMode = if (teacher.waMode == "GATEWAY") "GATEWAY" else "OFF"
-    var waMode by remember(normalizedWaMode) { mutableStateOf(normalizedWaMode) }
-    var gatewayUrl by remember(privateSettings.waGatewayUrl) {
-        mutableStateOf(privateSettings.waGatewayUrl)
-    }
-    var gatewayToken by remember { mutableStateOf("") }
 
     var saving by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<String?>(null) }
@@ -184,93 +175,6 @@ fun SettingsScreen(
                         color = JejakColors.OnSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 4.dp)
                     )
-                }
-            }
-
-            // Group 2: Notifikasi WhatsApp (Konsep C1 Segmented Control)
-            Text(
-                text = "NOTIFIKASI WHATSAPP",
-                fontSize = 10.5.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.8.sp,
-                color = JejakColors.OnSurfaceVariant,
-                modifier = Modifier.padding(start = 4.dp, top = 4.dp)
-            )
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(18.dp)),
-                shape = RoundedCornerShape(18.dp),
-                color = JejakColors.SurfaceContainer
-            ) {
-                Column(
-                    modifier = Modifier.padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(JejakColors.Surface)
-                            .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(12.dp))
-                            .padding(4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        listOf(
-                            "GATEWAY" to "Gateway",
-                            "OFF" to "Nonaktif"
-                        ).forEach { (code, label) ->
-                            val active = waMode == code
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(36.dp)
-                                    .clip(RoundedCornerShape(9.dp))
-                                    .background(if (active) JejakColors.Primary else Color.Transparent)
-                                    .clickable { waMode = code },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = label,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (active) JejakColors.OnPrimary else JejakColors.OnSurfaceVariant
-                                )
-                            }
-                        }
-                    }
-
-                    if (waMode == "GATEWAY") {
-                        OutlinedTextField(
-                            value = gatewayUrl,
-                            onValueChange = { gatewayUrl = it },
-                            label = { Text("URL WA Gateway HTTPS") },
-                            placeholder = { Text("https://api.fonnte.com/send") },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            shape = RoundedCornerShape(12.dp),
-                            colors = fieldColors
-                        )
-                        OutlinedTextField(
-                            value = gatewayToken,
-                            onValueChange = { gatewayToken = it },
-                            label = {
-                                Text(
-                                    if (privateSettings.hasGatewayToken) {
-                                        "Token Gateway (kosongkan jika tidak diubah)"
-                                    } else {
-                                        "Token WA Gateway"
-                                    }
-                                )
-                            },
-                            visualTransformation = PasswordVisualTransformation(),
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            shape = RoundedCornerShape(12.dp),
-                            colors = fieldColors
-                        )
-                    }
-
                     Button(
                         onClick = {
                             scope.launch {
@@ -281,16 +185,12 @@ fun SettingsScreen(
                                     UpdateSettingsRequest(
                                         name = name.trim(),
                                         schoolName = schoolName.trim(),
-                                        phoneNumber = phoneNumber.trim(),
-                                        waMode = waMode,
-                                        waGatewayUrl = gatewayUrl.trim(),
-                                        waGatewayToken = gatewayToken.trim()
+                                        phoneNumber = phoneNumber.trim()
                                     )
                                 )
                                 when (res) {
                                     is RepoResult.Success -> {
-                                        gatewayToken = ""
-                                        notice = "Setelan guru & integrasi WhatsApp berhasil disimpan."
+                                        notice = "Profil guru berhasil disimpan."
                                         onSettingsSaved()
                                     }
                                     is RepoResult.Error -> errorMsg = res.message
@@ -315,7 +215,7 @@ fun SettingsScreen(
                 }
             }
 
-            // Group 3: Keamanan & Versi (Konsep C1 Grouped Rows)
+            // Group 2: Keamanan & Versi (Konsep C1 Grouped Rows)
             Text(
                 text = "KEAMANAN · @${teacher.emailPrefix.uppercase()} · V${id.sch.sdn1.absensi.BuildConfig.VERSION_NAME}",
                 fontSize = 10.5.sp,

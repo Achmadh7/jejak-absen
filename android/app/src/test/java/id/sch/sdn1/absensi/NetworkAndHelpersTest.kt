@@ -10,6 +10,8 @@ import id.sch.sdn1.absensi.data.remote.AppJson
 import id.sch.sdn1.absensi.data.repository.AttendanceRepository
 import id.sch.sdn1.absensi.data.repository.RepoResult
 import id.sch.sdn1.absensi.util.AttendanceLabels
+import id.sch.sdn1.absensi.util.SystemNotificationEvent
+import id.sch.sdn1.absensi.util.SystemNotifier
 import id.sch.sdn1.absensi.util.WhatsAppHelper
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -64,15 +66,19 @@ private class InMemoryTokenStorage(
 class NetworkAndHelpersTest {
 
     @Test
-    fun normalizesPhoneAndBuildsWhatsAppDeepLink() {
+    fun filtersOnlyUnseenNotificationEvents() {
+        val e1 = SystemNotificationEvent("att:1:H", "Presensi", "Hadir")
+        val e2 = SystemNotificationEvent("ann:9", "Pengumuman", "Libur")
+        val e3 = SystemNotificationEvent("ann:9", "Pengumuman", "Duplikat")
+        val fresh = SystemNotifier.filterNewEvents(setOf("att:1:H"), listOf(e1, e2, e3))
+        assertEquals(listOf(e2), fresh)
+    }
+
+    @Test
+    fun normalizesIndonesianPhone() {
         assertEquals("6281234567890", WhatsAppHelper.normalizeIndonesianPhone("0812-3456-7890"))
         assertEquals("6281311112222", WhatsAppHelper.normalizeIndonesianPhone("+62 813 1111 2222"))
         assertEquals("", WhatsAppHelper.normalizeIndonesianPhone("123"))
-
-        val link = WhatsAppHelper.buildDeepLink("081234567890", "Halo wali murid")
-        assertNotNull(link)
-        assertTrue(link!!.startsWith("https://wa.me/6281234567890?text="))
-        assertNull(WhatsAppHelper.buildDeepLink("123", "Halo"))
     }
 
     @Test
@@ -94,8 +100,7 @@ class NetworkAndHelpersTest {
                 "email_prefix": "guru1",
                 "email": "guru1@sdn1.sch.id",
                 "role_type": "BOTH",
-                "school_name": "SDN 01 Harapan Bangsa",
-                "wa_mode": "WA_LINK"
+                "school_name": "SDN 01 Harapan Bangsa"
               },
               "classes": [
                 {

@@ -14,10 +14,6 @@ export interface TeacherSessionState {
   classes: TeacherClass[];
   selectedClassId: string;
   selectedClass: TeacherClass | null;
-  privateSettings: {
-    wa_gateway_url: string;
-    has_gateway_token: boolean;
-  };
   setSelectedClassId: (id: string) => void;
   refreshProfile: () => Promise<void>;
 }
@@ -30,10 +26,6 @@ export function useTeacherSession(): TeacherSessionState {
   const [teacher, setTeacher] = useState<TeacherProfile | null>(null);
   const [classes, setClasses] = useState<TeacherClass[]>([]);
   const [selectedClassId, setSelectedClassIdState] = useState<string>("");
-  const [privateSettings, setPrivateSettings] = useState({
-    wa_gateway_url: "",
-    has_gateway_token: false,
-  });
 
   useEffect(() => {
     let active = true;
@@ -53,7 +45,6 @@ export function useTeacherSession(): TeacherSessionState {
           accountType?: "ADMIN" | "TEACHER";
           teacher?: TeacherProfile;
           classes?: TeacherClass[];
-          privateSettings?: { wa_gateway_url: string; has_gateway_token: boolean };
         };
         if (!active) return;
         if (json.accountType === "ADMIN") {
@@ -69,9 +60,6 @@ export function useTeacherSession(): TeacherSessionState {
         setError(null);
         setTeacher(json.teacher);
         setClasses(loadedClasses);
-        setPrivateSettings(
-          json.privateSettings ?? { wa_gateway_url: "", has_gateway_token: false }
-        );
 
         const savedClassId =
           typeof window !== "undefined"
@@ -130,7 +118,6 @@ export function useTeacherSession(): TeacherSessionState {
     classes,
     selectedClassId,
     selectedClass,
-    privateSettings,
     setSelectedClassId,
     refreshProfile,
   };

@@ -3,7 +3,6 @@
 import {
   CheckCircle2,
   ClipboardEdit,
-  MessageCircle,
   RefreshCw,
 } from "lucide-react";
 import Link from "next/link";
@@ -25,10 +24,6 @@ import type {
   StudentRecord,
 } from "@/lib/types";
 import { useAutoSync } from "@/hooks/useAutoSyncTick";
-import {
-  buildParentWhatsAppMessage,
-  buildWhatsAppDeepLink,
-} from "@/lib/whatsapp";
 
 const BADGE_CLASSES: Record<AttendanceStatus, string> = {
   H: "jh-badge jh-badge-ok",
@@ -409,25 +404,6 @@ export default function DashboardPage() {
                   hour12: false,
                 }).format(new Date(log.recorded_at));
 
-                const waLink =
-                  sessionState.teacher && activeClass && sessionState.teacher.wa_mode !== "OFF"
-                    ? buildWhatsAppDeepLink(
-                        student.parent_wa_number,
-                        buildParentWhatsAppMessage({
-                          schoolName: sessionState.teacher.school_name,
-                          studentName: student.full_name,
-                          classLabel: activeClass.subject_name
-                            ? `${activeClass.class_name} (${activeClass.subject_name})`
-                            : activeClass.class_name,
-                          status: log.status,
-                          timeText,
-                          dateText: dateStr,
-                          teacherName: sessionState.teacher.name,
-                          note: log.note,
-                        })
-                      )
-                    : null;
-
                 return (
                   <div
                     key={log.id}
@@ -461,17 +437,6 @@ export default function DashboardPage() {
 
                     {!student.mutation_tag && (
                       <div className="flex items-center gap-2 shrink-0">
-                        {waLink && (
-                          <a
-                            href={waLink}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full bg-[var(--md-primary)] px-3 text-[11.5px] font-semibold text-[var(--md-on-primary)] transition hover:opacity-90"
-                          >
-                            <MessageCircle className="w-3.5 h-3.5" />
-                            WA Wali
-                          </a>
-                        )}
                         <button
                           type="button"
                           onClick={() => {

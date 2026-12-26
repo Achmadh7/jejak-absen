@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { isAndroidAppUserAgent } from "@/lib/platform-guard";
 import {
+  checkRateLimit,
+  getClientIp,
+  rateLimitResponse,
+} from "@/lib/rate-limit";
+import {
   validateTeacherRegistrationInput,
   verifyRegistrationCode,
   type RegisterTeacherPayload,
@@ -15,6 +20,17 @@ import {
 } from "@/lib/supabase/server";
 
 export async function POST(request: Request) {
+  const rl = checkRateLimit(`register:${getClientIp(request)}`, {
+    limit: 5,
+    windowMs: 10 * 60_000,
+  });
+  if (!rl.ok) {
+    return rateLimitResponse(
+      rl.retryAfterSec,
+      "Terlalu banyak percobaan pendaftaran. Coba lagi beberapa menit lagi."
+    );
+  }
+
   if (!isAndroidAppUserAgent(request.headers.get("user-agent"))) {
     return NextResponse.json(
       {

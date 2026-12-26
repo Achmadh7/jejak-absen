@@ -92,6 +92,9 @@ dependencies {
     // Local Session Preferences
     implementation 'androidx.datastore:datastore-preferences:1.1.4'
 
+    // Background polling for system notifications (no Firebase required)
+    implementation 'androidx.work:work-runtime-ktx:2.10.1'
+
     // CameraX + Bundled ML Kit Barcode Scanning (QR Code & Code 128)
     def cameraxVersion = '1.4.2'
     implementation "androidx.camera:camera-core:$cameraxVersion"

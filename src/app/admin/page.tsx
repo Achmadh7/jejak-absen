@@ -6,7 +6,6 @@ import {
   BookOpen,
   Calendar,
   Database,
-  ExternalLink,
   Eye,
   FileSpreadsheet,
   FileText,
@@ -2256,23 +2255,14 @@ export default function AdminDashboardPage() {
                                   </div>
                                 </td>
                                 <td className="px-4 py-4">
-                                  {normalizedWa ? (
-                                    <a
-                                      href={`https://wa.me/${normalizedWa}`}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="inline-flex items-center gap-1.5 font-mono-code text-xs font-semibold text-[#2A6DF4] hover:underline"
-                                    >
+                                  {p.phone_number ? (
+                                    <span className="inline-flex items-center gap-1.5 font-mono-code text-xs font-semibold text-[var(--md-on-surface)]">
                                       <Phone
                                         aria-hidden="true"
-                                        className="h-3.5 w-3.5 shrink-0"
+                                        className="h-3.5 w-3.5 shrink-0 text-[var(--md-on-surface-variant)]"
                                       />
                                       {p.phone_number}
-                                      <ExternalLink
-                                        aria-hidden="true"
-                                        className="h-3 w-3 shrink-0 opacity-70"
-                                      />
-                                    </a>
+                                    </span>
                                   ) : (
                                     <span className="text-xs text-[var(--md-on-surface-variant)]">
                                       Belum diisi
@@ -2393,9 +2383,6 @@ export default function AdminDashboardPage() {
                             );
                           }
                           return rows.map((item, idx) => {
-                            const normalizedWa = normalizeIndonesianPhone(
-                              item.student.parent_wa_number
-                            );
                             return (
                               <tr
                                 key={item.student.id}
@@ -2413,26 +2400,17 @@ export default function AdminDashboardPage() {
                                   </div>
                                 </td>
                                 <td className="px-4 py-4">
-                                  {normalizedWa ? (
-                                    <a
-                                      href={`https://wa.me/${normalizedWa}`}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="inline-flex items-center gap-1.5 font-mono-code text-xs font-semibold text-[#2A6DF4] hover:underline"
-                                    >
+                                  {item.student.parent_wa_number ? (
+                                    <span className="inline-flex items-center gap-1.5 font-mono-code text-xs font-semibold text-[var(--md-on-surface)]">
                                       <Phone
                                         aria-hidden="true"
-                                        className="h-3.5 w-3.5 shrink-0"
+                                        className="h-3.5 w-3.5 shrink-0 text-[var(--md-on-surface-variant)]"
                                       />
                                       {item.student.parent_wa_number}
-                                      <ExternalLink
-                                        aria-hidden="true"
-                                        className="h-3 w-3 shrink-0 opacity-70"
-                                      />
-                                    </a>
+                                    </span>
                                   ) : (
                                     <span className="inline-flex rounded-md border border-rose-200 bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700">
-                                      Belum ada WA
+                                      Belum ada No. HP
                                     </span>
                                   )}
                                 </td>

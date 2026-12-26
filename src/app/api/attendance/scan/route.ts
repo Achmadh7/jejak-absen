@@ -5,11 +5,11 @@ import {
   parseStudentBarcode,
   STATUS_LABELS,
 } from "@/lib/attendance-rules";
+import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 import {
   ensureAttendanceSession,
   resolveTeacherClassScope,
 } from "@/lib/server-attendance";
-import { prepareParentNotification } from "@/lib/server-wa";
 import { requireAuthenticatedTeacher } from "@/lib/supabase/auth-guard";
 import type { AttendanceLog, StudentRecord } from "@/lib/types";
 
@@ -18,6 +18,11 @@ export async function POST(request: Request) {
   if (!auth.ok) return auth.response;
 
   const { supabase, user } = auth.ctx;
+  const rl = checkRateLimit(`scan:${user.id}`, {
+    limit: 120,
+    windowMs: 60_000,
+  });
+  if (!rl.ok) return rateLimitResponse(rl.retryAfterSec);
 
   try {
     const body = (await request.json()) as {
@@ -99,22 +104,11 @@ export async function POST(request: Request) {
 
     if (existingLog) {
       const log = existingLog as AttendanceLog;
-      const wa = await prepareParentNotification(supabase, {
-        teacher: scope.teacher,
-        teacherClass: targetClass,
-        student,
-        status: log.status,
-        recordedAt: log.recorded_at,
-        note: log.note,
-      });
-
       return NextResponse.json({
         duplicate: true,
         message: `${student.full_name} sudah tercatat ${STATUS_LABELS[log.status]} pada sesi ini.`,
         student,
         log,
-        waLink: wa.waLink,
-        waMessage: wa.waMessage,
       });
     }
 
@@ -124,15 +118,6 @@ export async function POST(request: Request) {
       targetClass.context_type
     );
     const recordedAt = now.toISOString();
-
-    const wa = await prepareParentNotification(supabase, {
-      teacher: scope.teacher,
-      teacherClass: targetClass,
-      student,
-      status,
-      recordedAt,
-      note: "",
-    });
 
     const { data: insertedLog, error: logErr } = await supabase
       .from("attendance_logs")
@@ -144,7 +129,6 @@ export async function POST(request: Request) {
         recorded_at: recordedAt,
         input_method: "BARCODE_SCAN",
         note: "",
-        wa_status: wa.waStatus,
       })
       .select("*")
       .single();
@@ -162,8 +146,6 @@ export async function POST(request: Request) {
         message: `${student.full_name} tercatat ${STATUS_LABELS[status]}.`,
         student,
         log: insertedLog,
-        waLink: wa.waLink,
-        waMessage: wa.waMessage,
       },
       { status: 201 }
     );

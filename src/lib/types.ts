@@ -3,8 +3,6 @@ export type SessionContext = "HOMEROOM" | "SUBJECT";
 export type AttendanceStatus = "H" | "T" | "S" | "I" | "A";
 export type InputMethod = "BARCODE_SCAN" | "MANUAL";
 export type BarcodeFormat = "QR_CODE" | "CODE_128";
-export type WaMode = "OFF" | "WA_LINK" | "GATEWAY";
-export type WaNotifyStatus = "SKIPPED" | "PENDING" | "SENT" | "FAILED";
 export type AccountType = "TEACHER" | "ADMIN" | "PARENT";
 export type LeaveRequestStatus = "S" | "I";
 export type LeaveReviewStatus = "PENDING" | "APPROVED" | "REJECTED";
@@ -44,7 +42,6 @@ export interface TeacherRosterItem {
 
 export interface TeacherProfile extends TeacherRosterItem {
   late_cutoff_time: string;
-  wa_mode: WaMode;
   phone_number?: string;
   is_default_password: boolean;
   created_at: string;
@@ -163,13 +160,6 @@ export interface AdminParentDetailPayload {
   leaveRequests: LeaveRequestRecord[];
 }
 
-export interface TeacherPrivateSettings {
-  teacher_id: string;
-  wa_gateway_url: string;
-  wa_gateway_token: string;
-  updated_at: string;
-}
-
 export interface TeacherClass {
   id: string;
   teacher_id: string;
@@ -222,7 +212,6 @@ export interface AttendanceLog {
   recorded_at: string;
   input_method: InputMethod;
   note: string | null;
-  wa_status: WaNotifyStatus;
 }
 
 export interface AttendanceLogWithStudent extends AttendanceLog {

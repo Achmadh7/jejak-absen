@@ -34,7 +34,6 @@ const baseLog = {
   recorded_at: "2026-12-03T00:15:00.000Z",
   input_method: "BARCODE_SCAN" as const,
   note: null,
-  wa_status: "SENT" as const,
   session_date: "2026-12-03",
 };
 
@@ -100,7 +99,7 @@ describe("excel exports", () => {
     ).toContain("Belum ada guru terdaftar");
   });
 
-  it("builds teacher workbook with blue header, COUNTIF formula, and Indonesian WA status", async () => {
+  it("builds teacher workbook with blue header and COUNTIF formula", async () => {
     const buf = await buildAttendanceWorkbookBuffer({
       teacher: {
         name: "Pak Budi",
@@ -127,7 +126,6 @@ describe("excel exports", () => {
       "FF1E54C7"
     );
     expect(s1?.getCell("AI7").formula).toContain("COUNTIF");
-    expect(s2?.getCell("I6").value).toBe("Terkirim");
     expect(String(s2?.getCell("A1").value)).toContain("SDN 01 Contoh");
   });
 });

@@ -6,7 +6,6 @@ import {
   ClipboardEdit,
   Clock,
   Keyboard,
-  MessageCircle,
   Pause,
   Play,
 } from "lucide-react";
@@ -23,7 +22,6 @@ interface ScanResultEntry {
   log: AttendanceLog;
   duplicate: boolean;
   message: string;
-  waLink: string | null;
 }
 
 export default function ScannerPage() {
@@ -74,7 +72,6 @@ export default function ScannerPage() {
           message?: string;
           student?: StudentRecord;
           log?: AttendanceLog;
-          waLink?: string | null;
         };
 
         if (!res.ok || !json.student || !json.log) {
@@ -88,7 +85,6 @@ export default function ScannerPage() {
           log: json.log,
           duplicate: Boolean(json.duplicate),
           message: json.message ?? "Tercatat hadir.",
-          waLink: json.waLink ?? null,
         };
         setRecentScans((prev) => [entry, ...prev].slice(0, 10));
         setActiveScanId(entry.id);
@@ -323,18 +319,6 @@ export default function ScannerPage() {
                   </>
                 )}
               </div>
-
-              {latest.waLink && (
-                <a
-                  href={latest.waLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="jh-btn jh-btn-soft w-full text-xs"
-                >
-                  <MessageCircle className="w-4 h-4" />
-                  Kirim Kabar Hadir ke WA Orang Tua
-                </a>
-              )}
 
               <div className="grid grid-cols-[1fr_1.25fr] gap-2">
                 <Link

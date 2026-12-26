@@ -5,24 +5,17 @@ import React, { useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { ChangePasswordModal } from "@/components/ChangePasswordModal";
 import { useTeacherSession } from "@/hooks/useTeacherSession";
-import type { TeacherProfile, WaMode } from "@/lib/types";
+import type { TeacherProfile } from "@/lib/types";
 
 function TeacherSettingsForm({
   teacher,
-  initialGatewayUrl,
-  hasGatewayToken,
   onSaved,
 }: {
   teacher: TeacherProfile;
-  initialGatewayUrl: string;
-  hasGatewayToken: boolean;
   onSaved: (message: string) => Promise<void>;
 }) {
   const [name, setName] = useState(teacher.name);
   const [schoolName, setSchoolName] = useState(teacher.school_name);
-  const [waMode, setWaMode] = useState<WaMode>(teacher.wa_mode);
-  const [waGatewayUrl, setWaGatewayUrl] = useState(initialGatewayUrl);
-  const [waGatewayToken, setWaGatewayToken] = useState("");
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
@@ -38,9 +31,6 @@ function TeacherSettingsForm({
         body: JSON.stringify({
           name,
           school_name: schoolName,
-          wa_mode: waMode,
-          wa_gateway_url: waGatewayUrl,
-          wa_gateway_token: waGatewayToken,
         }),
       });
       const json = (await res.json()) as { error?: string };
@@ -49,8 +39,7 @@ function TeacherSettingsForm({
         setSaving(false);
         return;
       }
-      setWaGatewayToken("");
-      await onSaved("Setelan guru dan integrasi WhatsApp berhasil disimpan.");
+      await onSaved("Profil guru berhasil disimpan.");
     } catch {
       setErr("Gagal menghubungi server saat menyimpan.");
     } finally {
@@ -86,61 +75,6 @@ function TeacherSettingsForm({
           />
         </div>
       </div>
-
-      <div>
-        <label className="mb-1.5 block text-[11px] font-semibold tracking-wide text-[var(--md-on-surface)]">
-          Mode Kirim Pesan Orang Tua
-        </label>
-        <select
-          value={waMode}
-          onChange={(e) => setWaMode(e.target.value as WaMode)}
-          className="jh-input text-[13px]"
-        >
-          <option value="WA_LINK">
-            Gratis via Link WhatsApp (Klik Buka WA)
-          </option>
-          <option value="GATEWAY">
-            Otomatis via WA Gateway HTTPS Sekolah
-          </option>
-          <option value="OFF">Nonaktif</option>
-        </select>
-      </div>
-
-      {waMode === "GATEWAY" && (
-        <div className="rounded-xl bg-[var(--md-surface)] border border-[var(--md-outline-variant)] p-4 space-y-3">
-          <div className="jh-label">WA Gateway</div>
-          <div className="text-xs font-bold">
-            Konfigurasi Endpoint WA Gateway Pribadi (Disimpan Terisolasi)
-          </div>
-          <div>
-            <label className="mb-1.5 block text-[11px] font-semibold tracking-wide text-[var(--md-on-surface)]">
-              URL Endpoint HTTPS (Fonnte / Wablas / Gateway Anda)
-            </label>
-            <input
-              type="url"
-              value={waGatewayUrl}
-              onChange={(e) => setWaGatewayUrl(e.target.value)}
-              placeholder="https://api.fonnte.com/send"
-              className="jh-input text-[13px]"
-            />
-          </div>
-          <div>
-            <label className="mb-1.5 block text-[11px] font-semibold tracking-wide text-[var(--md-on-surface)]">
-              Token Gateway{" "}
-              {hasGatewayToken
-                ? "(Sudah tersimpan, isi jika ingin mengganti)"
-                : ""}
-            </label>
-            <input
-              type="password"
-              value={waGatewayToken}
-              onChange={(e) => setWaGatewayToken(e.target.value)}
-              placeholder="Masukkan token API gateway..."
-              className="jh-input text-[13px]"
-            />
-          </div>
-        </div>
-      )}
 
       {err && (
         <div className="rounded-xl bg-[var(--md-error-container)] text-[var(--md-on-error-container)] px-3.5 py-2.5 text-xs font-semibold">
@@ -186,9 +120,9 @@ export default function SettingsPage() {
         {/* Teacher Profile & WA Settings */}
         <section className="rounded-2xl bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)] p-4 sm:p-5 space-y-4">
           <div>
-            <span className="jh-eyebrow">Profil &amp; Integrasi</span>
+            <span className="jh-eyebrow">Profil Guru</span>
             <h1 className="mt-1.5 text-[22px] font-bold leading-tight tracking-[-0.02em]">
-              Profil Guru &amp; Kabar Orang Tua
+              Profil Guru &amp; Sekolah
             </h1>
           </div>
           {msg && (
@@ -197,10 +131,8 @@ export default function SettingsPage() {
             </div>
           )}
           <TeacherSettingsForm
-            key={`${sessionState.teacher.id}-${sessionState.teacher.wa_mode}`}
+            key={sessionState.teacher.id}
             teacher={sessionState.teacher}
-            initialGatewayUrl={sessionState.privateSettings.wa_gateway_url}
-            hasGatewayToken={sessionState.privateSettings.has_gateway_token}
             onSaved={async (message) => {
               setMsg(message);
               await sessionState.refreshProfile();

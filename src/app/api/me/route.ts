@@ -83,9 +83,5 @@ export async function GET(request: Request) {
     accountType: "TEACHER",
     teacher: profileData.teacher,
     classes: profileData.classes,
-    privateSettings: {
-      wa_gateway_url: profileData.privateSettings?.wa_gateway_url ?? "",
-      has_gateway_token: Boolean(profileData.privateSettings?.wa_gateway_token),
-    },
   });
 }

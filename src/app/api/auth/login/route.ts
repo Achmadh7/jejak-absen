@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { parseLoginIdentifier } from "@/lib/attendance-rules";
 import { isAndroidAppUserAgent } from "@/lib/platform-guard";
+import {
+  checkRateLimit,
+  getClientIp,
+  rateLimitResponse,
+} from "@/lib/rate-limit";
 import { getTeacherProfileAndClasses } from "@/lib/server-attendance";
 import { getParentAndStudentContext } from "@/lib/server-parent";
 import {
@@ -9,6 +14,17 @@ import {
 } from "@/lib/supabase/server";
 
 export async function POST(request: Request) {
+  const rl = checkRateLimit(`login:${getClientIp(request)}`, {
+    limit: 10,
+    windowMs: 60_000,
+  });
+  if (!rl.ok) {
+    return rateLimitResponse(
+      rl.retryAfterSec,
+      "Terlalu banyak percobaan login. Tunggu sebentar lalu coba lagi."
+    );
+  }
+
   try {
     const body = (await request.json()) as {
       username?: string;
@@ -224,8 +240,7 @@ export async function POST(request: Request) {
 
     const profileData = await getTeacherProfileAndClasses(
       supabase,
-      authData.user.id,
-      { includePrivateSettings: false }
+      authData.user.id
     );
 
     if (!profileData.teacher) {

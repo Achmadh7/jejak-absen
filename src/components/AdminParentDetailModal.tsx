@@ -3,7 +3,6 @@
 import {
   CalendarCheck2,
   ClipboardList,
-  ExternalLink,
   GraduationCap,
   KeyRound,
   Phone,
@@ -50,11 +49,6 @@ const LEAVE_BADGE: Record<LeaveReviewStatus, { label: string; cls: string }> = {
     cls: "border-rose-300 bg-rose-50 text-rose-800",
   },
 };
-
-function formatWaLink(raw: string | null | undefined): string | null {
-  const normalized = normalizeIndonesianPhone(raw);
-  return normalized ? `https://wa.me/${normalized}` : null;
-}
 
 function formatDateId(value: string): string {
   const d = new Date(value);
@@ -128,11 +122,9 @@ export function AdminParentDetailModal({
 
   const activeParent = detail?.parent ?? parent;
   const student = detail?.student;
-  const parentWaHref = formatWaLink(activeParent.phone_number);
   const masterWaRaw = student
     ? student.parent_wa_number
     : parent.student_parent_wa_number;
-  const masterWaHref = formatWaLink(masterWaRaw);
   const waMismatch =
     Boolean(normalizeIndonesianPhone(activeParent.phone_number)) &&
     Boolean(normalizeIndonesianPhone(masterWaRaw)) &&
@@ -234,21 +226,15 @@ export function AdminParentDetailModal({
                   </dd>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <dt className="text-[var(--md-on-surface-variant)]">No. WA Akun</dt>
-                  <dd className="text-right font-semibold">
-                    {parentWaHref ? (
-                      <a
-                        href={parentWaHref}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-[#2A6DF4] hover:underline"
-                      >
-                        <Phone className="h-3 w-3" />
+                  <dt className="text-[var(--md-on-surface-variant)]">No. HP Akun</dt>
+                  <dd className="inline-flex items-center gap-1 text-right font-mono-code font-semibold">
+                    {activeParent.phone_number ? (
+                      <>
+                        <Phone className="h-3 w-3 text-[var(--md-on-surface-variant)]" />
                         {activeParent.phone_number}
-                        <ExternalLink className="h-2.5 w-2.5" />
-                      </a>
+                      </>
                     ) : (
-                      activeParent.phone_number || "-"
+                      "-"
                     )}
                   </dd>
                 </div>
@@ -323,21 +309,9 @@ export function AdminParentDetailModal({
                   </dd>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <dt className="text-[var(--md-on-surface-variant)]">WA (Master Siswa)</dt>
-                  <dd className="text-right">
-                    {masterWaHref ? (
-                      <a
-                        href={masterWaHref}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 font-semibold text-[#2A6DF4] hover:underline"
-                      >
-                        {masterWaRaw}
-                        <ExternalLink className="h-2.5 w-2.5" />
-                      </a>
-                    ) : (
-                      masterWaRaw || "-"
-                    )}
+                  <dt className="text-[var(--md-on-surface-variant)]">No. HP (Master Siswa)</dt>
+                  <dd className="text-right font-mono-code font-semibold">
+                    {masterWaRaw || "-"}
                   </dd>
                 </div>
               </dl>
@@ -367,7 +341,6 @@ export function AdminParentDetailModal({
             ) : (
               <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
                 {detail?.teachers.map((t) => {
-                  const tHref = formatWaLink(t.phone_number);
                   return (
                     <div
                       key={`${t.teacher_id}-${t.context_type}-${t.subject_name ?? ""}`}
@@ -381,19 +354,14 @@ export function AdminParentDetailModal({
                             : `Guru Bidang${t.subject_name ? ` · ${t.subject_name}` : ""}`}
                         </p>
                       </div>
-                      {tHref ? (
-                        <a
-                          href={tHref}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-emerald-50 px-2.5 py-1 text-[10.5px] font-semibold text-emerald-700 hover:bg-emerald-100"
-                        >
-                          <Phone className="h-3 w-3" />
-                          WA
-                        </a>
+                      {t.phone_number ? (
+                        <span className="inline-flex shrink-0 items-center gap-1 font-mono-code text-[10.5px] font-semibold text-[var(--md-on-surface)]">
+                          <Phone className="h-3 w-3 text-[var(--md-on-surface-variant)]" />
+                          {t.phone_number}
+                        </span>
                       ) : (
                         <span className="shrink-0 text-[10px] text-[var(--md-on-surface-variant)]">
-                          Tanpa WA
+                          Tanpa No. HP
                         </span>
                       )}
                     </div>

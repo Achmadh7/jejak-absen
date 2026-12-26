@@ -38,11 +38,7 @@ import {
   verifyRegistrationCode,
 } from "@/lib/registration";
 import type { AttendanceLog, StudentRecord } from "@/lib/types";
-import {
-  buildParentWhatsAppMessage,
-  buildWhatsAppDeepLink,
-  normalizeIndonesianPhone,
-} from "@/lib/whatsapp";
+import { normalizeIndonesianPhone } from "@/lib/whatsapp";
 
 describe("attendance-rules", () => {
   it("parses static STD:<NIS> and bare NIS barcodes", () => {
@@ -166,30 +162,11 @@ describe("attendance-rules", () => {
   });
 });
 
-describe("whatsapp helpers", () => {
-  it("normalizes Indonesian numbers and builds safe deep links", () => {
+describe("phone normalization", () => {
+  it("normalizes Indonesian phone numbers cleanly", () => {
     expect(normalizeIndonesianPhone("0812-3456-7890")).toBe("6281234567890");
     expect(normalizeIndonesianPhone("+62 813 1111 2222")).toBe("6281311112222");
     expect(normalizeIndonesianPhone("123")).toBe("");
-
-    const msg = buildParentWhatsAppMessage({
-      schoolName: "SDN 01 Harapan Bangsa",
-      studentName: "Aisyah Putri",
-      classLabel: "Kelas 1A",
-      status: "S",
-      timeText: "07:20",
-      dateText: "2026-12-16",
-      teacherName: "Siti Rahma, S.Pd",
-      note: "Demam tinggi",
-    });
-
-    expect(msg).toContain("Aisyah Putri");
-    expect(msg).toContain("Sakit");
-    expect(msg).toContain("Demam tinggi");
-    expect(msg).not.toContain("—");
-
-    const link = buildWhatsAppDeepLink("081234567890", msg);
-    expect(link).toContain("https://wa.me/6281234567890?text=");
   });
 });
 
@@ -268,7 +245,6 @@ describe("Excel 3-sheet export", () => {
         recorded_at: "2026-12-16T00:10:00Z",
         input_method: "MANUAL" as const,
         note: "Demam izin orang tua",
-        wa_status: "PENDING" as const,
         session_date: "2026-12-16",
       },
     ];
@@ -432,7 +408,6 @@ describe("PDF export and traffic date helpers", () => {
           recorded_at: "2026-12-16T00:05:00Z",
           input_method: "BARCODE_SCAN",
           note: null,
-          wa_status: "SKIPPED",
           session_date: "2026-12-16",
         },
       ],

@@ -124,7 +124,6 @@ export async function PATCH(
             recorded_at: new Date().toISOString(),
             input_method: "MANUAL",
             note: logNote.slice(0, 300),
-            wa_status: "SKIPPED",
           },
           { onConflict: "session_id,student_id" }
         );
