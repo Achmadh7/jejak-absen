@@ -371,7 +371,7 @@ fun MainTeacherApp(
             CouiFloatingBottomBar(
                 items = TeacherTab.entries.map { CouiNavItem(it, it.label, it.icon) },
                 selectedKey = activeTab,
-                onSelect = { activeTab = it },
+                onSelect = { if (it != activeTab) activeTab = it },
                 activeBubbleColor = JejakColors.PrimaryContainer,
                 activeContentColor = JejakColors.Primary
             )

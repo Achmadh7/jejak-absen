@@ -23,7 +23,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Chat
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.Refresh
@@ -76,7 +75,6 @@ import id.sch.sdn1.absensi.ui.components.DashboardSkeleton
 import id.sch.sdn1.absensi.ui.theme.JejakColors
 import id.sch.sdn1.absensi.util.AttendanceLabels
 import id.sch.sdn1.absensi.util.TimeUtils
-import id.sch.sdn1.absensi.util.WhatsAppHelper
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -590,28 +588,6 @@ fun DashboardScreen(
         } else {
             items(recordedEntries, key = { it.first.id }) { (log, stu) ->
                 val timeText = TimeUtils.formatWibTime(log.recordedAt)
-                val waLink = if (selectedClass != null && teacher.waMode != "OFF") {
-                    val classLabel = if (!selectedClass.subjectName.isNullOrBlank()) {
-                        "${selectedClass.className} (${selectedClass.subjectName})"
-                    } else {
-                        selectedClass.className
-                    }
-                    WhatsAppHelper.buildDeepLink(
-                        stu.parentWaNumber,
-                        WhatsAppHelper.buildParentAttendanceMessage(
-                            schoolName = teacher.schoolName,
-                            studentName = stu.fullName,
-                            classLabel = classLabel,
-                            status = log.status,
-                            timeText = timeText,
-                            dateText = dateStr,
-                            teacherName = teacher.name,
-                            note = log.note
-                        )
-                    )
-                } else {
-                    null
-                }
 
                 Surface(
                     modifier = Modifier
@@ -664,26 +640,6 @@ fun DashboardScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 modifier = Modifier.align(Alignment.End)
                             ) {
-                                if (!waLink.isNullOrBlank()) {
-                                    Button(
-                                        onClick = { WhatsAppHelper.openExternalUrl(context, waLink) },
-                                        shape = CircleShape,
-                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                                        modifier = Modifier.height(32.dp),
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = JejakColors.Primary,
-                                            contentColor = JejakColors.OnPrimary
-                                        )
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.AutoMirrored.Rounded.Chat,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(14.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(5.dp))
-                                        Text("WA Wali", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
-                                    }
-                                }
                                 OutlinedButton(
                                     onClick = {
                                         manualInitialStudent = stu
@@ -771,10 +727,6 @@ fun DashboardScreen(
                         is RepoResult.Success -> {
                             manualSheetOpen = false
                             toastMsg = res.data.message
-                            val link = res.data.waLink
-                            if (!link.isNullOrBlank()) {
-                                WhatsAppHelper.openExternalUrl(context, link)
-                            }
                             refreshTick++
                         }
                         is RepoResult.Error -> {

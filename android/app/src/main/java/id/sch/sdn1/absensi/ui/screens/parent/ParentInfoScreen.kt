@@ -7,24 +7,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Chat
 import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.School
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -38,7 +33,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -49,14 +43,12 @@ import id.sch.sdn1.absensi.data.repository.AttendanceRepository
 import id.sch.sdn1.absensi.data.repository.RepoResult
 import id.sch.sdn1.absensi.ui.components.SkeletonBox
 import id.sch.sdn1.absensi.ui.theme.JejakColors
-import id.sch.sdn1.absensi.util.WhatsAppHelper
 
 @Composable
 fun ParentInfoScreen(
     repository: AttendanceRepository,
     student: ParentLinkedStudent
 ) {
-    val context = LocalContext.current
     var loading by remember { mutableStateOf(false) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
     var teachers by remember { mutableStateOf<List<ParentTeacherContact>>(emptyList()) }
@@ -154,10 +146,6 @@ fun ParentInfoScreen(
                 } else {
                     "Guru Bidang ${t.subjectName.orEmpty()}"
                 }
-                val waUrl = WhatsAppHelper.buildDeepLink(
-                    t.phoneNumber,
-                    "Assalamualaikum / Selamat pagi Bapak/Ibu ${t.name}, saya wali murid dari ${student.fullName} (Kelas ${student.className})."
-                )
 
                 Surface(
                     modifier = Modifier
@@ -166,38 +154,18 @@ fun ParentInfoScreen(
                     shape = RoundedCornerShape(16.dp),
                     color = JejakColors.SurfaceContainer
                 ) {
-                    Row(
+                    Column(
                         modifier = Modifier.padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(t.name, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
-                            Text(roleLabel, fontSize = 11.5.sp, color = JejakColors.OnSurfaceVariant)
-                            if (waUrl == null) {
-                                Text(
-                                    text = "Nomor WA guru belum diisi",
-                                    fontSize = 11.sp,
-                                    color = JejakColors.WarningText
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Button(
-                            onClick = { waUrl?.let { WhatsAppHelper.openExternalUrl(context, it) } },
-                            enabled = waUrl != null,
-                            shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = JejakColors.Primary,
-                                contentColor = JejakColors.OnPrimary,
-                                disabledContainerColor = Color(0xFFE5E7EB),
-                                disabledContentColor = JejakColors.OnSurfaceVariant
+                        Text(t.name, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
+                        Text(roleLabel, fontSize = 11.5.sp, color = JejakColors.OnSurfaceVariant)
+                        if (!t.phoneNumber.isNullOrBlank()) {
+                            Text(
+                                text = "Kontak: ${t.phoneNumber}",
+                                fontSize = 11.5.sp,
+                                color = JejakColors.OnSurfaceVariant
                             )
-                        ) {
-                            Icon(Icons.AutoMirrored.Rounded.Chat, contentDescription = null, modifier = Modifier.size(15.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("WA", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }

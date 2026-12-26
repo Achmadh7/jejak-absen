@@ -77,7 +77,7 @@ fun SettingsScreen(
     var schoolName by remember(teacher.schoolName) { mutableStateOf(teacher.schoolName) }
     var phoneNumber by remember(teacher.phoneNumber) { mutableStateOf(teacher.phoneNumber) }
     // Normalize DB default "WA_INTENT" to "WA_LINK" so the active segment lights up cleanly
-    val normalizedWaMode = if (teacher.waMode == "WA_INTENT") "WA_LINK" else teacher.waMode
+    val normalizedWaMode = if (teacher.waMode == "GATEWAY") "GATEWAY" else "OFF"
     var waMode by remember(normalizedWaMode) { mutableStateOf(normalizedWaMode) }
     var gatewayUrl by remember(privateSettings.waGatewayUrl) {
         mutableStateOf(privateSettings.waGatewayUrl)
@@ -245,7 +245,6 @@ fun SettingsScreen(
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         listOf(
-                            "WA_LINK" to "Link WA",
                             "GATEWAY" to "Gateway",
                             "OFF" to "Nonaktif"
                         ).forEach { (code, label) ->

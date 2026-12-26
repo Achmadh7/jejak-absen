@@ -33,7 +33,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Chat
 import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
 import androidx.compose.material.icons.rounded.FlashOff
 import androidx.compose.material.icons.rounded.FlashOn
@@ -52,6 +51,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -88,17 +88,17 @@ import id.sch.sdn1.absensi.data.repository.RepoResult
 import id.sch.sdn1.absensi.ui.theme.JejakColors
 import id.sch.sdn1.absensi.util.AttendanceLabels
 import id.sch.sdn1.absensi.util.TimeUtils
-import id.sch.sdn1.absensi.util.WhatsAppHelper
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 
 data class ScanFeedEntry(
     val id: String,
     val student: StudentRecord,
     val log: AttendanceLog,
     val duplicate: Boolean,
-    val message: String,
-    val waLink: String?
+    val message: String
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -164,8 +164,7 @@ fun ScannerScreen(
                             student = stu,
                             log = log,
                             duplicate = data.duplicate,
-                            message = data.message,
-                            waLink = data.waLink
+                            message = data.message
                         )
                         recentScans = (listOf(entry) + recentScans).take(15)
                     } else {
@@ -180,59 +179,76 @@ fun ScannerScreen(
         }
     }
 
-    val barcodeScannerResult = remember {
-        runCatching {
-            val options = BarcodeScannerOptions.Builder()
-                .setBarcodeFormats(Barcode.FORMAT_QR_CODE, Barcode.FORMAT_CODE_128)
-                .build()
-            BarcodeScanning.getClient(options)
-        }
-    }
-    val barcodeScanner = barcodeScannerResult.getOrNull()
-
-    val cameraControllerResult = remember {
-        runCatching {
-            LifecycleCameraController(context).apply {
-                cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA
-            }
-        }
-    }
-    val cameraController = cameraControllerResult.getOrNull()
-
-    val initFailure = barcodeScannerResult.exceptionOrNull() ?: cameraControllerResult.exceptionOrNull()
-
     val currentPaused by rememberUpdatedState(paused)
     val currentProcessing by rememberUpdatedState(processing)
-    val analysisExecutor = remember { Executors.newSingleThreadExecutor() }
 
-    DisposableEffect(analysisExecutor) {
-        onDispose { analysisExecutor.shutdown() }
-    }
+    var activeController by remember { mutableStateOf<LifecycleCameraController?>(null) }
+    val cameraController = activeController
 
-    DisposableEffect(barcodeScanner, cameraController, hasCameraPermission, lifecycleOwner) {
-        if (initFailure != null) {
-            cameraInitError = initFailure.localizedMessage ?: initFailure::class.java.simpleName
+    // Wait briefly for tab transition to settle before allocating CameraX / ML Kit.
+    // Rapid tab switches cancel this coroutine before opening hardware camera.
+    DisposableEffect(hasCameraPermission, lifecycleOwner) {
+        if (!hasCameraPermission) {
+            activeController = null
             cameraBound = false
             return@DisposableEffect onDispose {}
         }
 
-        val scanner = barcodeScanner
-        val controller = cameraController
-        if (scanner != null && controller != null && hasCameraPermission) {
+        val isDisposed = AtomicBoolean(false)
+        val executor = Executors.newSingleThreadExecutor()
+        var scannerRef: com.google.mlkit.vision.barcode.BarcodeScanner? = null
+        var controllerRef: LifecycleCameraController? = null
+
+        val bindJob = scope.launch {
+            delay(200L)
+            if (isDisposed.get()) return@launch
+
+            val scannerRes = runCatching {
+                val options = BarcodeScannerOptions.Builder()
+                    .setBarcodeFormats(Barcode.FORMAT_QR_CODE, Barcode.FORMAT_CODE_128)
+                    .build()
+                BarcodeScanning.getClient(options)
+            }
+            val controllerRes = runCatching {
+                LifecycleCameraController(context).apply {
+                    cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA
+                }
+            }
+
+            val failure = scannerRes.exceptionOrNull() ?: controllerRes.exceptionOrNull()
+            if (failure != null) {
+                scannerRes.getOrNull()?.let { s -> runCatching { executor.execute { runCatching { s.close() } } } }
+                if (!isDisposed.get()) {
+                    cameraInitError = failure.localizedMessage ?: failure::class.java.simpleName
+                    cameraBound = false
+                }
+                return@launch
+            }
+
+            val scanner = scannerRes.getOrThrow()
+            val controller = controllerRes.getOrThrow()
+            scannerRef = scanner
+            controllerRef = controller
+
+            if (isDisposed.get()) {
+                runCatching { executor.execute { runCatching { scanner.close() } } }
+                return@launch
+            }
+
             runCatching {
                 controller.setImageAnalysisAnalyzer(
-                    analysisExecutor,
+                    executor,
                     MlKitAnalyzer(
                         listOf(scanner),
                         ImageAnalysis.COORDINATE_SYSTEM_VIEW_REFERENCED,
-                        analysisExecutor
+                        executor
                     ) { result ->
-                        if (currentPaused || currentProcessing) return@MlKitAnalyzer
+                        if (isDisposed.get() || currentPaused || currentProcessing) return@MlKitAnalyzer
                         val barcodes = runCatching { result.getValue(scanner) }.getOrNull().orEmpty()
                         val rawValue = barcodes.firstOrNull { !it.rawValue.isNullOrBlank() }?.rawValue
                         if (!rawValue.isNullOrBlank()) {
                             view.post {
-                                if (!currentPaused && !currentProcessing) {
+                                if (!isDisposed.get() && !currentPaused && !currentProcessing) {
                                     submitBarcode(rawValue)
                                 }
                             }
@@ -240,28 +256,31 @@ fun ScannerScreen(
                     }
                 )
                 controller.bindToLifecycle(lifecycleOwner)
+                activeController = controller
                 cameraInitError = null
                 cameraBound = true
             }.onFailure { err ->
                 cameraBound = false
+                activeController = null
                 cameraInitError = err.localizedMessage ?: err::class.java.simpleName
             }
-        } else {
-            cameraBound = false
         }
 
         onDispose {
+            isDisposed.set(true)
+            bindJob.cancel()
             cameraBound = false
             torchOn = false
-            runCatching { controller?.enableTorch(false) }
-            runCatching { controller?.clearImageAnalysisAnalyzer() }
-            runCatching { controller?.unbind() }
-        }
-    }
-
-    DisposableEffect(barcodeScanner) {
-        onDispose {
-            runCatching { barcodeScanner?.close() }
+            activeController = null
+            runCatching { controllerRef?.enableTorch(false) }
+            runCatching { controllerRef?.clearImageAnalysisAnalyzer() }
+            runCatching { controllerRef?.unbind() }
+            val s = scannerRef
+            if (s != null) {
+                // Close on the same single-thread executor so any in-flight frame finishes first.
+                runCatching { executor.execute { runCatching { s.close() } } }
+            }
+            runCatching { executor.shutdown() }
         }
     }
 
@@ -301,7 +320,7 @@ fun ScannerScreen(
                         Text("Izinkan Kamera", fontWeight = FontWeight.Bold)
                     }
                 }
-            } else if (!cameraInitError.isNullOrBlank() || cameraController == null) {
+            } else if (!cameraInitError.isNullOrBlank()) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -319,10 +338,12 @@ fun ScannerScreen(
                         color = Color.White.copy(alpha = 0.85f)
                     )
                 }
-            } else {
+            } else if (cameraController != null) {
                 AndroidView(
                     factory = { ctx ->
                         PreviewView(ctx).apply {
+                            // COMPATIBLE (TextureView) avoids SurfaceView crashes inside AnimatedContent transitions.
+                            implementationMode = PreviewView.ImplementationMode.COMPATIBLE
                             scaleType = PreviewView.ScaleType.FILL_CENTER
                             controller = cameraController
                         }
@@ -332,12 +353,20 @@ fun ScannerScreen(
                             preview.controller = cameraController
                         }
                     },
+                    onRelease = { preview ->
+                        preview.controller = null
+                    },
                     modifier = Modifier.fillMaxSize()
                 )
 
                 // COUI Blue Corner Reticle
                 ScannerCornerBrackets(
                     color = if (paused) Color(0xFF94A3B8) else Color(0xFF60A5FA),
+                    modifier = Modifier.size(width = 230.dp, height = 180.dp)
+                )
+            } else {
+                ScannerCornerBrackets(
+                    color = Color(0xFF60A5FA).copy(alpha = 0.5f),
                     modifier = Modifier.size(width = 230.dp, height = 180.dp)
                 )
             }
@@ -452,18 +481,6 @@ fun ScannerScreen(
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
-                            }
-                            if (!latest.waLink.isNullOrBlank()) {
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Button(
-                                    onClick = { WhatsAppHelper.openExternalUrl(context, latest.waLink) },
-                                    shape = RoundedCornerShape(10.dp),
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
-                                    modifier = Modifier.height(32.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = JejakColors.Primary)
-                                ) {
-                                    Text("WA", fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                }
                             }
                         }
                     }
@@ -657,24 +674,6 @@ fun ScannerScreen(
                                             fontSize = 11.5.sp,
                                             color = JejakColors.OnSurfaceVariant
                                         )
-                                    }
-                                    if (!item.waLink.isNullOrBlank()) {
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Button(
-                                            onClick = { WhatsAppHelper.openExternalUrl(context, item.waLink) },
-                                            shape = RoundedCornerShape(10.dp),
-                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                                            modifier = Modifier.height(34.dp),
-                                            colors = ButtonDefaults.buttonColors(containerColor = JejakColors.Primary)
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.AutoMirrored.Rounded.Chat,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(14.dp)
-                                            )
-                                            Spacer(modifier = Modifier.width(4.dp))
-                                            Text("WA", fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
-                                        }
                                     }
                                 }
                             }

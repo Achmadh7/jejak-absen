@@ -189,6 +189,7 @@ export default function AdminDashboardPage() {
 
   const [detailLoading, setDetailLoading] = useState(false);
   const [detail, setDetail] = useState<TeacherAttendanceDetail | null>(null);
+  const detailCacheRef = useRef<Map<string, TeacherAttendanceDetail>>(new Map());
   const [pwOpen, setPwOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [studentModalOpen, setStudentModalOpen] = useState(false);
@@ -419,9 +420,22 @@ export default function AdminDashboardPage() {
   }, [dateStr, rangeDays, refreshTick, router]);
 
   useEffect(() => {
-    if (activeTab !== "teachers" || !selectedTeacherId || !selectedClassId) {
+    if (activeTab !== "teachers") return;
+    if (!selectedTeacherId || !selectedClassId) {
+      setDetail(null);
+      setDetailLoading(false);
       return;
     }
+
+    const cacheKey = `${selectedTeacherId}:${selectedClassId}:${dateStr}`;
+    const cached = detailCacheRef.current.get(cacheKey);
+    if (cached) {
+      setDetail(cached);
+      setDetailLoading(false);
+    } else {
+      setDetailLoading(true);
+    }
+
     const controller = new AbortController();
     let active = true;
     fetch(
@@ -434,6 +448,7 @@ export default function AdminDashboardPage() {
         };
         if (!active) return;
         if (res.ok) {
+          detailCacheRef.current.set(cacheKey, json);
           setDetail(json);
         }
       })
@@ -584,13 +599,18 @@ export default function AdminDashboardPage() {
     item: AdminTeacherOverviewItem,
     jumpToTeachersTab = false
   ) {
-    setSelectedTeacherId(item.teacher.id);
     const defaultClassId = item.classes[0]?.teacherClass.id ?? "";
-    setSelectedClassId(defaultClassId);
-    setDetailLoading(true);
     if (jumpToTeachersTab) {
       setActiveTab("teachers");
     }
+    if (
+      item.teacher.id === selectedTeacherId &&
+      defaultClassId === selectedClassId
+    ) {
+      return;
+    }
+    setSelectedTeacherId(item.teacher.id);
+    setSelectedClassId(defaultClassId);
   }
 
   function handleSelectClassFromChart(schoolClassId: string) {
@@ -607,9 +627,6 @@ export default function AdminDashboardPage() {
     if (!nextDate) return;
     setDateStr(nextDate);
     setLoading(true);
-    if (selectedTeacherId && selectedClassId) {
-      setDetailLoading(true);
-    }
   }
 
   async function handleLogout() {
@@ -1166,8 +1183,9 @@ export default function AdminDashboardPage() {
                                         key={teacherClass.id}
                                         type="button"
                                         onClick={() => {
-                                          setSelectedClassId(teacherClass.id);
-                                          setDetailLoading(true);
+                                          if (teacherClass.id !== selectedClassId) {
+                                            setSelectedClassId(teacherClass.id);
+                                          }
                                         }}
                                         className={`jh-press min-h-[36px] rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
                                           selectedClassId === teacherClass.id
@@ -1196,8 +1214,9 @@ export default function AdminDashboardPage() {
                                         key={teacherClass.id}
                                         type="button"
                                         onClick={() => {
-                                          setSelectedClassId(teacherClass.id);
-                                          setDetailLoading(true);
+                                          if (teacherClass.id !== selectedClassId) {
+                                            setSelectedClassId(teacherClass.id);
+                                          }
                                         }}
                                         className={`jh-press min-h-[36px] rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
                                           selectedClassId === teacherClass.id

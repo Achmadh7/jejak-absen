@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Chat
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Class
@@ -78,7 +77,6 @@ import id.sch.sdn1.absensi.ui.theme.InterFontFamily
 import id.sch.sdn1.absensi.ui.theme.JejakColors
 import id.sch.sdn1.absensi.util.BarcodeGenerator
 import id.sch.sdn1.absensi.util.CardPrintHelper
-import id.sch.sdn1.absensi.util.WhatsAppHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -475,10 +473,6 @@ fun StudentsScreen(
                 )
             }
         }
-        val waCardLink = WhatsAppHelper.buildDeepLink(
-            stu.parentWaNumber,
-            "Assalamualaikum / Selamat pagi ${stu.parentName ?: "Wali Murid"}, berikut identitas kartu absensi statis untuk ${stu.fullName} (NIS: ${stu.nis}, Kode Barcode: ${stu.barcodeValue})."
-        )
 
         ModalBottomSheet(
             onDismissRequest = { selectedStudent = null },
@@ -518,7 +512,7 @@ fun StudentsScreen(
                             text = "NIS ${stu.nis} · ${stu.barcodeValue}",
                             fontSize = 12.sp,
                             fontFamily = InterFontFamily,
-                            fontFeatureSettings = "tnum",
+                            style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                             color = JejakColors.OnSurfaceVariant
                         )
                         Text(
@@ -579,22 +573,6 @@ fun StudentsScreen(
                         Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(5.dp))
                         Text("Simpan PNG", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                    }
-
-                    if (!waCardLink.isNullOrBlank()) {
-                        Button(
-                            onClick = { WhatsAppHelper.openExternalUrl(context, waCardLink) },
-                            shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = JejakColors.Primary),
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(42.dp)
-                        ) {
-                            Icon(Icons.AutoMirrored.Rounded.Chat, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(5.dp))
-                            Text("WA Wali", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                        }
                     }
 
                     if (writableHomeroom != null) {
