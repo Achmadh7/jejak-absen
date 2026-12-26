@@ -94,10 +94,6 @@ cd android
 
 Hasil build tersimpan di `android/app/build/outputs/apk/debug/app-debug.apk`. Workflow GitHub Actions di `.github/workflows/android-build.yml` berjalan manual (`workflow_dispatch`).
 
-## Catatan migrasi terbaru
-
-- [202612260003_device_tokens.sql](supabase/migrations/202612260003_device_tokens.sql) menambahkan tabel `public.device_tokens` untuk token FCM per perangkat dan sudah diterapkan di database produksi.
-- [202612260002_remove_wa_notifications.sql](supabase/migrations/202612260002_remove_wa_notifications.sql) menghapus tabel `teacher_private_settings`, kolom `teachers.wa_mode`, kolom `attendance_logs.wa_status`, dan tipe `wa_notify_status`. Jalankan migrasi ini hanya setelah web dan APK Android terbaru sudah terpasang di semua pengguna.
 
 ## Dokumentasi lain
 
