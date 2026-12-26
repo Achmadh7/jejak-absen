@@ -32,10 +32,11 @@ export const APP_RELEASE: AppReleaseInfo = {
     `https://github.com/${GITHUB_REPO}/releases/download/v1.0.0/JejakAbsen-v1.0.0.apk`,
   releasesUrl: `https://github.com/${GITHUB_REPO}/releases/tag/v1.0.0`,
   changelog: [
-    "Guru kini dapat mengirim Info & Tugas kelas (lengkap dengan tanggal tenggat opsional) langsung dari Dashboard.",
-    "Push notification real-time lewat Firebase Cloud Messaging untuk presensi, izin, pengumuman, dan tugas.",
-    "Tampilan halaman Akun guru diperbarui menjadi kartu identitas dan daftar pengaturan yang lebih rapi.",
-    "Perbaikan crash saat membuka aplikasi di beberapa perangkat Android 15 (penghapusan WorkManager).",
+    "Guru kini dapat mengirim Info & Tugas kelas beserta tanggal tenggat langsung dari Dashboard.",
+    "Notifikasi pop-up kini muncul seketika saat ada presensi, status izin, pengumuman, atau tugas baru.",
+    "Tampilan halaman Akun guru diperbarui menjadi lebih rapi dan mudah digunakan.",
+    "Informasi pembaruan versi aplikasi kini tampil langsung di dalam aplikasi.",
+    "Perbaikan kestabilan agar aplikasi berjalan lancar di lebih banyak perangkat Android.",
   ],
 };
 

@@ -249,15 +249,21 @@ jobs:
         run: |
           TAG="${{ steps.meta.outputs.tag }}"
           APK_NAME="${{ steps.meta.outputs.apk_name }}"
-          PREV_TAG="$(git tag --sort=-v:refname | grep -E '^v[0-9]+' | grep -vxF "${TAG}" | head -n1 || true)"
-          if [ -n "$PREV_TAG" ]; then
-            CHANGELOG="$(git log "${PREV_TAG}..HEAD" --no-merges -n 10 --pretty=format:"- %s")"
-          else
-            CHANGELOG="$(git log --no-merges -n 5 --pretty=format:"- %s")"
+          CHANGELOG=""
+          if [ -s "android/RELEASE_NOTES.md" ]; then
+            CHANGELOG="$(grep -E '^\s*[-*]\s+' android/RELEASE_NOTES.md || true)"
           fi
-          NOTES="Rilis otomatis Android Jejak Absen (${TAG})."$'\n\n'"- File: \`${APK_NAME}\`"$'\n'"- Build: \`${{ steps.meta.outputs.version_code }}\`"$'\n'"- Ukuran: ${{ steps.pkg.outputs.size_mb }} MB"$'\n'"- SHA-256: \`${{ steps.pkg.outputs.sha256 }}\`"
+          if [ -z "$CHANGELOG" ]; then
+            PREV_TAG="$(git tag --sort=-v:refname | grep -E '^v[0-9]+' | grep -vxF "${TAG}" | head -n1 || true)"
+            if [ -n "$PREV_TAG" ]; then
+              CHANGELOG="$(git log "${PREV_TAG}..HEAD" --no-merges -n 10 --pretty=format:"- %s" | grep -ivE '^- (ci|chore|docs|refactor|test)(\([^)]*\))?:' | grep -ivE 'workflow|github actions|readme' || true)"
+            else
+              CHANGELOG="$(git log --no-merges -n 10 --pretty=format:"- %s" | grep -ivE '^- (ci|chore|docs|refactor|test)(\([^)]*\))?:' | grep -ivE 'workflow|github actions|readme' | head -n5 || true)"
+            fi
+          fi
+          NOTES="Rilis resmi aplikasi Android Jejak Absen (${TAG})."$'\n\n'"- File: \`${APK_NAME}\`"$'\n'"- Build: \`${{ steps.meta.outputs.version_code }}\`"$'\n'"- Ukuran: ${{ steps.pkg.outputs.size_mb }} MB"$'\n'"- SHA-256: \`${{ steps.pkg.outputs.sha256 }}\`"
           if [ -n "$CHANGELOG" ]; then
-            NOTES="${NOTES}"$'\n\n'"### Perubahan"$'\n'"${CHANGELOG}"
+            NOTES="${NOTES}"$'\n\n'"### Yang Baru"$'\n'"${CHANGELOG}"
           fi
           if gh release view "${TAG}" >/dev/null 2>&1; then
             gh release upload "${TAG}" "${APK_NAME}" --clobber
