@@ -1,4 +1,4 @@
-import { ShieldCheck, Smartphone } from "lucide-react";
+import { Download, ShieldCheck, Smartphone } from "lucide-react";
 import Link from "next/link";
 
 export default function AppOnlyNoticePage() {
@@ -15,13 +15,22 @@ export default function AppOnlyNoticePage() {
         <p className="text-sm text-[var(--md-on-surface-variant)] leading-relaxed">
           Website browser ini dikhususkan untuk <strong>Admin Sekolah</strong>. Untuk guru (Wali Kelas maupun Guru Bidang), silakan buka aplikasi Android <strong>Jejak Absen</strong> di ponsel Anda untuk melakukan scan barcode, input manual, dan ekspor Excel kelas.
         </p>
-        <Link
-          href="/login"
-          className="min-h-[44px] w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--md-primary)] text-[var(--md-on-primary)] text-sm font-semibold"
-        >
-          <ShieldCheck className="w-4 h-4" />
-          Masuk Sebagai Admin Website
-        </Link>
+        <div className="space-y-2.5">
+          <Link
+            href="/download"
+            className="min-h-[44px] w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--md-primary)] text-[var(--md-on-primary)] text-sm font-semibold"
+          >
+            <Download className="w-4 h-4" />
+            Unduh Aplikasi Android
+          </Link>
+          <Link
+            href="/login"
+            className="min-h-[44px] w-full inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--md-outline-variant)] text-[var(--md-on-surface)] text-sm font-semibold"
+          >
+            <ShieldCheck className="w-4 h-4" />
+            Masuk Sebagai Admin Website
+          </Link>
+        </div>
       </main>
     </div>
   );
