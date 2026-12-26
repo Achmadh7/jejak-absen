@@ -1,13 +1,16 @@
 package id.sch.sdn1.absensi.util
 
 import android.Manifest
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioAttributes
 import android.os.Build
+import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -50,15 +53,27 @@ object SystemNotifier {
     ): List<SystemNotificationEvent> =
         candidates.distinctBy { it.key }.filter { it.key !in seenKeys }
 
+    private fun buildNotificationAudioAttributes(): AudioAttributes =
+        AudioAttributes.Builder()
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+            .build()
+
     fun ensureChannels(context: Context) {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
             ?: return
+        val soundUri = Settings.System.DEFAULT_NOTIFICATION_URI
+        val audioAttrs = buildNotificationAudioAttributes()
         val attendanceChannel = NotificationChannel(
             CHANNEL_ATTENDANCE,
             "Presensi & Izin",
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
             description = "Notifikasi kehadiran siswa dan status pengajuan izin."
+            enableVibration(true)
+            enableLights(true)
+            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+            setSound(soundUri, audioAttrs)
         }
         val schoolChannel = NotificationChannel(
             CHANNEL_SCHOOL,
@@ -67,8 +82,10 @@ object SystemNotifier {
         ).apply {
             description = "Informasi dan pengumuman terbaru dari sekolah."
             enableVibration(true)
+            enableLights(true)
+            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+            setSound(soundUri, audioAttrs)
         }
-        attendanceChannel.enableVibration(true)
         manager.createNotificationChannel(attendanceChannel)
         manager.createNotificationChannel(schoolChannel)
     }
