@@ -8,6 +8,7 @@ export type LeaveRequestStatus = "S" | "I";
 export type LeaveReviewStatus = "PENDING" | "APPROVED" | "REJECTED";
 export type SchoolAnnouncementCategory =
   | "INFO"
+  | "TUGAS"
   | "KEGIATAN"
   | "LIBUR"
   | "PENTING";
@@ -127,6 +128,9 @@ export interface SchoolAnnouncement {
   category: SchoolAnnouncementCategory;
   target_school_class_id: string | null;
   target_class_name?: string | null;
+  due_date?: string | null;
+  created_by_teacher_id?: string | null;
+  author_name?: string | null;
   is_pinned: boolean;
   published_at: string;
   created_at: string;

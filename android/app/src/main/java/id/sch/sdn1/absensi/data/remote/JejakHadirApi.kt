@@ -1,7 +1,9 @@
 package id.sch.sdn1.absensi.data.remote
 
+import id.sch.sdn1.absensi.data.model.AnnouncementsResponse
 import id.sch.sdn1.absensi.data.model.ChangePasswordRequest
 import id.sch.sdn1.absensi.data.model.ClassesResponse
+import id.sch.sdn1.absensi.data.model.CreateAnnouncementRequest
 import id.sch.sdn1.absensi.data.model.CreateClassRequest
 import id.sch.sdn1.absensi.data.model.CreateClassResponse
 import id.sch.sdn1.absensi.data.model.CreateLeaveRequestBody
@@ -26,6 +28,7 @@ import id.sch.sdn1.absensi.data.model.ReviewLeaveRequestBody
 import id.sch.sdn1.absensi.data.model.ScanRequest
 import id.sch.sdn1.absensi.data.model.ScanResponse
 import id.sch.sdn1.absensi.data.model.SimpleOkResponse
+import id.sch.sdn1.absensi.data.model.SingleAnnouncementResponse
 import id.sch.sdn1.absensi.data.model.SingleStudentResponse
 import id.sch.sdn1.absensi.data.model.StudentsResponse
 import id.sch.sdn1.absensi.data.model.TodayAttendanceResponse
@@ -138,6 +141,22 @@ interface JejakHadirApi {
     suspend fun reviewLeaveRequest(
         @Path("id") id: String,
         @Body request: ReviewLeaveRequestBody
+    ): Response<SimpleOkResponse>
+
+    // Teacher class announcements & tasks endpoints
+    @GET("api/announcements")
+    suspend fun getTeacherAnnouncements(
+        @Query("classId") classId: String
+    ): Response<AnnouncementsResponse>
+
+    @POST("api/announcements")
+    suspend fun createTeacherAnnouncement(
+        @Body request: CreateAnnouncementRequest
+    ): Response<SingleAnnouncementResponse>
+
+    @DELETE("api/announcements/{id}")
+    suspend fun deleteTeacherAnnouncement(
+        @Path("id") id: String
     ): Response<SimpleOkResponse>
 
     // Parent Portal (Wali Murid) endpoints

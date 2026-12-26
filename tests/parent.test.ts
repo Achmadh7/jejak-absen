@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { validateTeacherAnnouncementInput } from "@/lib/announcements";
 import {
   isValidIsoDate,
   phonesMatch,
@@ -131,5 +132,53 @@ describe("leave request validation", () => {
         reason: "no",
       }).ok
     ).toBe(false);
+  });
+});
+
+describe("teacher announcement validation", () => {
+  it("accepts TUGAS with optional valid dueDate and blocks LIBUR for teachers", () => {
+    const ok = validateTeacherAnnouncementInput({
+      classId: "cls-1",
+      title: "PR Matematika",
+      body: "Kerjakan halaman 24 nomor 1 sampai 5.",
+      category: "tugas",
+      dueDate: "2026-12-28",
+    });
+    expect(ok.ok).toBe(true);
+    if (ok.ok) {
+      expect(ok.data.category).toBe("TUGAS");
+      expect(ok.data.dueDate).toBe("2026-12-28");
+    }
+
+    expect(
+      validateTeacherAnnouncementInput({
+        classId: "cls-1",
+        title: "Libur Nasional",
+        body: "Sekolah diliburkan besok pagi.",
+        category: "LIBUR",
+      }).ok
+    ).toBe(false);
+
+    expect(
+      validateTeacherAnnouncementInput({
+        classId: "cls-1",
+        title: "Hi",
+        body: "Isi cukup panjang.",
+        category: "INFO",
+      }).ok
+    ).toBe(false);
+
+    expect(
+      validateTeacherAnnouncementInput({
+        classId: "cls-1",
+        title: "PR IPA",
+        body: "Bawa daun untuk praktikum besok.",
+        category: "TUGAS",
+        dueDate: "2026-02-30",
+      }).ok
+    ).toBe(false);
+
+    expect(isTeacherOnlyPath("/api/announcements")).toBe(true);
+    expect(isTeacherOnlyPath("/api/announcements/abc")).toBe(true);
   });
 });

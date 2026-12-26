@@ -15,6 +15,7 @@ interface AdminAnnouncementsPanelProps {
 
 const CATEGORY_LABELS: Record<SchoolAnnouncementCategory, string> = {
   INFO: "Info",
+  TUGAS: "Tugas",
   KEGIATAN: "Kegiatan",
   LIBUR: "Libur",
   PENTING: "Penting",
@@ -22,6 +23,7 @@ const CATEGORY_LABELS: Record<SchoolAnnouncementCategory, string> = {
 
 const CATEGORY_STYLES: Record<SchoolAnnouncementCategory, string> = {
   INFO: "border-sky-200 bg-sky-50 text-sky-800",
+  TUGAS: "border-amber-200 bg-amber-50 text-amber-800",
   KEGIATAN: "border-emerald-200 bg-emerald-50 text-emerald-800",
   LIBUR: "border-purple-200 bg-purple-50 text-purple-800",
   PENTING: "border-rose-200 bg-rose-50 text-rose-800",
@@ -40,6 +42,7 @@ export function AdminAnnouncementsPanel({
   const [body, setBody] = useState("");
   const [category, setCategory] = useState<SchoolAnnouncementCategory>("INFO");
   const [targetClassId, setTargetClassId] = useState("");
+  const [dueDate, setDueDate] = useState("");
   const [isPinned, setIsPinned] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
@@ -112,6 +115,7 @@ export function AdminAnnouncementsPanel({
           body,
           category,
           target_school_class_id: targetClassId || null,
+          due_date: category === "TUGAS" && dueDate ? dueDate : null,
           is_pinned: isPinned,
         }),
       });
@@ -124,6 +128,7 @@ export function AdminAnnouncementsPanel({
       setBody("");
       setCategory("INFO");
       setTargetClassId("");
+      setDueDate("");
       setIsPinned(false);
       setFormOpen(false);
       onNotice("Pengumuman sekolah berhasil diterbitkan ke aplikasi Wali Murid.");
@@ -218,6 +223,15 @@ export function AdminAnnouncementsPanel({
                 </option>
               ))}
             </select>
+            {category === "TUGAS" && (
+              <input
+                type="date"
+                value={dueDate}
+                onChange={(e) => setDueDate(e.target.value)}
+                aria-label="Tanggal tenggat tugas"
+                className="jh-input text-xs sm:col-span-2"
+              />
+            )}
           </div>
           <textarea
             required
@@ -288,12 +302,13 @@ export function AdminAnnouncementsPanel({
                     {item.target_class_name
                       ? `Kelas ${item.target_class_name}`
                       : "Semua Kelas"}{" "}
-                    ·{" "}
+                    · {item.author_name ?? "Admin Sekolah"} ·{" "}
                     {new Date(item.published_at).toLocaleDateString("id-ID", {
                       day: "2-digit",
                       month: "short",
                       year: "numeric",
                     })}
+                    {item.due_date ? ` · Tenggat ${item.due_date}` : ""}
                   </span>
                 </div>
                 <h4 className="text-xs font-extrabold">{item.title}</h4>

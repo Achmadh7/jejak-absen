@@ -54,6 +54,7 @@ import id.sch.sdn1.absensi.data.repository.AttendanceRepository
 import id.sch.sdn1.absensi.data.repository.RepoResult
 import id.sch.sdn1.absensi.ui.components.CouiDatePickerDialog
 import id.sch.sdn1.absensi.ui.components.SkeletonBox
+import id.sch.sdn1.absensi.ui.screens.announcementCategoryStyle
 import id.sch.sdn1.absensi.ui.theme.JejakColors
 import id.sch.sdn1.absensi.util.AttendanceLabels
 import id.sch.sdn1.absensi.util.TimeUtils
@@ -422,6 +423,7 @@ fun ParentHomeScreen(
             }
 
             items(announcements, key = { it.id }) { info ->
+                val (catBg, catFg, catLabel) = announcementCategoryStyle(info.category)
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -442,6 +444,14 @@ fun ParentHomeScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(catBg)
+                                    .padding(horizontal = 7.dp, vertical = 2.dp)
+                            ) {
+                                Text(catLabel, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, color = catFg)
+                            }
                             if (info.isPinned) {
                                 Icon(
                                     imageVector = Icons.Rounded.PushPin,
@@ -451,12 +461,17 @@ fun ParentHomeScreen(
                                 )
                             }
                             Text(
-                                text = info.title,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = JejakColors.OnSurface
+                                text = info.authorName ?: "Admin Sekolah",
+                                fontSize = 10.5.sp,
+                                color = JejakColors.OnSurfaceVariant
                             )
                         }
+                        Text(
+                            text = info.title,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = JejakColors.OnSurface
+                        )
                         Text(
                             text = info.body,
                             fontSize = 11.5.sp,
@@ -464,6 +479,14 @@ fun ParentHomeScreen(
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
+                        if (!info.dueDate.isNullOrBlank()) {
+                            Text(
+                                text = "Tenggat: ${info.dueDate}",
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = JejakColors.WarningText
+                            )
+                        }
                     }
                 }
             }

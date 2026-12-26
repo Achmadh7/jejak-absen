@@ -1,5 +1,6 @@
 package id.sch.sdn1.absensi.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -24,6 +25,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Campaign
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Button
@@ -102,6 +105,7 @@ fun DashboardScreen(
 
     var showDatePicker by remember { mutableStateOf(false) }
     var leaveSheetOpen by remember { mutableStateOf(false) }
+    var classInfoSheetOpen by remember { mutableStateOf(false) }
     var manualSheetOpen by remember { mutableStateOf(false) }
     var manualInitialStudent by remember { mutableStateOf<StudentRecord?>(null) }
     var refreshTick by remember { mutableIntStateOf(0) }
@@ -462,6 +466,62 @@ fun DashboardScreen(
             }
         }
 
+        if (selectedClass != null) {
+            item {
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { classInfoSheetOpen = true },
+                    shape = RoundedCornerShape(16.dp),
+                    color = JejakColors.SurfaceContainer,
+                    border = BorderStroke(1.dp, JejakColors.OutlineVariant)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(JejakColors.PrimaryContainer),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Campaign,
+                                contentDescription = null,
+                                tint = JejakColors.OnPrimaryContainer,
+                                modifier = Modifier.size(19.dp)
+                            )
+                        }
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(1.dp)
+                        ) {
+                            Text(
+                                text = "Info & Tugas Kelas ${selectedClass.className}",
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = JejakColors.OnSurface
+                            )
+                            Text(
+                                text = "Kirim tugas atau pengumuman ke wali murid",
+                                fontSize = 11.5.sp,
+                                color = JejakColors.OnSurfaceVariant
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.Rounded.ChevronRight,
+                            contentDescription = null,
+                            tint = JejakColors.OnSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            }
+        }
+
         // Quick-Tap Horizontal Avatar Strip: Belum Scan
         item {
             Row(
@@ -679,6 +739,22 @@ fun DashboardScreen(
                             }
                         }
                     }
+                }
+            )
+        }
+    }
+
+    if (classInfoSheetOpen && selectedClass != null) {
+        ModalBottomSheet(
+            onDismissRequest = { classInfoSheetOpen = false },
+            containerColor = JejakColors.SurfaceContainer
+        ) {
+            ClassInfoSheetContent(
+                repository = repository,
+                teacherId = teacher.id,
+                targetClass = selectedClass,
+                onSentSuccess = { msg ->
+                    toastMsg = msg
                 }
             )
         }

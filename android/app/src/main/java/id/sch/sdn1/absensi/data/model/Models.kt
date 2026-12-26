@@ -119,9 +119,33 @@ data class SchoolAnnouncement(
     val category: String = "INFO",
     @SerialName("target_school_class_id") val targetSchoolClassId: String? = null,
     @SerialName("target_class_name") val targetClassName: String? = null,
+    @SerialName("due_date") val dueDate: String? = null,
+    @SerialName("created_by_teacher_id") val createdByTeacherId: String? = null,
+    @SerialName("author_name") val authorName: String? = null,
     @SerialName("is_pinned") val isPinned: Boolean = false,
     @SerialName("published_at") val publishedAt: String = "",
     @SerialName("created_at") val createdAt: String = ""
+)
+
+@Serializable
+data class AnnouncementsResponse(
+    val announcements: List<SchoolAnnouncement> = emptyList(),
+    val error: String? = null
+)
+
+@Serializable
+data class CreateAnnouncementRequest(
+    val classId: String,
+    val title: String,
+    val body: String,
+    val category: String = "TUGAS",
+    val dueDate: String? = null
+)
+
+@Serializable
+data class SingleAnnouncementResponse(
+    val announcement: SchoolAnnouncement? = null,
+    val error: String? = null
 )
 
 @Serializable

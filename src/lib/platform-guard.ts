@@ -28,6 +28,7 @@ const TEACHER_ONLY_PREFIXES = [
   "/api/settings",
   "/api/ai",
   "/api/leave-requests",
+  "/api/announcements",
 ];
 
 const PARENT_ONLY_PREFIXES = ["/api/parent"];

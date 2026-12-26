@@ -2,6 +2,7 @@ package id.sch.sdn1.absensi.data.repository
 
 import id.sch.sdn1.absensi.data.local.TokenStorage
 import id.sch.sdn1.absensi.data.model.ChangePasswordRequest
+import id.sch.sdn1.absensi.data.model.CreateAnnouncementRequest
 import id.sch.sdn1.absensi.data.model.CreateClassRequest
 import id.sch.sdn1.absensi.data.model.CreateLeaveRequestBody
 import id.sch.sdn1.absensi.data.model.CreateLeaveRequestResponse
@@ -20,6 +21,7 @@ import id.sch.sdn1.absensi.data.model.RegisterRequest
 import id.sch.sdn1.absensi.data.model.ReviewLeaveRequestBody
 import id.sch.sdn1.absensi.data.model.ScanRequest
 import id.sch.sdn1.absensi.data.model.ScanResponse
+import id.sch.sdn1.absensi.data.model.SchoolAnnouncement
 import id.sch.sdn1.absensi.data.model.StudentRecord
 import id.sch.sdn1.absensi.data.model.TeacherClass
 import id.sch.sdn1.absensi.data.model.TeacherProfile
@@ -336,6 +338,52 @@ class AttendanceRepository(
             }
             invalidateAttendanceCaches(classId)
             RepoResult.Success(body.message ?: "Keputusan berhasil disimpan.")
+        }
+
+    suspend fun fetchTeacherAnnouncements(classId: String): RepoResult<List<SchoolAnnouncement>> =
+        safeCall("Gagal memuat info dan tugas kelas.") {
+            val res = api.getTeacherAnnouncements(classId)
+            val body = res.body()
+            if (!res.isSuccessful || body == null) {
+                val msg = parseErrorMessage(res.errorBody()?.string(), "Gagal memuat info kelas.")
+                return@safeCall RepoResult.Error(msg, res.code())
+            }
+            RepoResult.Success(body.announcements)
+        }
+
+    suspend fun createTeacherAnnouncement(
+        classId: String,
+        title: String,
+        bodyText: String,
+        category: String,
+        dueDate: String?
+    ): RepoResult<SchoolAnnouncement> =
+        safeCall("Gagal mengirim info ke wali murid.") {
+            val res = api.createTeacherAnnouncement(
+                CreateAnnouncementRequest(
+                    classId = classId,
+                    title = title,
+                    body = bodyText,
+                    category = category,
+                    dueDate = dueDate
+                )
+            )
+            val body = res.body()
+            if (!res.isSuccessful || body?.announcement == null) {
+                val msg = parseErrorMessage(res.errorBody()?.string(), "Gagal mengirim info ke wali murid.")
+                return@safeCall RepoResult.Error(msg, res.code())
+            }
+            RepoResult.Success(body.announcement)
+        }
+
+    suspend fun deleteTeacherAnnouncement(id: String): RepoResult<Unit> =
+        safeCall("Gagal menghapus info.") {
+            val res = api.deleteTeacherAnnouncement(id)
+            if (!res.isSuccessful) {
+                val msg = parseErrorMessage(res.errorBody()?.string(), "Gagal menghapus info.")
+                return@safeCall RepoResult.Error(msg, res.code())
+            }
+            RepoResult.Success(Unit)
         }
 
     suspend fun fetchParentDashboard(dateStr: String): RepoResult<ParentDashboardResponse> =

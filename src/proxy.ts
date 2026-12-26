@@ -67,6 +67,7 @@ export const config = {
     "/api/settings/:path*",
     "/api/ai/:path*",
     "/api/leave-requests/:path*",
+    "/api/announcements/:path*",
     "/api/parent/:path*",
   ],
 };

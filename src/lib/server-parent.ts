@@ -381,7 +381,7 @@ export async function getAnnouncementsForSchoolClass(
   let query = adminClient
     .from("school_announcements")
     .select(
-      "id, title, body, category, target_school_class_id, is_pinned, published_at, created_at"
+      "id, title, body, category, target_school_class_id, due_date, created_by_teacher_id, is_pinned, published_at, created_at"
     )
     .order("is_pinned", { ascending: false })
     .order("published_at", { ascending: false })
@@ -404,18 +404,31 @@ export async function getAnnouncementsForSchoolClass(
         .filter((id): id is string => Boolean(id))
     ),
   ];
+  const teacherIds = [
+    ...new Set(
+      rows
+        .map((r) => r.created_by_teacher_id)
+        .filter((id): id is string => Boolean(id))
+    ),
+  ];
 
-  if (targetIds.length === 0) {
-    return rows.map((r) => ({ ...r, target_class_name: null }));
-  }
-
-  const { data: classesData } = await adminClient
-    .from("school_classes")
-    .select("id, class_name")
-    .in("id", targetIds);
+  const [{ data: classesData }, { data: teachersData }] = await Promise.all([
+    targetIds.length > 0
+      ? adminClient
+          .from("school_classes")
+          .select("id, class_name")
+          .in("id", targetIds)
+      : Promise.resolve({ data: [] }),
+    teacherIds.length > 0
+      ? adminClient.from("teachers").select("id, name").in("id", teacherIds)
+      : Promise.resolve({ data: [] }),
+  ]);
 
   const classMap = new Map(
     (classesData ?? []).map((c) => [c.id as string, c.class_name as string])
+  );
+  const teacherMap = new Map(
+    (teachersData ?? []).map((t) => [t.id as string, t.name as string])
   );
 
   return rows.map((r) => ({
@@ -423,5 +436,8 @@ export async function getAnnouncementsForSchoolClass(
     target_class_name: r.target_school_class_id
       ? (classMap.get(r.target_school_class_id) ?? null)
       : null,
+    author_name: r.created_by_teacher_id
+      ? (teacherMap.get(r.created_by_teacher_id) ?? "Guru")
+      : "Admin Sekolah",
   }));
 }

@@ -42,6 +42,7 @@ import id.sch.sdn1.absensi.data.model.SchoolAnnouncement
 import id.sch.sdn1.absensi.data.repository.AttendanceRepository
 import id.sch.sdn1.absensi.data.repository.RepoResult
 import id.sch.sdn1.absensi.ui.components.SkeletonBox
+import id.sch.sdn1.absensi.ui.screens.announcementCategoryStyle
 import id.sch.sdn1.absensi.ui.theme.JejakColors
 
 @Composable
@@ -211,12 +212,7 @@ fun ParentInfoScreen(
             }
         } else {
             items(announcements, key = { it.id }) { info ->
-                val (catBg, catFg, catLabel) = when (info.category) {
-                    "KEGIATAN" -> Triple(JejakColors.OkContainer, JejakColors.Ok, "Kegiatan")
-                    "LIBUR" -> Triple(JejakColors.PermitContainer, JejakColors.Permit, "Libur")
-                    "PENTING" -> Triple(JejakColors.AbsentContainer, JejakColors.Absent, "Penting")
-                    else -> Triple(JejakColors.SickContainer, JejakColors.Sick, "Info")
-                }
+                val (catBg, catFg, catLabel) = announcementCategoryStyle(info.category)
 
                 Surface(
                     modifier = Modifier
@@ -254,13 +250,25 @@ fun ParentInfoScreen(
                                 )
                             }
                             Text(
-                                text = info.publishedAt.take(10),
+                                text = buildString {
+                                    append(info.authorName ?: "Admin Sekolah")
+                                    append(" · ")
+                                    append(info.publishedAt.take(10))
+                                },
                                 fontSize = 10.5.sp,
                                 color = JejakColors.OnSurfaceVariant
                             )
                         }
                         Text(info.title, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
                         Text(info.body, fontSize = 12.sp, color = JejakColors.OnSurfaceVariant)
+                        if (!info.dueDate.isNullOrBlank()) {
+                            Text(
+                                text = "Tenggat: ${info.dueDate}",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = JejakColors.WarningText
+                            )
+                        }
                     }
                 }
             }

@@ -1,5 +1,6 @@
 import { after, NextResponse } from "next/server";
 import { notifyAnnouncementParents } from "@/lib/fcm";
+import { isValidIsoDate } from "@/lib/parent-registration";
 import { getAnnouncementsForSchoolClass } from "@/lib/server-parent";
 import { requireAdminUser } from "@/lib/supabase/auth-guard";
 import { createServiceRoleSupabaseClient } from "@/lib/supabase/server";
@@ -7,6 +8,7 @@ import type { SchoolAnnouncementCategory } from "@/lib/types";
 
 const ALLOWED_CATEGORIES: SchoolAnnouncementCategory[] = [
   "INFO",
+  "TUGAS",
   "KEGIATAN",
   "LIBUR",
   "PENTING",
@@ -63,6 +65,7 @@ export async function POST(request: Request) {
       body?: string;
       category?: SchoolAnnouncementCategory;
       target_school_class_id?: string | null;
+      due_date?: string | null;
       is_pinned?: boolean;
     };
 
@@ -73,6 +76,14 @@ export async function POST(request: Request) {
         ? body.category
         : "INFO";
     const targetClassId = body.target_school_class_id?.trim() || null;
+    const rawDueDate = body.due_date?.trim() ?? "";
+    if (rawDueDate && !isValidIsoDate(rawDueDate)) {
+      return NextResponse.json(
+        { error: "Format tanggal tenggat tidak valid (YYYY-MM-DD)." },
+        { status: 400 }
+      );
+    }
+    const dueDate = rawDueDate || null;
 
     if (title.length < 3 || title.length > 120) {
       return NextResponse.json(
@@ -94,6 +105,7 @@ export async function POST(request: Request) {
         body: content,
         category,
         target_school_class_id: targetClassId,
+        due_date: dueDate,
         created_by_admin_id: auth.ctx.admin.user_id,
         is_pinned: Boolean(body.is_pinned),
         published_at: new Date().toISOString(),
