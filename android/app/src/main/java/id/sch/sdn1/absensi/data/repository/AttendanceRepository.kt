@@ -13,7 +13,6 @@ import id.sch.sdn1.absensi.data.model.LoginResponse
 import id.sch.sdn1.absensi.data.model.ManualAttendanceRequest
 import id.sch.sdn1.absensi.data.model.ManualAttendanceResponse
 import id.sch.sdn1.absensi.data.model.MeResponse
-import id.sch.sdn1.absensi.data.model.NotifPingResponse
 import id.sch.sdn1.absensi.data.model.ParentDashboardResponse
 import id.sch.sdn1.absensi.data.model.ParentInfoResponse
 import id.sch.sdn1.absensi.data.model.RegisterParentRequest
@@ -153,16 +152,6 @@ class AttendanceRepository(
             if (!res.isSuccessful || body == null) {
                 val msg = parseErrorMessage(res.errorBody()?.string(), "Sesi guru tidak valid.")
                 return@safeCall RepoResult.Error(msg, res.code())
-            }
-            RepoResult.Success(body)
-        }
-
-    suspend fun fetchNotifPing(): RepoResult<NotifPingResponse> =
-        safeCall("Gagal memeriksa notifikasi.") {
-            val res = api.getNotifPing()
-            val body = res.body()
-            if (!res.isSuccessful || body == null) {
-                return@safeCall RepoResult.Error("Gagal memeriksa notifikasi.", res.code())
             }
             RepoResult.Success(body)
         }

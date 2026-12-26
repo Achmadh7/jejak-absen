@@ -15,7 +15,6 @@ import id.sch.sdn1.absensi.data.model.LoginResponse
 import id.sch.sdn1.absensi.data.model.ManualAttendanceRequest
 import id.sch.sdn1.absensi.data.model.ManualAttendanceResponse
 import id.sch.sdn1.absensi.data.model.MeResponse
-import id.sch.sdn1.absensi.data.model.NotifPingResponse
 import id.sch.sdn1.absensi.data.model.ParentDashboardResponse
 import id.sch.sdn1.absensi.data.model.ParentHistoryResponse
 import id.sch.sdn1.absensi.data.model.ParentInfoResponse
@@ -65,9 +64,6 @@ interface JejakHadirApi {
 
     @GET("api/me")
     suspend fun getMe(): Response<MeResponse>
-
-    @GET("api/notif/ping")
-    suspend fun getNotifPing(): Response<NotifPingResponse>
 
     @POST("api/devices/token")
     suspend fun registerDeviceToken(@Body request: DeviceTokenRequest): Response<SimpleOkResponse>

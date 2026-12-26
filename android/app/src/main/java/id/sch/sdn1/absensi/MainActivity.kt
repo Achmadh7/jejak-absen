@@ -46,10 +46,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import id.sch.sdn1.absensi.di.AppContainer
 import id.sch.sdn1.absensi.ui.MainViewModel
@@ -61,7 +59,6 @@ import id.sch.sdn1.absensi.ui.theme.JejakColors
 import id.sch.sdn1.absensi.ui.theme.JejakHadirTheme
 import id.sch.sdn1.absensi.ui.theme.couiScreenTransition
 import id.sch.sdn1.absensi.util.JejakMessagingService
-import id.sch.sdn1.absensi.util.NotificationPollWorker
 import id.sch.sdn1.absensi.util.SystemNotifier
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -96,7 +93,6 @@ class MainActivity : ComponentActivity() {
                 )
                 val uiState by mainVm.uiState.collectAsStateWithLifecycle()
                 val activePopup by SystemNotifier.latestPopup.collectAsStateWithLifecycle()
-                val lifecycleOwner = LocalLifecycleOwner.current
                 val notifPermissionLauncher = rememberLauncherForActivityResult(
                     ActivityResultContracts.RequestPermission()
                 ) { }
@@ -116,38 +112,12 @@ class MainActivity : ComponentActivity() {
                         ) {
                             notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                         }
-                        val fcmActive = JejakMessagingService.syncToken(
+                        JejakMessagingService.syncToken(
                             applicationContext,
                             appContainer.repository
                         )
-                        if (fcmActive) {
-                            NotificationPollWorker.cancel(applicationContext)
-                        } else {
-                            NotificationPollWorker.schedule(applicationContext)
-                            NotificationPollWorker.pollOnce(
-                                applicationContext,
-                                appContainer.repository
-                            )
-                        }
                     } else {
-                        NotificationPollWorker.cancel(applicationContext)
                         SystemNotifier.clearSeen(applicationContext)
-                    }
-                }
-
-                // Fallback polling runs only when Firebase is not configured in this build.
-                LaunchedEffect(lifecycleOwner, uiState.isLoggedIn) {
-                    if (!uiState.isLoggedIn || JejakMessagingService.isAvailable(applicationContext)) {
-                        return@LaunchedEffect
-                    }
-                    lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                        while (true) {
-                            delay(20_000L)
-                            NotificationPollWorker.pollOnce(
-                                applicationContext,
-                                appContainer.repository
-                            )
-                        }
                     }
                 }
 
