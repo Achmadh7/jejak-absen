@@ -23,15 +23,11 @@ import androidx.compose.material.icons.rounded.Send
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -51,6 +47,7 @@ import id.sch.sdn1.absensi.data.model.LeaveRequestRecord
 import id.sch.sdn1.absensi.data.model.ParentLinkedStudent
 import id.sch.sdn1.absensi.data.repository.AttendanceRepository
 import id.sch.sdn1.absensi.data.repository.RepoResult
+import id.sch.sdn1.absensi.ui.components.CouiDatePickerDialog
 import id.sch.sdn1.absensi.ui.components.SkeletonBox
 import id.sch.sdn1.absensi.ui.theme.JejakColors
 import id.sch.sdn1.absensi.util.AttendanceLabels
@@ -343,27 +340,13 @@ fun ParentLeaveScreen(
     }
 
     if (showDatePicker) {
-        val pickerState = rememberDatePickerState()
-        DatePickerDialog(
-            onDismissRequest = { showDatePicker = false },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        pickerState.selectedDateMillis?.let { millis ->
-                            requestDate = Instant.ofEpochMilli(millis)
-                                .atZone(ZoneId.of("Asia/Jakarta"))
-                                .toLocalDate()
-                                .format(DateTimeFormatter.ISO_LOCAL_DATE)
-                        }
-                        showDatePicker = false
-                    }
-                ) { Text("Pilih") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDatePicker = false }) { Text("Batal") }
+        CouiDatePickerDialog(
+            initialDateIso = requestDate,
+            onDismiss = { showDatePicker = false },
+            onConfirm = { picked ->
+                requestDate = picked
+                showDatePicker = false
             }
-        ) {
-            DatePicker(state = pickerState)
-        }
+        )
     }
 }

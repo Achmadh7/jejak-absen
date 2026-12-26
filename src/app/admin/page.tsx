@@ -420,22 +420,11 @@ export default function AdminDashboardPage() {
   }, [dateStr, rangeDays, refreshTick, router]);
 
   useEffect(() => {
-    if (activeTab !== "teachers") return;
-    if (!selectedTeacherId || !selectedClassId) {
-      setDetail(null);
-      setDetailLoading(false);
+    if (activeTab !== "teachers" || !selectedTeacherId || !selectedClassId) {
       return;
     }
 
     const cacheKey = `${selectedTeacherId}:${selectedClassId}:${dateStr}`;
-    const cached = detailCacheRef.current.get(cacheKey);
-    if (cached) {
-      setDetail(cached);
-      setDetailLoading(false);
-    } else {
-      setDetailLoading(true);
-    }
-
     const controller = new AbortController();
     let active = true;
     fetch(
@@ -595,6 +584,27 @@ export default function AdminDashboardPage() {
   const activeYearNum = Number(dateStr.slice(0, 4));
   const activeMonthNum = Number(dateStr.slice(5, 7));
 
+  function applyDetailSelection(
+    teacherId: string,
+    classId: string,
+    nextDate = dateStr
+  ) {
+    if (!teacherId || !classId) {
+      setDetail(null);
+      setDetailLoading(false);
+      return;
+    }
+    const cached = detailCacheRef.current.get(
+      `${teacherId}:${classId}:${nextDate}`
+    );
+    if (cached) {
+      setDetail(cached);
+      setDetailLoading(false);
+    } else {
+      setDetailLoading(true);
+    }
+  }
+
   function handleSelectTeacher(
     item: AdminTeacherOverviewItem,
     jumpToTeachersTab = false
@@ -611,6 +621,7 @@ export default function AdminDashboardPage() {
     }
     setSelectedTeacherId(item.teacher.id);
     setSelectedClassId(defaultClassId);
+    applyDetailSelection(item.teacher.id, defaultClassId);
   }
 
   function handleSelectClassFromChart(schoolClassId: string) {
@@ -627,6 +638,9 @@ export default function AdminDashboardPage() {
     if (!nextDate) return;
     setDateStr(nextDate);
     setLoading(true);
+    if (selectedTeacherId && selectedClassId) {
+      applyDetailSelection(selectedTeacherId, selectedClassId, nextDate);
+    }
   }
 
   async function handleLogout() {
@@ -1185,6 +1199,10 @@ export default function AdminDashboardPage() {
                                         onClick={() => {
                                           if (teacherClass.id !== selectedClassId) {
                                             setSelectedClassId(teacherClass.id);
+                                            applyDetailSelection(
+                                              selectedTeacherId,
+                                              teacherClass.id
+                                            );
                                           }
                                         }}
                                         className={`jh-press min-h-[36px] rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
@@ -1216,6 +1234,10 @@ export default function AdminDashboardPage() {
                                         onClick={() => {
                                           if (teacherClass.id !== selectedClassId) {
                                             setSelectedClassId(teacherClass.id);
+                                            applyDetailSelection(
+                                              selectedTeacherId,
+                                              teacherClass.id
+                                            );
                                           }
                                         }}
                                         className={`jh-press min-h-[36px] rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${

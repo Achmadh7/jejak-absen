@@ -69,7 +69,8 @@ fun SettingsScreen(
     privateSettings: PrivateSettingsSummary,
     onBack: () -> Unit,
     onSettingsSaved: () -> Unit,
-    onLogout: () -> Unit
+    onLogout: () -> Unit,
+    showTopBar: Boolean = true
 ) {
     val scope = rememberCoroutineScope()
 
@@ -89,25 +90,7 @@ fun SettingsScreen(
     var errorMsg by remember { mutableStateOf<String?>(null) }
     var changePwOpen by remember { mutableStateOf(false) }
 
-    Scaffold(
-        containerColor = JejakColors.Surface,
-        topBar = {
-            Column(modifier = Modifier.background(JejakColors.SurfaceContainer)) {
-                TopAppBar(
-                    title = { Text("Pengaturan", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp) },
-                    navigationIcon = {
-                        IconButton(onClick = onBack) {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Kembali")
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = JejakColors.SurfaceContainer
-                    )
-                )
-                HorizontalDivider(color = JejakColors.OutlineVariant)
-            }
-        }
-    ) { padding ->
+    val content: @Composable (androidx.compose.foundation.layout.PaddingValues) -> Unit = { padding ->
         val fieldColors = OutlinedTextFieldDefaults.colors(
             focusedContainerColor = JejakColors.Surface,
             unfocusedContainerColor = JejakColors.Surface,
@@ -118,6 +101,7 @@ fun SettingsScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .background(JejakColors.Surface)
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
@@ -418,6 +402,31 @@ fun SettingsScreen(
             }
             Spacer(modifier = Modifier.height(12.dp))
         }
+    }
+
+    if (showTopBar) {
+        Scaffold(
+            containerColor = JejakColors.Surface,
+            topBar = {
+                Column(modifier = Modifier.background(JejakColors.SurfaceContainer)) {
+                    TopAppBar(
+                        title = { Text("Pengaturan", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp) },
+                        navigationIcon = {
+                            IconButton(onClick = onBack) {
+                                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Kembali")
+                            }
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = JejakColors.SurfaceContainer
+                        )
+                    )
+                    HorizontalDivider(color = JejakColors.OutlineVariant)
+                }
+            },
+            content = content
+        )
+    } else {
+        content(androidx.compose.foundation.layout.PaddingValues())
     }
 
     if (changePwOpen) {
