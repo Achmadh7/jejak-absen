@@ -44,7 +44,8 @@ Di browser web, halaman login khusus admin. Pilihan peran guru dan wali murid ha
 - Mode guru (`MainTeacherApp`) memiliki empat tab bawah: Dashboard, Scan, Siswa, dan Akun. Fitur utamanya meliputi scan barcode CameraX + ML Kit bundled, input manual NIS, pencatatan sakit/izin/alpa, pemisahan sesi wali kelas dan guru bidang, cetak kartu A4 (`PdfDocument` + `PrintManager`), simpan PNG kartu ke galeri (`MediaStore`), dialog tambah siswa COUI dengan pratinjau kode `STD:<NIS>`, serta ekspor Excel/PDF.
 - Wali kelas melihat pengajuan sakit/izin dari wali murid langsung di Dashboard. Saat disetujui, server otomatis menulis log presensi `S` atau `I` pada sesi wali kelas di tanggal terkait.
 - Mode wali murid (`MainParentApp`) memiliki tiga tab bawah: Beranda (kehadiran hari ini per sesi wali kelas dan guru bidang beserta pratinjau info sekolah), Izin (form pengajuan sakit/izin dan status tinjauan guru), dan Info (kontak guru kelas dan daftar pengumuman sekolah).
-- Notifikasi pop-up dan notifikasi sistem berjalan tanpa Firebase. Saat aplikasi dibuka, coroutine memeriksa pembaruan setiap 15 detik lalu menampilkan banner pop-up di bagian atas layar (otomatis hilang setelah 4,5 detik). Saat aplikasi ditutup atau di latar belakang, `WorkManager` memeriksa pembaruan tiap 15 menit (batas minimum Android OS) dan mengirim notifikasi heads-up Android (`IMPORTANCE_HIGH`). Notifikasi aktif untuk presensi anak, status persetujuan izin, pengumuman baru (wali murid), serta pengajuan izin baru (guru).
+- Notifikasi pop-up dan push real-time memakai Firebase Cloud Messaging (FCM HTTP v1) tanpa polling latar belakang. Saat aplikasi dibuka, `JejakMessagingService` menampilkan banner pop-up di bagian atas layar (otomatis hilang setelah 4,5 detik). Saat aplikasi ditutup atau di latar belakang, Google Play Services menampilkan notifikasi heads-up Android (`IMPORTANCE_HIGH`) pada channel `jejak_attendance` dan `jejak_school`. Dukungan dimulai dari Android 8.0, dan dialog izin `POST_NOTIFICATIONS` hanya diminta di Android 13+. Notifikasi dikirim untuk presensi anak (scan baru dan input manual), status izin, pengumuman sekolah (wali murid), serta pengajuan izin baru (guru).
+- Layar Akun guru (`SettingsScreen.kt`) memakai tata letak baca dulu: kartu identitas guru dengan tombol Edit, baris `Sekolah` dan `Nomor WhatsApp` yang membuka dialog ubah profil, baris `Ubah Kata Sandi`, serta tombol `Keluar dari Akun` yang dipisahkan.
 - Fitur notifikasi WhatsApp otomatis, WA Gateway, dan tautan klik `wa.me` telah dihapus karena seluruh wali murid memakai aplikasi yang sama. Nomor HP/WA di database (`students.parent_wa_number`, `parent_users.phone_number`, dan `teachers.phone_number`) tetap disimpan untuk verifikasi aktivasi akun wali murid dan info kontak.
 
 ## Keamanan inti
@@ -55,13 +56,14 @@ Di browser web, halaman login khusus admin. Pilihan peran guru dan wali murid ha
 - Kolom sensitif pada `public.teachers` (`email_prefix`, `email`, `role_type`, `is_default_password`) dikunci dari `UPDATE` langsung oleh klien `authenticated`.
 - RPC `resolve_login_email` hanya dapat dipanggil oleh `service_role` di endpoint `/api/auth/login`.
 - Logout Android (`POST /api/auth/logout`) mencabut token Bearer langsung di server Supabase Auth.
-- Rate limit in-memory ([src/lib/rate-limit.ts](src/lib/rate-limit.ts)) aktif pada `/api/auth/login` (`10` req/menit per IP), `/api/auth/register` dan `/api/auth/register-parent` (`5` req/10 menit per IP), `/api/ai/summary` (`6` req/menit per user), dan `/api/attendance/scan` (`120` req/menit per user). Untuk skala multi-instance, Vercel Firewall WAF atau Redis tetap disarankan.
+- Rate limit in-memory ([src/lib/rate-limit.ts](src/lib/rate-limit.ts)) aktif pada `/api/auth/login` (`10` req/menit per IP), `/api/auth/register` dan `/api/auth/register-parent` (`5` req/10 menit per IP), `/api/ai/summary` (`6` req/menit per user), `/api/attendance/scan` (`120` req/menit per user), `/api/devices/token` (`20` req/menit per user), dan `/api/notif/ping` (`12` req/menit per user). Untuk skala multi-instance, Vercel Firewall WAF atau Redis tetap disarankan.
 
 ## Tech stack
 
 - Web dan API: Next.js 16.5.2 (App Router), React 19.3.1, TypeScript 6.0.3, Tailwind CSS 4.3.5.
 - Database dan autentikasi: Supabase PostgreSQL dengan Row Level Security (RLS).
-- Aplikasi Android: AGP 9.4.1, Kotlin 2.3.0, Jetpack Compose BOM `2026.12.00`, Retrofit + OkHttp + Kotlinx Serialization, DataStore, WorkManager `2.10.1`, CameraX `1.4.2`, ML Kit Barcode Scanning `17.3.0`, ZXing `3.5.3`.
+- Aplikasi Android: AGP 9.4.1, Kotlin 2.3.0, Jetpack Compose BOM `2026.12.00`, Retrofit + OkHttp + Kotlinx Serialization, DataStore, Firebase Messaging (BoM `35.3.0`), CameraX `1.4.2`, ML Kit Barcode Scanning `17.3.0`, ZXing `3.5.3`.
+- Notifikasi push: FCM HTTP v1 lewat `node:crypto` RS256 JWT ([src/lib/fcm.ts](src/lib/fcm.ts)) tanpa dependensi `firebase-admin`.
 - Laporan dan pengujian: ExcelJS, jsPDF, jsPDF AutoTable, Vitest, ESLint, JUnit + MockWebServer.
 
 ## Menjalankan di lokal
@@ -73,7 +75,7 @@ npm install
 Copy-Item .env.example .env.local
 ```
 
-Isi variabel di `.env.local` sesuai proyek Supabase Anda. `SUPABASE_SERVICE_ROLE_KEY` wajib diisi karena dipakai untuk login username, pendaftaran guru, aktivasi dan API wali murid, logout Android, serta reset kredensial di panel admin. `TEACHER_REGISTRATION_CODE` wajib untuk pendaftaran mandiri guru. Jalankan server lokal:
+Isi variabel di `.env.local` sesuai proyek Supabase dan Firebase Anda. `SUPABASE_SERVICE_ROLE_KEY` wajib diisi karena dipakai untuk login username, pendaftaran guru, aktivasi dan API wali murid, logout Android, manajemen token perangkat, serta reset kredensial di panel admin. `TEACHER_REGISTRATION_CODE` wajib untuk pendaftaran mandiri guru. `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, dan `FIREBASE_PRIVATE_KEY` dipakai untuk mengirim push FCM dari server (tanpa ketiga variabel ini, pengiriman push dilewati tanpa memicu error). Untuk build Android dengan FCM, simpan `google-services.json` di `android/app/` (file ini diabaikan git). Jalankan server lokal:
 
 ```powershell
 npm run dev
@@ -94,10 +96,11 @@ Hasil build tersimpan di `android/app/build/outputs/apk/debug/app-debug.apk`. Wo
 
 ## Catatan migrasi terbaru
 
-File [202612260002_remove_wa_notifications.sql](supabase/migrations/202612260002_remove_wa_notifications.sql) menghapus tabel `teacher_private_settings`, kolom `teachers.wa_mode`, kolom `attendance_logs.wa_status`, dan tipe `wa_notify_status`. Jalankan migrasi ini hanya setelah web dan APK Android terbaru sudah terpasang di pengguna.
+- [202612260003_device_tokens.sql](supabase/migrations/202612260003_device_tokens.sql) menambahkan tabel `public.device_tokens` untuk token FCM per perangkat dan sudah diterapkan di database produksi.
+- [202612260002_remove_wa_notifications.sql](supabase/migrations/202612260002_remove_wa_notifications.sql) menghapus tabel `teacher_private_settings`, kolom `teachers.wa_mode`, kolom `attendance_logs.wa_status`, dan tipe `wa_notify_status`. Jalankan migrasi ini hanya setelah web dan APK Android terbaru sudah terpasang di semua pengguna.
 
 ## Dokumentasi lain
 
-- [docs/ARSITEKTUR.md](docs/ARSITEKTUR.md): diagram arsitektur, alur peran dan izin, ERD database, urutan 12 migrasi SQL, katalog endpoint API, rate limit, dan notifikasi Android.
+- [docs/ARSITEKTUR.md](docs/ARSITEKTUR.md): diagram arsitektur, alur peran dan izin, ERD database, urutan 13 migrasi SQL, katalog endpoint API, rate limit, dan push notification FCM.
 - [docs/PANDUAN_ARSITEKTUR.md](docs/PANDUAN_ARSITEKTUR.md): panduan membaca repo, alur hidup request, aturan keamanan, resep menambah fitur baru, daftar cek rilis, dan troubleshooting.
 - [docs/PANDUAN_PENGGUNAAN.md](docs/PANDUAN_PENGGUNAAN.md): langkah penggunaan harian untuk admin sekolah dan guru.

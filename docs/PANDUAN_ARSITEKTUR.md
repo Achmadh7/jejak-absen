@@ -10,12 +10,12 @@ Backend Next.js, antarmuka Website Portal Admin, skema database Supabase, dan ap
 | :--- | :--- |
 | `src/app/admin/` dan `src/components/` | Halaman dan komponen Website Portal Admin (khusus browser). |
 | `src/app/api/` | Endpoint REST server-side untuk autentikasi, admin, guru, dan wali murid. |
-| `src/lib/` | Logika murni yang dipakai ulang dan diuji unit (`attendance-rules.ts`, `parent-registration.ts`, `student-admin.ts`, `admin-overview-cache.ts`, `rate-limit.ts`, `server-attendance.ts`, `server-parent.ts`, `platform-guard.ts`, `whatsapp.ts`). |
+| `src/lib/` | Logika murni yang dipakai ulang dan diuji unit (`attendance-rules.ts`, `parent-registration.ts`, `student-admin.ts`, `admin-overview-cache.ts`, `fcm.ts`, `rate-limit.ts`, `server-attendance.ts`, `server-parent.ts`, `platform-guard.ts`, `whatsapp.ts`). |
 | `src/lib/supabase/` | Pembuat klien Supabase (`client.ts`, `server.ts`) dan penjaga peran (`auth-guard.ts`). |
 | `src/proxy.ts` | Filter awal ringan untuk memisahkan rute browser dan aplikasi Android sebelum handler berjalan. |
-| `supabase/migrations/` | 12 file migrasi SQL berurutan yang menjadi sumber kebenaran skema, indeks, trigger, dan RLS. |
-| `android/app/src/main/java/.../absensi/` | Aplikasi Android native Kotlin + Jetpack Compose (`data/` untuk model, API, repository, dan DataStore; `ui/screens/` untuk guru; `ui/screens/parent/` untuk wali murid; `util/` untuk notifikasi pop-up, cetak kartu, dan normalisasi nomor HP). |
-| `tests/` | Unit test Vitest untuk aturan absensi, AI, aktivasi wali murid, cache admin, ekspor, peran guru, dan rate limit. |
+| `supabase/migrations/` | 13 file migrasi SQL berurutan yang menjadi sumber kebenaran skema, indeks, trigger, dan RLS. |
+| `android/app/src/main/java/.../absensi/` | Aplikasi Android native Kotlin + Jetpack Compose (`data/` untuk model, API, repository, dan DataStore; `ui/screens/` untuk guru; `ui/screens/parent/` untuk wali murid; `util/` untuk FCM messaging service, notifikasi pop-up/sistem, cetak kartu, dan normalisasi nomor HP). |
+| `tests/` | Unit test Vitest untuk aturan absensi, AI, aktivasi wali murid, cache admin, ekspor, FCM, peran guru, dan rate limit. |
 
 Jika baru masuk ke proyek ini, mulai dari [platform-guard.ts](../src/lib/platform-guard.ts), [auth-guard.ts](../src/lib/supabase/auth-guard.ts), dan [MainActivity.kt](../android/app/src/main/java/id/sch/sdn1/absensi/MainActivity.kt).
 
@@ -47,14 +47,14 @@ Ada dua lapis pemisahan yang bekerja berbeda:
 1. Wali murid mengirim form sakit (`S`) atau izin (`I`) dari [ParentLeaveScreen.kt](../android/app/src/main/java/id/sch/sdn1/absensi/ui/screens/parent/ParentLeaveScreen.kt) ke `POST /api/parent/leave-requests`.
 2. `requireAuthenticatedParent()` memeriksa saluran Android dan baris `public.parent_users`. Server memvalidasi tanggal (tidak boleh sebelum hari ini WIB), status (`S`/`I`), panjang alasan (5 sampai 300 karakter), dan menolak bila tanggal tersebut sudah berstatus `APPROVED`.
 3. Server menyimpan pengajuan untuk `student_id` milik akun wali tersebut dan `school_class_id` aktif anak.
-4. Wali kelas menerima notifikasi pop-up izin baru lewat [NotificationPollWorker.kt](../android/app/src/main/java/id/sch/sdn1/absensi/util/NotificationPollWorker.kt) dan melihat antrean `PENDING` di [DashboardScreen.kt](../android/app/src/main/java/id/sch/sdn1/absensi/ui/screens/DashboardScreen.kt).
-5. Saat wali kelas menekan Setujui, `PATCH /api/leave-requests/[id]` memverifikasi peran `HOMEROOM` dari `school_class_id` siswa, mengubah status menjadi `APPROVED`, dan melakukan upsert `attendance_logs` pada sesi wali kelas di tanggal terkait (`input_method = 'MANUAL'`).
+4. Wali kelas menerima push notification FCM pengajuan izin baru melalui [JejakMessagingService.kt](../android/app/src/main/java/id/sch/sdn1/absensi/util/JejakMessagingService.kt) dan melihat antrean `PENDING` di [DashboardScreen.kt](../android/app/src/main/java/id/sch/sdn1/absensi/ui/screens/DashboardScreen.kt).
+5. Saat wali kelas menekan Setujui, `PATCH /api/leave-requests/[id]` memverifikasi peran `HOMEROOM` dari `school_class_id` siswa, mengubah status menjadi `APPROVED`, melakukan upsert `attendance_logs` pada sesi wali kelas di tanggal terkait (`input_method = 'MANUAL'`), lalu mengirim push status ke wali murid lewat `after()`.
 
-### Notifikasi pop-up Android
-1. Saat login berhasil di [MainActivity.kt](../android/app/src/main/java/id/sch/sdn1/absensi/MainActivity.kt), aplikasi meminta izin `POST_NOTIFICATIONS` (Android 13+), menjadwalkan `WorkManager` periodik 15 menit, dan menjalankan loop polling foreground tiap 15 detik selama layar aktif (`Lifecycle.State.STARTED`).
-2. `NotificationPollWorker.pollOnce(...)` memanggil endpoint existing sesuai peran (`fetchParentDashboard` + `fetchParentLeaveRequests` untuk wali murid, atau `fetchMe` + `fetchTeacherLeaveRequests` untuk guru).
-3. `SystemNotifier.notifyNewEvents(...)` membandingkan key event dengan daftar yang tersimpan di `SharedPreferences` (`jejak_notif_seen`). Panggilan pertama hanya mencatat key lama agar riwayat tidak membanjiri layar.
-4. Event baru ditampilkan sebagai banner pop-up COUI di atas layar saat aplikasi terbuka, atau dikirim sebagai notifikasi heads-up Android (`IMPORTANCE_HIGH`) saat aplikasi di latar belakang.
+### Push notification Android (FCM)
+1. Saat login berhasil di [MainActivity.kt](../android/app/src/main/java/id/sch/sdn1/absensi/MainActivity.kt), aplikasi meminta izin `POST_NOTIFICATIONS` (khusus Android 13+), lalu memanggil `JejakMessagingService.syncToken(...)` untuk mengunggah token FCM ke `POST /api/devices/token`.
+2. Ketika scan baru, absen manual, pengajuan izin, keputusan izin, atau pengumuman disimpan, handler Next.js memanggil helper di [fcm.ts](../src/lib/fcm.ts) di dalam `after()` agar tidak memperlambat respons HTTP.
+3. Server mengirim pesan FCM HTTP v1 berisikan `notification` dan `data` (`android.priority: "HIGH"`) ke channel `jejak_attendance` atau `jejak_school`, lalu menghapus token yang membalas `UNREGISTERED` atau `NOT_FOUND`.
+4. Di Android, pesan tampil sebagai banner pop-up COUI di atas layar saat aplikasi terbuka, atau sebagai notifikasi heads-up OS saat aplikasi di latar belakang atau ditutup. Saat logout, `JejakMessagingService.unregisterAndClear(...)` memanggil `DELETE /api/devices/token` sebelum sesi ditutup.
 
 ### Memuat ringkasan Website Admin
 1. [admin/page.tsx](../src/app/admin/page.tsx) memanggil `GET /api/admin/overview?date=...&range=...` saat dibuka, saat tab kembali fokus, dan tiap 25 detik lewat `useAutoSync`.
@@ -70,6 +70,7 @@ Ada dua lapis pemisahan yang bekerja berbeda:
 4. Fungsi `public.resolve_login_email` hanya boleh dieksekusi oleh `service_role`. Jangan beri hak `EXECUTE` ke `anon` atau `authenticated`.
 5. Logout Android (`POST /api/auth/logout`) harus mencabut token Bearer di server melalui `adminClient.auth.admin.signOut(token, "local")`.
 6. Endpoint `/api/parent/*` hanya boleh membaca data milik `parent.student_id` dengan projection kolom eksplisit. Email guru dan data siswa lain tidak boleh dikirim ke klien wali murid.
+7. Kredensial privat Firebase (`FIREBASE_PRIVATE_KEY` dan file `*firebase-adminsdk*.json`) serta `android/app/google-services.json` tidak boleh di-commit ke Git dan harus selalu diabaikan oleh `.gitignore`.
 
 ## 5. Resep menambah fitur baru dengan aman
 
@@ -99,9 +100,9 @@ Ada dua lapis pemisahan yang bekerja berbeda:
 
 ## 6. Menyiapkan environment, migrasi, dan rilis
 
-1. Salin `.env.example` menjadi `.env.local` dan atur variabel yang sama di Vercel Environment Variables. Jangan beri prefix `NEXT_PUBLIC_` pada `SUPABASE_SERVICE_ROLE_KEY` atau `TEACHER_REGISTRATION_CODE`.
-2. Pastikan siswa yang wali muridnya akan melakukan aktivasi sudah memiliki `students.parent_wa_number` yang valid.
-3. Deploy aplikasi web dan rilis APK Android terbaru terlebih dahulu, lalu jalankan migrasi `202612260002_remove_wa_notifications.sql` sesudah versi lama tidak lagi aktif. (Untuk environment baru, jalankan seluruh 12 migrasi dari `202612150001` sampai `202612260002` secara berurutan.)
+1. Salin `.env.example` menjadi `.env.local` dan atur variabel yang sama di Vercel Environment Variables (`SUPABASE_SERVICE_ROLE_KEY`, `TEACHER_REGISTRATION_CODE`, `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`). Jangan beri prefix `NEXT_PUBLIC_` pada variabel server-side tersebut.
+2. Pastikan siswa yang wali muridnya akan melakukan aktivasi sudah memiliki `students.parent_wa_number` yang valid, dan pastikan `android/app/google-services.json` tersedia lokal saat build APK.
+3. Deploy aplikasi web dan rilis APK Android terbaru terlebih dahulu, lalu jalankan migrasi `202612260002_remove_wa_notifications.sql` sesudah versi lama tidak lagi aktif. (Untuk environment baru, jalankan seluruh 13 migrasi dari `202612150001` sampai `202612260003` secara berurutan.)
 4. Jalankan verifikasi sebelum push atau deploy:
 
 ```powershell
@@ -130,13 +131,13 @@ Set-Location android
 | Request ke `/api/parent/*` atau `/api/attendance/*` mengembalikan `403` | Diakses dari browser tanpa `User-Agent: JejakHadirApp/`, atau akun berbeda peran dengan menu login. | Gunakan aplikasi Android dan pilih menu login sesuai akun (Guru atau Wali Murid). |
 | Aktivasi wali murid gagal dengan pesan NIS/WA tidak cocok | `students.parent_wa_number` masih kosong atau berbeda dengan yang dicatat sekolah. | Minta wali kelas atau admin mengisi nomor HP/WA orang tua di data siswa lebih dulu. |
 | Pendaftaran guru `HOMEROOM` ditolak `409` | Kelas tersebut sudah memiliki wali kelas. | Ubah penugasan lewat admin bila perlu pergantian wali kelas. |
-| Notifikasi pop-up tidak muncul saat aplikasi ditutup | Izin `POST_NOTIFICATIONS` belum diberikan (Android 13+), mode hemat baterai menahan `WorkManager`, atau belum masuk batas 15 menit. | Aktifkan izin notifikasi di setelan Android; untuk push instan saat aplikasi tertutup diperlukan migrasi ke FCM. |
+| Notifikasi push tidak muncul saat aplikasi ditutup | Izin `POST_NOTIFICATIONS` belum aktif (Android 13+), app di-Force Stop, env var `FIREBASE_*` belum lengkap di Vercel, atau ROM pabrikan menahan pop-up. | Cek izin notifikasi HP, pastikan `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, dan `FIREBASE_PRIVATE_KEY` aktif di Vercel serta migrasi `202612260003` sudah berjalan. |
 | Perubahan data di `/admin` belum terlihat selama beberapa detik | Terkena cache in-memory 15 detik pada `GET /api/admin/overview`. | Tunggu TTL habis atau panggil dengan `?fresh=1`. |
 | Build Android lokal gagal dengan `JAVA_HOME is not set` | Terminal Windows belum menunjuk ke JDK. | Set `$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"` sebelum menjalankan `.\gradlew.bat`. |
 
 ## 8. Rujukan terkait
 
-- [ARSITEKTUR.md](./ARSITEKTUR.md): referensi versi paket, diagram arsitektur, ERD, 12 migrasi SQL, dan katalog endpoint API.
+- [ARSITEKTUR.md](./ARSITEKTUR.md): referensi versi paket, diagram arsitektur, ERD, 13 migrasi SQL, dan katalog endpoint API.
 - [PANDUAN_PENGGUNAAN.md](./PANDUAN_PENGGUNAAN.md): panduan operasional harian untuk pengguna sekolah.
 - [README.md](../README.md): ringkasan proyek dan perintah mulai cepat.
-- Folder [tests/](../tests): unit test aturan absensi, aktivasi wali murid, cache admin, AI, ekspor, peran guru, dan rate limit.
+- Folder [tests/](../tests): unit test aturan absensi, aktivasi wali murid, cache admin, AI, ekspor, FCM, peran guru, dan rate limit.

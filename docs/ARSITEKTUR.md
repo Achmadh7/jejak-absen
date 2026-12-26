@@ -1,6 +1,6 @@
 # Arsitektur Sistem Jejak Absen
 
-Dokumen ini menjelaskan arsitektur teknis repositori Jejak Absen (`absensi-sd`), mencakup aplikasi web Next.js, aplikasi Android native Kotlin + Jetpack Compose untuk guru dan wali murid, pemisahan akses antar saluran, skema database PostgreSQL Supabase beserta RLS, mekanisme notifikasi pop-up Android, katalog API, rate limiting, dan panduan deploy.
+Dokumen ini menjelaskan arsitektur teknis repositori Jejak Absen (`absensi-sd`), mencakup aplikasi web Next.js, aplikasi Android native Kotlin + Jetpack Compose untuk guru dan wali murid, pemisahan akses antar saluran, skema database PostgreSQL Supabase beserta RLS, mekanisme push notification Firebase Cloud Messaging (FCM), katalog API, rate limiting, dan panduan deploy.
 
 ## 1. Stack teknologi dan versi inti
 
@@ -12,7 +12,7 @@ Versi diambil dari [package.json](../package.json), [android/build.gradle](../an
 | Styling web | `tailwindcss`, `lucide-react`, `@material/material-color-utilities` | `4.3.5` / `1.92.0` / `0.4.0` | Sistem tema dan komponen UI web responsif. |
 | Database dan auth | `@supabase/ssr`, `@supabase/supabase-js` | `0.12.7` / `2.120.1` | Autentikasi Supabase (cookie untuk web, Bearer JWT untuk Android), RPC login khusus `service_role`, dan RLS per peran. |
 | Android native | AGP, Kotlin Compose & Serialization plugin, Compose BOM | `9.4.1` / `2.3.0` / `2026.12.00` | Aplikasi Android native (`minSdk = 26`, `compileSdk = 37` minor `1`, `targetSdk = 36`, `versionName = 1.0.0`, `versionCode = 4`). |
-| Jaringan dan background Android | `okhttp`, `retrofit`, `kotlinx-serialization-json`, `datastore-preferences`, `work-runtime-ktx` | `4.12.0` / `2.11.0` / `1.8.1` / `1.1.4` / `2.10.1` | Klien REST ke `https://jejak-absen.vercel.app` dengan interceptor token, auto-refresh, dan polling notifikasi latar belakang. |
+| Jaringan dan push Android | `okhttp`, `retrofit`, `kotlinx-serialization-json`, `datastore-preferences`, `firebase-bom` / `firebase-messaging` | `4.12.0` / `2.11.0` / `1.8.1` / `1.1.4` / `35.3.0` | Klien REST ke `https://jejak-absen.vercel.app` dengan interceptor token, auto-refresh, dan penerima push notification FCM real-time (`google-services:4.6.0`). |
 | Kamera dan barcode | `camera-*`, `com.google.mlkit:barcode-scanning`, `com.google.zxing:core` | `1.4.2` / `17.3.0` / `3.5.3` | Scan barcode `QR Code` / `Code 128` di perangkat dan pembuatan gambar kartu barcode siswa. |
 | Ekspor laporan | `exceljs`, `jspdf`, `jspdf-autotable` | `4.4.0` / `4.2.1` / `5.0.9` | Pembuatan file `.xlsx` dan `.pdf` di server. |
 | Testing dan lint | `vitest`, `eslint`, `eslint-config-next`, `junit`, `mockwebserver` | `5.1.2` / `10.17.0` / `16.5.2` / `4.13.2` / `4.12.0` | Pengujian unit web, lint, dan pengujian unit Android. |
@@ -20,27 +20,31 @@ Versi diambil dari [package.json](../package.json), [android/build.gradle](../an
 ## 2. Diagram arsitektur tingkat tinggi
 
 ```mermaid
-flowchart LR
+flowchart TD
     subgraph ClientChannels ["Saluran klien"]
         Browser["Browser Web Admin\n(UA browser standar)"]
-        Apk["Android App (Guru & Wali Murid)\n(UA JejakHadirApp/2.0)"]
+        Apk["Android App\n(UA JejakHadirApp/2.0)"]
     end
 
     WAF["Vercel Firewall WAF\n(opsional lintas instance)"]
+    Proxy["src/proxy.ts + platform-guard.ts\n(cek string stateless)"]
 
     subgraph NextServer ["Next.js 16 Server (Vercel sin1 / Docker)"]
         Direct["Rute tanpa proxy.ts\n/, /login, /app-only,\n/api/auth/*, /api/me"]
-        Proxy["src/proxy.ts + platform-guard.ts\n(cek string stateless)"]
         RateLimit["src/lib/rate-limit.ts\n(in-memory per instance)"]
         AdminHandlers["Portal Admin\n/admin, /api/admin/*"]
         TeacherHandlers["Teacher API\n/api/attendance/*, /api/students*,\n/api/leave-requests*, /api/export/*,\n/api/ai/*, /api/settings"]
         ParentHandlers["Parent API\n/api/parent/*"]
+        DeviceHandlers["Notifikasi API\n/api/devices/token, /api/notif/ping"]
+        FcmSender["src/lib/fcm.ts\n(HTTP v1 via node:crypto JWT)"]
     end
 
     subgraph SupabaseCloud ["Supabase PostgreSQL + Auth"]
-        SupaAuth["auth.users + RPC\nresolve_login_email (service_role)\nis_school_admin & is_parent_user"]
-        DbTables["Tabel + RLS\nschool_classes, teachers, teacher_classes,\nstudents, attendance_sessions, attendance_logs,\nparent_users, leave_requests,\nschool_announcements, admin_users"]
+        SupaAuth["auth.users + RPC\nresolve_login_email (service_role)"]
+        DbTables["Tabel + RLS\nschool_classes, teachers, teacher_classes,\nstudents, attendance_sessions, attendance_logs,\nparent_users, leave_requests, device_tokens,\nschool_announcements, admin_users"]
     end
+
+    FcmCloud["Firebase Cloud Messaging\n(HTTP v1)"]
 
     Browser --> WAF
     Apk --> WAF
@@ -48,15 +52,24 @@ flowchart LR
     WAF --> Proxy
     Direct --> RateLimit
     TeacherHandlers --> RateLimit
+    DeviceHandlers --> RateLimit
 
-    Proxy -->|"ANDROID_APP + path admin -> /login / 403"| AdminHandlers
-    Proxy -->|"WEB + path guru -> /app-only / 403"| TeacherHandlers
-    Proxy -->|"WEB + path wali -> 403"| ParentHandlers
+    Proxy -->|"ANDROID_APP -> /login / 403"| AdminHandlers
+    Proxy -->|"WEB -> /app-only / 403"| TeacherHandlers
+    Proxy -->|"WEB -> 403"| ParentHandlers
+    Proxy --> DeviceHandlers
 
     Direct --> SupaAuth
     AdminHandlers --> DbTables
     TeacherHandlers --> DbTables
     ParentHandlers --> DbTables
+    DeviceHandlers --> DbTables
+
+    TeacherHandlers -->|"after()"| FcmSender
+    ParentHandlers -->|"after()"| FcmSender
+    AdminHandlers -->|"after()"| FcmSender
+    FcmSender --> FcmCloud
+    FcmCloud -.->|"push high priority"| Apk
 ```
 
 ## 3. Pemisahan saluran dan peran
@@ -92,23 +105,31 @@ flowchart LR
 2. Wali kelas melihat antrean `PENDING` di `DashboardScreen.kt` (`GET /api/leave-requests`).
 3. Saat wali kelas menyetujui (`PATCH /api/leave-requests/[id]` dengan `action: "APPROVE"`), server memperbarui status pengajuan dan langsung melakukan upsert `attendance_logs` pada sesi `HOMEROOM` di tanggal terkait (`input_method = 'MANUAL'`).
 
-### Notifikasi pop-up dan notifikasi sistem Android (tanpa Firebase)
-Komponen notifikasi terdiri dari [SystemNotifier.kt](../android/app/src/main/java/id/sch/sdn1/absensi/util/SystemNotifier.kt), [NotificationPollWorker.kt](../android/app/src/main/java/id/sch/sdn1/absensi/util/NotificationPollWorker.kt), dan [ic_stat_notification.xml](../android/app/src/main/res/drawable/ic_stat_notification.xml), dengan izin `POST_NOTIFICATIONS` di [AndroidManifest.xml](../android/app/src/main/AndroidManifest.xml).
+### Push notification real-time Android (Firebase Cloud Messaging)
+Firebase di repositori ini hanya dipakai untuk pengiriman push notification (FCM) ke Android. Autentikasi, database, dan RLS tetap berjalan di Supabase, sementara API dan web admin berjalan di Vercel.
 
-- **Saat aplikasi di depan (foreground):** `MainActivity.kt` menjalankan loop coroutine `repeatOnLifecycle(Lifecycle.State.STARTED)` yang memanggil `NotificationPollWorker.pollOnce(...)` segera saat login lalu setiap 15 detik. Event baru muncul sebagai banner pop-up COUI di bagian atas layar dan hilang otomatis setelah 4,5 detik (atau saat diketuk).
-- **Saat aplikasi di latar belakang atau ditutup:** `WorkManager` menjalankan `PeriodicWorkRequest` tiap 15 menit (batas minimum Android OS) saat jaringan tersedia. Event baru dikirim sebagai notifikasi heads-up Android (`IMPORTANCE_HIGH`, `PRIORITY_HIGH`, getar dan suara default) lewat dua channel: `jejak_attendance` (Presensi & Izin) dan `jejak_school` (Pengumuman Sekolah).
-- **Pencegahan spam:** ID event disimpan di `SharedPreferences` (`jejak_notif_seen`, dibatasi 150 entri terbaru). Pengecekan pertama untuk sesi baru hanya mencatat ID yang sudah ada tanpa memunculkan pop-up riwayat lama. Saat logout, worker dibatalkan dan daftar ID dibersihkan.
-- **Event yang dipantau:**
-  - Wali murid: log presensi anak (`att:{id}:{status}`), perubahan status izin menjadi `APPROVED`/`REJECTED` (`lr:{id}:{reviewStatus}`), dan pengumuman sekolah (`ann:{id}`).
-  - Guru: pengajuan izin baru berstatus `PENDING` di kelas yang diampu (`tlr:{id}`).
-- **Batas arsitektur:** polling tanpa Firebase tidak bisa mengirim push detik itu juga ketika aplikasi ditutup atau tertahan Doze mode. Bila kebutuhan push instan saat aplikasi tertutup muncul nanti, integrasi Firebase Cloud Messaging (FCM) tetap diperlukan.
+Komponen yang terlibat terdiri dari [src/lib/fcm.ts](../src/lib/fcm.ts), [src/app/api/devices/token/route.ts](../src/app/api/devices/token/route.ts), [JejakMessagingService.kt](../android/app/src/main/java/id/sch/sdn1/absensi/util/JejakMessagingService.kt), [SystemNotifier.kt](../android/app/src/main/java/id/sch/sdn1/absensi/util/SystemNotifier.kt), dan [ic_stat_notification.xml](../android/app/src/main/res/drawable/ic_stat_notification.xml), dengan izin `POST_NOTIFICATIONS` di [AndroidManifest.xml](../android/app/src/main/AndroidManifest.xml).
+
+- **Pendaftaran token:** sesudah login berhasil di [MainActivity.kt](../android/app/src/main/java/id/sch/sdn1/absensi/MainActivity.kt) atau saat token diperbarui (`onNewToken`), aplikasi mengirim token perangkat lewat `POST /api/devices/token`. Endpoint memakai `service_role` untuk melakukan upsert berdasarkan `token`, sehingga satu ponsel bersama yang berpindah akun otomatis menautkan token ke pengguna terakhir. Saat logout, `DELETE /api/devices/token` menghapus token milik `user_id` tersebut.
+- **Pengiriman dari server:** `src/lib/fcm.ts` menandatangani JWT RS256 memakai modul bawaan `node:crypto` (tanpa paket `firebase-admin`), menukar OAuth2 access token ke Google dengan cache in-memory per instance serverless, lalu mengirim payload FCM HTTP v1 berisikan `notification` dan `data` (`android.priority: "HIGH"`). Jika FCM membalas `UNREGISTERED` atau `NOT_FOUND` (HTTP `404`), token usang langsung dihapus dari `public.device_tokens`. Bila env var Firebase belum diatur, fungsi berhenti diam-diam (no-op).
+- **Trigger non-blocking (`after()`):**
+  - `POST /api/attendance/scan` (khusus scan baru, bukan duplikat) dan `POST /api/attendance/manual`: kirim presensi anak ke wali murid (`att:{id}:{status}`).
+  - `POST /api/parent/leave-requests`: kirim pengajuan sakit/izin baru ke wali kelas (`tlr:{id}`).
+  - `PATCH /api/leave-requests/[id]`: kirim status `APPROVED` atau `REJECTED` ke wali murid (`lr:{id}:{reviewStatus}`).
+  - `POST /api/admin/announcements`: kirim pengumuman baru ke semua wali murid atau wali murid di kelas target (`ann:{id}`).
+- **Tampilan di Android:**
+  - Saat aplikasi terbuka (foreground), `JejakMessagingService.onMessageReceived` memanggil `SystemNotifier.showIncomingEvent`, dan `MainActivity.kt` menampilkan banner pop-up COUI di atas layar (hilang otomatis setelah 4,5 detik atau saat diketuk).
+  - Saat aplikasi berada di latar belakang, ditutup dari Recent Apps, atau layar mati, Google Play Services menampilkan notifikasi heads-up Android melalui channel `jejak_attendance` (Presensi & Izin) dan `jejak_school` (Pengumuman Sekolah) yang sudah dibuat dengan `IMPORTANCE_HIGH` di `MainActivity.onCreate`.
+  - Dukungan dimulai dari Android 8.0 (`minSdk = 26`). Dialog izin runtime `POST_NOTIFICATIONS` hanya diminta di Android 13 ke atas.
+- **Batas perangkat:** push tidak tampil jika izin notifikasi ditolak (Android 13+), aplikasi di-Force Stop dari setelan HP, mode Jangan Ganggu aktif, atau ROM pabrikan (seperti ColorOS/HyperOS/Funtouch) menahan banner mengambang.
+- **Pemangkasan `WorkManager` dan `navigation-compose`:** `NotificationPollWorker.kt`, `androidx.work:work-runtime-ktx`, dan `androidx.navigation:navigation-compose` telah dihapus karena tidak lagi dipakai sejak FCM aktif (sebelumnya `WorkManagerInitializer` juga memicu crash R8 `NoSuchMethodException: WorkDatabase_Impl.<init>` pada APK release). Endpoint `GET /api/notif/ping` masih dipertahankan di server untuk kompatibilitas APK lama.
 
 ### Penghapusan notifikasi WhatsApp otomatis
 Integrasi WA Gateway, `wa_mode`, `wa_status`, `server-wa.ts`, dan semua tautan `wa.me` telah dihapus karena wali murid memakai aplikasi yang sama. Kolom nomor HP (`students.parent_wa_number`, `parent_users.phone_number`, dan `teachers.phone_number`) tetap dipertahankan untuk verifikasi aktivasi akun wali murid dan info kontak.
 
 ## 5. Arsitektur database dan keamanan RLS (Supabase PostgreSQL)
 
-Skema tersusun dalam 12 file migrasi berurutan di [supabase/migrations/](../supabase/migrations):
+Skema tersusun dalam 13 file migrasi berurutan di [supabase/migrations/](../supabase/migrations):
 1. `202612150001_absensi_sd_schema.sql`: tabel inti `teachers`, `teacher_private_settings`, `teacher_classes`, `students`, `attendance_sessions`, dan `attendance_logs` beserta RLS awal.
 2. `202612160001_username_login_security.sql`: penutupan akses anonim direktori guru dan RPC `resolve_login_email`.
 3. `202612160002_clear_dummy_students.sql`: pembersihan data siswa dummy awal.
@@ -121,6 +142,7 @@ Skema tersusun dalam 12 file migrasi berurutan di [supabase/migrations/](../supa
 10. `202612240002_security_hardening.sql`: partial unique index `uq_teacher_classes_single_homeroom`, penguncian mutasi baris `HOMEROOM` khusus admin, grant kolom terbatas pada `public.teachers`, dan pencabutan akses publik `resolve_login_email` agar hanya bisa dieksekusi `service_role`.
 11. `202612260001_portal_scoped_usernames.sql`: menghapus trigger `prevent_admin_username_shadow` sehingga admin, guru, dan wali murid dapat memakai username tampilan masing-masing selama email Auth tetap unik secara global; pencarian login dipersempit per portal di `/api/auth/login`.
 12. `202612260002_remove_wa_notifications.sql`: menghapus tabel `teacher_private_settings`, kolom `teachers.wa_mode`, kolom `attendance_logs.wa_status`, dan tipe `wa_notify_status`, lalu memperbarui grant `UPDATE` kolom `public.teachers` menjadi `(name, school_name, phone_number, late_cutoff_time)`. Jalankan migrasi ini setelah kode web dan APK Android terbaru terpasang.
+13. `202612260003_device_tokens.sql`: membuat tabel `public.device_tokens` (`user_id`, `account_type`, `token`, `updated_at`), indeks `idx_device_tokens_user_id`, RLS per `user_id`, dan grant minimum untuk menyimpan token FCM guru serta wali murid. Migrasi ini sudah diterapkan di database produksi.
 
 ### Diagram relasi entitas (ERD)
 
@@ -224,6 +246,13 @@ erDiagram
         text full_name
         text school_name
     }
+    device_tokens {
+        uuid id PK
+        uuid user_id FK
+        text account_type
+        text token UK
+        timestamptz updated_at
+    }
 
     school_classes ||--o{ teacher_classes : "menautkan kelas"
     school_classes ||--o{ students : "daftar siswa bersama"
@@ -273,6 +302,11 @@ Rate limiter in-memory di [rate-limit.ts](../src/lib/rate-limit.ts) menyimpan hi
 - `GET /api/export/excel` dan `GET /api/export/pdf`: ekspor rekap bulanan guru.
 - `POST /api/ai/summary` (`6` req / `60s` per user): ringkasan naratif bulanan via MaikaVerse ([server-ai.ts](../src/lib/server-ai.ts)).
 
+### Notifikasi perangkat (khusus klien `JejakHadirApp/`)
+- `POST /api/devices/token` (`20` req / `60s` per user): menyimpan atau memindahkan kepemilikan token FCM ke akun `TEACHER` atau `PARENT` yang sedang login.
+- `DELETE /api/devices/token`: menghapus token FCM milik pengguna yang sedang logout.
+- `GET /api/notif/ping` (`12` req / `60s` per user): endpoint polling ringan yang dipertahankan untuk APK lama (APK terbaru memakai push FCM langsung).
+
 ### Aplikasi Android wali murid (khusus klien `JejakHadirApp/`)
 - `GET /api/parent/dashboard?date=YYYY-MM-DD`: profil anak, status kehadiran hari ini per wali kelas dan guru bidang, status izin hari ini, dan 3 pengumuman terbaru.
 - `GET /api/parent/history?month=M&year=Y`: ringkasan persentase serta daftar log bulanan milik anak terkait.
@@ -281,21 +315,23 @@ Rate limiter in-memory di [rate-limit.ts](../src/lib/rate-limit.ts) menyimpan hi
 
 ### Modul utama kode sumber
 - Web admin: [src/app/admin/page.tsx](../src/app/admin/page.tsx), [AdminMobileBottomNav.tsx](../src/components/AdminMobileBottomNav.tsx), [AdminStudentModal.tsx](../src/components/AdminStudentModal.tsx), [AdminTeacherAccountModal.tsx](../src/components/AdminTeacherAccountModal.tsx), [AdminParentAccountModal.tsx](../src/components/AdminParentAccountModal.tsx), [AdminParentDetailModal.tsx](../src/components/AdminParentDetailModal.tsx), [AdminAnnouncementsPanel.tsx](../src/components/AdminAnnouncementsPanel.tsx), [AttendanceTrafficChart.tsx](../src/components/AttendanceTrafficChart.tsx), [useAutoSyncTick.ts](../src/hooks/useAutoSyncTick.ts).
-- Logika server: [admin-overview-cache.ts](../src/lib/admin-overview-cache.ts), [admin-reports.ts](../src/lib/admin-reports.ts), [attendance-rules.ts](../src/lib/attendance-rules.ts), [rate-limit.ts](../src/lib/rate-limit.ts), [registration.ts](../src/lib/registration.ts), [parent-registration.ts](../src/lib/parent-registration.ts), [student-admin.ts](../src/lib/student-admin.ts), [server-attendance.ts](../src/lib/server-attendance.ts), [server-parent.ts](../src/lib/server-parent.ts), [server-ai.ts](../src/lib/server-ai.ts), [whatsapp.ts](../src/lib/whatsapp.ts) (hanya `normalizeIndonesianPhone`), [supabase/auth-guard.ts](../src/lib/supabase/auth-guard.ts), [supabase/server.ts](../src/lib/supabase/server.ts).
+- Logika server: [admin-overview-cache.ts](../src/lib/admin-overview-cache.ts), [admin-reports.ts](../src/lib/admin-reports.ts), [attendance-rules.ts](../src/lib/attendance-rules.ts), [fcm.ts](../src/lib/fcm.ts), [rate-limit.ts](../src/lib/rate-limit.ts), [registration.ts](../src/lib/registration.ts), [parent-registration.ts](../src/lib/parent-registration.ts), [student-admin.ts](../src/lib/student-admin.ts), [server-attendance.ts](../src/lib/server-attendance.ts), [server-parent.ts](../src/lib/server-parent.ts), [server-ai.ts](../src/lib/server-ai.ts), [whatsapp.ts](../src/lib/whatsapp.ts) (hanya `normalizeIndonesianPhone`), [supabase/auth-guard.ts](../src/lib/supabase/auth-guard.ts), [supabase/server.ts](../src/lib/supabase/server.ts).
 - Android Compose: [MainActivity.kt](../android/app/src/main/java/id/sch/sdn1/absensi/MainActivity.kt), [MainViewModel.kt](../android/app/src/main/java/id/sch/sdn1/absensi/ui/MainViewModel.kt), [MainAppScaffold.kt](../android/app/src/main/java/id/sch/sdn1/absensi/ui/navigation/MainAppScaffold.kt), [MainParentApp.kt](../android/app/src/main/java/id/sch/sdn1/absensi/ui/navigation/MainParentApp.kt), [LoginScreen.kt](../android/app/src/main/java/id/sch/sdn1/absensi/ui/screens/LoginScreen.kt), [DashboardScreen.kt](../android/app/src/main/java/id/sch/sdn1/absensi/ui/screens/DashboardScreen.kt), [ScannerScreen.kt](../android/app/src/main/java/id/sch/sdn1/absensi/ui/screens/ScannerScreen.kt), [StudentsScreen.kt](../android/app/src/main/java/id/sch/sdn1/absensi/ui/screens/StudentsScreen.kt), [SettingsScreen.kt](../android/app/src/main/java/id/sch/sdn1/absensi/ui/screens/SettingsScreen.kt), [ParentHomeScreen.kt](../android/app/src/main/java/id/sch/sdn1/absensi/ui/screens/parent/ParentHomeScreen.kt), [ParentLeaveScreen.kt](../android/app/src/main/java/id/sch/sdn1/absensi/ui/screens/parent/ParentLeaveScreen.kt), [ParentInfoScreen.kt](../android/app/src/main/java/id/sch/sdn1/absensi/ui/screens/parent/ParentInfoScreen.kt).
-- Data, tema, dan utilitas Android: [Models.kt](../android/app/src/main/java/id/sch/sdn1/absensi/data/model/Models.kt), [SessionStore.kt](../android/app/src/main/java/id/sch/sdn1/absensi/data/local/SessionStore.kt), [ApiClient.kt](../android/app/src/main/java/id/sch/sdn1/absensi/data/remote/ApiClient.kt), [JejakHadirApi.kt](../android/app/src/main/java/id/sch/sdn1/absensi/data/remote/JejakHadirApi.kt), [AttendanceRepository.kt](../android/app/src/main/java/id/sch/sdn1/absensi/data/repository/AttendanceRepository.kt), [Theme.kt](../android/app/src/main/java/id/sch/sdn1/absensi/ui/theme/Theme.kt), [SystemNotifier.kt](../android/app/src/main/java/id/sch/sdn1/absensi/util/SystemNotifier.kt), [NotificationPollWorker.kt](../android/app/src/main/java/id/sch/sdn1/absensi/util/NotificationPollWorker.kt), [AppHelpers.kt](../android/app/src/main/java/id/sch/sdn1/absensi/util/AppHelpers.kt).
+- Data, tema, dan utilitas Android: [Models.kt](../android/app/src/main/java/id/sch/sdn1/absensi/data/model/Models.kt), [SessionStore.kt](../android/app/src/main/java/id/sch/sdn1/absensi/data/local/SessionStore.kt), [ApiClient.kt](../android/app/src/main/java/id/sch/sdn1/absensi/data/remote/ApiClient.kt), [JejakHadirApi.kt](../android/app/src/main/java/id/sch/sdn1/absensi/data/remote/JejakHadirApi.kt), [AttendanceRepository.kt](../android/app/src/main/java/id/sch/sdn1/absensi/data/repository/AttendanceRepository.kt), [Theme.kt](../android/app/src/main/java/id/sch/sdn1/absensi/ui/theme/Theme.kt), [JejakMessagingService.kt](../android/app/src/main/java/id/sch/sdn1/absensi/util/JejakMessagingService.kt), [SystemNotifier.kt](../android/app/src/main/java/id/sch/sdn1/absensi/util/SystemNotifier.kt), [AppHelpers.kt](../android/app/src/main/java/id/sch/sdn1/absensi/util/AppHelpers.kt).
 
 ## 7. Variabel lingkungan, deployment, WAF, dan pengujian
 
 ### Variabel lingkungan (`.env.example`)
 - `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_ANON_KEY`: URL dan anon key proyek Supabase.
 - `NEXT_PUBLIC_APP_NAME`: `Jejak Absen`.
-- `SUPABASE_SERVICE_ROLE_KEY` (server-side saja): wajib untuk login username, pendaftaran guru, aktivasi dan API wali murid, logout Android, reset kredensial admin, serta penghapusan status default password. Jangan pakai prefix `NEXT_PUBLIC_`.
+- `SUPABASE_SERVICE_ROLE_KEY` (server-side saja): wajib untuk login username, pendaftaran guru, aktivasi dan API wali murid, logout Android, manajemen token FCM, reset kredensial admin, serta penghapusan status default password. Jangan pakai prefix `NEXT_PUBLIC_`.
 - `TEACHER_REGISTRATION_CODE` (server-side saja): kode sekolah wajib untuk pendaftaran mandiri guru.
+- `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` (server-side saja): kredensial service account Firebase untuk mengirim push notification FCM HTTP v1. `FIREBASE_PRIVATE_KEY` mendukung format newline asli maupun `\n` ter-escape.
+- `android/app/google-services.json` (lokal saja, diabaikan git): konfigurasi klien Firebase untuk aplikasi Android `id.sch.sdn1.absensi`. Plugin `com.google.gms.google-services` hanya aktif jika file ini ada.
 - `MAIKAVERSE_BASE_URL`, `MAIKAVERSE_API_KEY`, `MAIKAVERSE_MODEL` (opsional, server-side saja): konfigurasi ringkasan AI bulanan.
 
 ### Urutan migrasi database Supabase
-Jalankan 12 file di [supabase/migrations/](../supabase/migrations) sesuai urutan nama file (`202612150001` sampai `202612260002`). Khusus `202612260002_remove_wa_notifications.sql`, jalankan sesudah aplikasi web dan APK Android terbaru sudah terpasang agar klien lama tidak gagal membaca kolom yang dihapus.
+Jalankan 13 file di [supabase/migrations/](../supabase/migrations) sesuai urutan nama file (`202612150001` sampai `202612260003`). `202612260003_device_tokens.sql` sudah aktif di produksi. Khusus `202612260002_remove_wa_notifications.sql`, jalankan sesudah aplikasi web dan APK Android terbaru sudah terpasang agar klien lama tidak gagal membaca kolom yang dihapus.
 
 ### Catatan rate limit produksi (Vercel WAF / Redis)
 Limiter di `src/lib/rate-limit.ts` bekerja per instance serverless. Jika sekolah memakai satu IP publik Wi-Fi bersama atau trafik mulai menyebar ke banyak instance, pertimbangkan mengatur aturan di Vercel Firewall (Project > Firewall > Configure) atau memindahkan hitungan ke Upstash Redis.

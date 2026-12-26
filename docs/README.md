@@ -8,7 +8,7 @@ Jejak Absen adalah sistem absensi siswa SD (kelas 1 sampai 6) berbasis scan barc
 
 | Dokumen | Target pembaca | Isi utama |
 | :--- | :--- | :--- |
-| [ARSITEKTUR.md](./ARSITEKTUR.md) | Developer, maintainer | Stack teknologi, diagram arsitektur, pemisahan akses web dan Android, alur notifikasi pop-up, ERD database dan RLS, rate limit API, katalog endpoint, 12 migrasi SQL, dan perintah verifikasi. |
+| [ARSITEKTUR.md](./ARSITEKTUR.md) | Developer, maintainer | Stack teknologi, diagram arsitektur, pemisahan akses web dan Android, alur push notification FCM, ERD database dan RLS, rate limit API, katalog endpoint, 13 migrasi SQL, dan perintah verifikasi. |
 | [PANDUAN_ARSITEKTUR.md](./PANDUAN_ARSITEKTUR.md) | Developer, maintainer | Panduan membaca repositori, model mental tiga peran, alur request ujung ke ujung, aturan keamanan, resep menambah fitur/migrasi/layar Android, daftar cek rilis, dan troubleshooting. |
 | [PANDUAN_PENGGUNAAN.md](./PANDUAN_PENGGUNAAN.md) | Admin sekolah, operator, wali kelas, guru bidang | Langkah penggunaan Website Admin dan aplikasi Android dari login, kelola siswa, scan harian, sampai ekspor Excel dan PDF. |
 

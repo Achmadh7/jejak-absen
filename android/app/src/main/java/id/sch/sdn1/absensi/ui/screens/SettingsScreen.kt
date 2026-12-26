@@ -1,5 +1,6 @@
 package id.sch.sdn1.absensi.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -20,13 +21,19 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Key
-import androidx.compose.material.icons.rounded.Save
+import androidx.compose.material.icons.rounded.Phone
+import androidx.compose.material.icons.rounded.School
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -42,16 +49,47 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import id.sch.sdn1.absensi.data.model.TeacherProfile
 import id.sch.sdn1.absensi.data.model.UpdateSettingsRequest
 import id.sch.sdn1.absensi.data.repository.AttendanceRepository
 import id.sch.sdn1.absensi.data.repository.RepoResult
 import id.sch.sdn1.absensi.ui.theme.JejakColors
+import id.sch.sdn1.absensi.util.WhatsAppHelper
 import kotlinx.coroutines.launch
+
+private val PrimaryBorderTint = Color(0xFFD6E4FF)
+private val DangerSoftBg = Color(0xFFFEF2F2)
+
+private fun buildTeacherInitials(name: String): String {
+    val parts = name.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
+    return when {
+        parts.isEmpty() -> "GR"
+        parts.size == 1 -> parts[0].take(2).uppercase()
+        else -> "${parts[0].first()}${parts[1].first()}".uppercase()
+    }
+}
+
+private fun formatRoleSummary(roleType: String, homeroomClassName: String?): String = when (roleType) {
+    "BOTH" -> "Wali & Bidang"
+    "SUBJECT" -> "Guru Bidang"
+    else -> if (!homeroomClassName.isNullOrBlank()) "Wali Kelas $homeroomClassName" else "Wali Kelas"
+}
+
+private fun formatDisplayPhone(raw: String): String {
+    val normalized = WhatsAppHelper.normalizeIndonesianPhone(raw)
+    if (normalized.isBlank()) return "Belum diisi"
+    val local = if (normalized.startsWith("62")) normalized.removePrefix("62") else normalized
+    val chunks = local.chunked(4).joinToString("-")
+    return if (normalized.startsWith("62")) "+62 $chunks" else normalized
+}
 
 @Composable
 fun SettingsScreen(
@@ -62,21 +100,15 @@ fun SettingsScreen(
 ) {
     val scope = rememberCoroutineScope()
 
-    var name by remember(teacher.name) { mutableStateOf(teacher.name) }
-    var schoolName by remember(teacher.schoolName) { mutableStateOf(teacher.schoolName) }
-    var phoneNumber by remember(teacher.phoneNumber) { mutableStateOf(teacher.phoneNumber) }
-
-    var saving by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<String?>(null) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
+    var editProfileOpen by remember { mutableStateOf(false) }
+    var editError by remember { mutableStateOf<String?>(null) }
+    var savingProfile by remember { mutableStateOf(false) }
     var changePwOpen by remember { mutableStateOf(false) }
 
-    val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedContainerColor = JejakColors.Surface,
-        unfocusedContainerColor = JejakColors.Surface,
-        focusedBorderColor = JejakColors.Primary,
-        unfocusedBorderColor = JejakColors.OutlineVariant
-    )
+    val roleLabel = formatRoleSummary(teacher.roleType, teacher.homeroomClassName)
+    val handleText = if (teacher.emailPrefix.isNotBlank()) "@${teacher.emailPrefix} · $roleLabel" else roleLabel
 
     Column(
         modifier = Modifier
@@ -86,209 +118,282 @@ fun SettingsScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-            if (!notice.isNullOrBlank()) {
+        if (!notice.isNullOrBlank()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(JejakColors.PrimaryContainer)
+                    .border(1.dp, PrimaryBorderTint, RoundedCornerShape(14.dp))
+                    .clickable { notice = null }
+                    .padding(14.dp)
+            ) {
+                Text(
+                    text = notice!!,
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = JejakColors.OnPrimaryContainer
+                )
+            }
+        }
+
+        if (!errorMsg.isNullOrBlank()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(JejakColors.ErrorContainer)
+                    .clickable { errorMsg = null }
+                    .padding(14.dp)
+            ) {
+                Text(
+                    text = errorMsg!!,
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = JejakColors.OnErrorContainer
+                )
+            }
+        }
+
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            color = JejakColors.SurfaceContainer,
+            border = BorderStroke(1.dp, JejakColors.OutlineVariant)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth()
+                        .size(48.dp)
                         .clip(RoundedCornerShape(14.dp))
-                        .background(JejakColors.PrimaryContainer)
-                        .border(1.dp, Color(0xFFD6E4FF), RoundedCornerShape(14.dp))
-                        .padding(14.dp)
+                        .background(JejakColors.PrimaryContainer),
+                    contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = notice!!,
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.SemiBold,
+                        text = buildTeacherInitials(teacher.name),
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.ExtraBold,
                         color = JejakColors.OnPrimaryContainer
                     )
                 }
-            }
-
-            if (!errorMsg.isNullOrBlank()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(JejakColors.ErrorContainer)
-                        .padding(14.dp)
-                ) {
-                    Text(
-                        text = errorMsg!!,
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = JejakColors.OnErrorContainer
-                    )
-                }
-            }
-
-            // Group 1: Profil Guru (Konsep C1)
-            Text(
-                text = "PROFIL GURU",
-                fontSize = 10.5.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.8.sp,
-                color = JejakColors.OnSurfaceVariant,
-                modifier = Modifier.padding(start = 4.dp)
-            )
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(18.dp)),
-                shape = RoundedCornerShape(18.dp),
-                color = JejakColors.SurfaceContainer
-            ) {
                 Column(
-                    modifier = Modifier.padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    OutlinedTextField(
-                        value = name,
-                        onValueChange = { name = it },
-                        label = { Text("Nama Lengkap Guru") },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
-                        colors = fieldColors
-                    )
-                    OutlinedTextField(
-                        value = schoolName,
-                        onValueChange = { schoolName = it },
-                        label = { Text("Nama Sekolah") },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
-                        colors = fieldColors
-                    )
-                    OutlinedTextField(
-                        value = phoneNumber,
-                        onValueChange = { phoneNumber = it },
-                        label = { Text("Nomor WhatsApp Guru (opsional)") },
-                        placeholder = { Text("Contoh: 081234567890") },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
-                        colors = fieldColors
+                    Text(
+                        text = teacher.name.ifBlank { "Guru" },
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = JejakColors.OnSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "Ditampilkan sebagai tombol kontak cepat di aplikasi Wali Murid.",
-                        fontSize = 11.sp,
-                        color = JejakColors.OnSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 4.dp)
+                        text = handleText,
+                        fontSize = 12.sp,
+                        color = JejakColors.OnSurfaceVariantStrong,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
-                    Button(
-                        onClick = {
-                            scope.launch {
-                                saving = true
-                                errorMsg = null
-                                notice = null
-                                val res = repository.updateSettings(
-                                    UpdateSettingsRequest(
-                                        name = name.trim(),
-                                        schoolName = schoolName.trim(),
-                                        phoneNumber = phoneNumber.trim()
-                                    )
-                                )
-                                when (res) {
-                                    is RepoResult.Success -> {
-                                        notice = "Profil guru berhasil disimpan."
-                                        onSettingsSaved()
-                                    }
-                                    is RepoResult.Error -> errorMsg = res.message
-                                }
-                                saving = false
-                            }
-                        },
-                        enabled = !saving && name.isNotBlank() && schoolName.isNotBlank(),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = JejakColors.Primary),
+                }
+                Surface(
+                    onClick = {
+                        editError = null
+                        editProfileOpen = true
+                    },
+                    shape = RoundedCornerShape(10.dp),
+                    color = JejakColors.PrimaryContainer,
+                    border = BorderStroke(1.dp, PrimaryBorderTint)
+                ) {
+                    Row(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .height(46.dp)
+                            .height(36.dp)
+                            .padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
-                        Icon(Icons.Rounded.Save, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Icon(
+                            imageVector = Icons.Rounded.Edit,
+                            contentDescription = "Edit profil",
+                            tint = JejakColors.OnPrimaryContainer,
+                            modifier = Modifier.size(14.dp)
+                        )
                         Text(
-                            text = if (saving) "Menyimpan..." else "Simpan Pengaturan",
-                            fontWeight = FontWeight.Bold
+                            text = "Edit",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = JejakColors.OnPrimaryContainer
                         )
                     }
                 }
             }
+        }
 
-            // Group 2: Keamanan & Versi (Konsep C1 Grouped Rows)
-            Text(
-                text = "KEAMANAN · @${teacher.emailPrefix.uppercase()} · V${id.sch.sdn1.absensi.BuildConfig.VERSION_NAME}",
-                fontSize = 10.5.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.8.sp,
-                color = JejakColors.OnSurfaceVariant,
-                modifier = Modifier.padding(start = 4.dp, top = 4.dp)
-            )
-            Surface(
+        SectionLabel("Informasi Profil")
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            color = JejakColors.SurfaceContainer,
+            border = BorderStroke(1.dp, JejakColors.OutlineVariant)
+        ) {
+            Column {
+                AccountInfoRow(
+                    icon = Icons.Rounded.School,
+                    iconBg = JejakColors.PrimaryContainer,
+                    iconTint = JejakColors.OnPrimaryContainer,
+                    label = "Sekolah",
+                    value = teacher.schoolName.ifBlank { "Belum diisi" },
+                    onClick = {
+                        editError = null
+                        editProfileOpen = true
+                    }
+                )
+                HorizontalDivider(color = JejakColors.OutlineVariant)
+                AccountInfoRow(
+                    icon = Icons.Rounded.Phone,
+                    iconBg = JejakColors.PrimaryContainer,
+                    iconTint = JejakColors.OnPrimaryContainer,
+                    label = "Nomor WhatsApp",
+                    value = formatDisplayPhone(teacher.phoneNumber),
+                    onClick = {
+                        editError = null
+                        editProfileOpen = true
+                    }
+                )
+            }
+        }
+
+        SectionLabel("Keamanan")
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            color = JejakColors.SurfaceContainer,
+            border = BorderStroke(1.dp, JejakColors.OutlineVariant)
+        ) {
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(18.dp)),
-                shape = RoundedCornerShape(18.dp),
-                color = JejakColors.SurfaceContainer
+                    .clickable { changePwOpen = true }
+                    .padding(horizontal = 16.dp, vertical = 13.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Column {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { changePwOpen = true }
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                IconBadge(
+                    icon = Icons.Rounded.Key,
+                    background = JejakColors.Surface,
+                    tint = JejakColors.OnSurfaceVariantStrong
+                )
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(1.dp)
+                ) {
+                    Text(
+                        text = "Ubah Kata Sandi",
+                        fontSize = 13.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = JejakColors.OnSurface
+                    )
+                    Text(
+                        text = "Perbarui kata sandi masuk akun guru",
+                        fontSize = 11.5.sp,
+                        color = JejakColors.OnSurfaceVariant
+                    )
+                }
+                Icon(
+                    imageVector = Icons.Rounded.ChevronRight,
+                    contentDescription = null,
+                    tint = JejakColors.OnSurfaceVariant,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
+
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 4.dp),
+            shape = RoundedCornerShape(18.dp),
+            color = JejakColors.SurfaceContainer,
+            border = BorderStroke(1.dp, JejakColors.OutlineVariant)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onLogout() }
+                    .padding(horizontal = 16.dp, vertical = 13.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                IconBadge(
+                    icon = Icons.AutoMirrored.Rounded.Logout,
+                    background = DangerSoftBg,
+                    tint = JejakColors.Error
+                )
+                Text(
+                    text = "Keluar dari Akun",
+                    fontSize = 13.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = JejakColors.Error,
+                    modifier = Modifier.weight(1f)
+                )
+                Icon(
+                    imageVector = Icons.Rounded.ChevronRight,
+                    contentDescription = null,
+                    tint = JejakColors.Error,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+    }
+
+    if (editProfileOpen) {
+        EditTeacherProfileDialog(
+            teacher = teacher,
+            saving = savingProfile,
+            errorMsg = editError,
+            onClearError = { editError = null },
+            onDismiss = {
+                if (!savingProfile) {
+                    editProfileOpen = false
+                    editError = null
+                }
+            },
+            onSave = { nextName, nextSchool, nextPhone ->
+                scope.launch {
+                    savingProfile = true
+                    editError = null
+                    notice = null
+                    errorMsg = null
+                    when (
+                        val res = repository.updateSettings(
+                            UpdateSettingsRequest(
+                                name = nextName,
+                                schoolName = nextSchool,
+                                phoneNumber = nextPhone
+                            )
+                        )
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Icon(
-                                Icons.Rounded.Key,
-                                contentDescription = null,
-                                tint = JejakColors.OnSurfaceVariant,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Text(
-                                "Ubah Kata Sandi",
-                                fontSize = 13.5.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = JejakColors.OnSurface
-                            )
+                        is RepoResult.Success -> {
+                            editProfileOpen = false
+                            notice = "Profil guru berhasil disimpan."
+                            onSettingsSaved()
                         }
-                        Icon(
-                            Icons.Rounded.ChevronRight,
-                            contentDescription = null,
-                            tint = JejakColors.OnSurfaceVariant,
-                            modifier = Modifier.size(18.dp)
-                        )
+                        is RepoResult.Error -> {
+                            editError = res.message
+                        }
                     }
-                    HorizontalDivider(color = JejakColors.OutlineVariant)
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onLogout() }
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Icon(
-                            Icons.AutoMirrored.Rounded.Logout,
-                            contentDescription = null,
-                            tint = JejakColors.Error,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Text(
-                            "Keluar dari Akun",
-                            fontSize = 13.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = JejakColors.Error
-                        )
-                    }
+                    savingProfile = false
                 }
             }
-            Spacer(modifier = Modifier.height(12.dp))
+        )
     }
 
     if (changePwOpen) {
@@ -301,6 +406,275 @@ fun SettingsScreen(
                 onSettingsSaved()
             }
         )
+    }
+}
+
+@Composable
+private fun SectionLabel(text: String) {
+    Text(
+        text = text,
+        fontSize = 11.5.sp,
+        fontWeight = FontWeight.Bold,
+        color = JejakColors.OnSurfaceVariantStrong,
+        modifier = Modifier.padding(start = 4.dp, top = 4.dp)
+    )
+}
+
+@Composable
+private fun IconBadge(
+    icon: ImageVector,
+    background: Color,
+    tint: Color
+) {
+    Box(
+        modifier = Modifier
+            .size(34.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(background),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(17.dp)
+        )
+    }
+}
+
+@Composable
+private fun AccountInfoRow(
+    icon: ImageVector,
+    iconBg: Color,
+    iconTint: Color,
+    label: String,
+    value: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 13.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        IconBadge(icon = icon, background = iconBg, tint = iconTint)
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(1.dp)
+        ) {
+            Text(
+                text = label,
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.Medium,
+                color = JejakColors.OnSurfaceVariant
+            )
+            Text(
+                text = value,
+                fontSize = 13.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = JejakColors.OnSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Icon(
+            imageVector = Icons.Rounded.ChevronRight,
+            contentDescription = null,
+            tint = JejakColors.OnSurfaceVariant,
+            modifier = Modifier.size(18.dp)
+        )
+    }
+}
+
+@Composable
+private fun EditTeacherProfileDialog(
+    teacher: TeacherProfile,
+    saving: Boolean,
+    errorMsg: String?,
+    onClearError: () -> Unit,
+    onDismiss: () -> Unit,
+    onSave: (name: String, schoolName: String, phoneNumber: String) -> Unit
+) {
+    var name by remember(teacher.name) { mutableStateOf(teacher.name) }
+    var schoolName by remember(teacher.schoolName) { mutableStateOf(teacher.schoolName) }
+    var phoneNumber by remember(teacher.phoneNumber) { mutableStateOf(teacher.phoneNumber) }
+
+    val normalizedPhone = WhatsAppHelper.normalizeIndonesianPhone(phoneNumber)
+    val canSave = !saving && name.isNotBlank() && schoolName.isNotBlank()
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        focusedContainerColor = JejakColors.Surface,
+        unfocusedContainerColor = JejakColors.Surface,
+        focusedBorderColor = JejakColors.Primary,
+        unfocusedBorderColor = JejakColors.OutlineStrong
+    )
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp),
+            shape = RoundedCornerShape(24.dp),
+            color = JejakColors.SurfaceContainer,
+            border = BorderStroke(1.dp, JejakColors.OutlineVariant)
+        ) {
+            Column(
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Edit Profil Guru",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = JejakColors.OnSurface
+                        )
+                        Text(
+                            text = "Ditampilkan sebagai informasi kontak di aplikasi Wali Murid.",
+                            fontSize = 12.sp,
+                            color = JejakColors.OnSurfaceVariantStrong
+                        )
+                    }
+                    IconButton(
+                        onClick = onDismiss,
+                        enabled = !saving,
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = "Tutup",
+                            tint = JejakColors.OnSurfaceVariantStrong
+                        )
+                    }
+                }
+
+                if (!errorMsg.isNullOrBlank()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(JejakColors.ErrorContainer)
+                            .padding(12.dp)
+                    ) {
+                        Text(
+                            text = errorMsg,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = JejakColors.OnErrorContainer
+                        )
+                    }
+                }
+
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = {
+                        name = it
+                        onClearError()
+                    },
+                    label = { Text("Nama Lengkap Guru") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = fieldColors
+                )
+                OutlinedTextField(
+                    value = schoolName,
+                    onValueChange = {
+                        schoolName = it
+                        onClearError()
+                    },
+                    label = { Text("Nama Sekolah") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = fieldColors
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    OutlinedTextField(
+                        value = phoneNumber,
+                        onValueChange = {
+                            phoneNumber = it
+                            onClearError()
+                        },
+                        label = { Text("Nomor WhatsApp (opsional)") },
+                        placeholder = { Text("Contoh: 081234567890") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        colors = fieldColors
+                    )
+                    if (phoneNumber.isNotBlank() && normalizedPhone.isNotBlank()) {
+                        Text(
+                            text = "Format tersimpan: +$normalizedPhone",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = JejakColors.OnPrimaryContainer,
+                            modifier = Modifier.padding(start = 4.dp)
+                        )
+                    }
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = onDismiss,
+                        enabled = !saving,
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, JejakColors.OutlineStrong),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(46.dp)
+                    ) {
+                        Text(
+                            text = "Batal",
+                            fontWeight = FontWeight.Bold,
+                            color = JejakColors.OnSurfaceVariantStrong
+                        )
+                    }
+                    Button(
+                        onClick = { onSave(name.trim(), schoolName.trim(), phoneNumber.trim()) },
+                        enabled = canSave,
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = JejakColors.Primary,
+                            contentColor = Color.White,
+                            disabledContainerColor = JejakColors.DisabledBg,
+                            disabledContentColor = JejakColors.DisabledFg
+                        ),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(46.dp)
+                    ) {
+                        if (saving) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                strokeWidth = 2.dp,
+                                color = JejakColors.DisabledFg
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Menyimpan...", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        } else {
+                            Text("Simpan", fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -319,7 +693,8 @@ fun ChangePasswordDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Ubah Kata Sandi", fontWeight = FontWeight.Bold) },
+        containerColor = JejakColors.SurfaceContainer,
+        title = { Text("Ubah Kata Sandi", fontWeight = FontWeight.Bold, color = JejakColors.OnSurface) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
