@@ -458,6 +458,19 @@ data class DeviceTokenRequest(
 )
 
 @Serializable
+data class AppVersionResponse(
+    val version: String = "",
+    val versionCode: Int = 0,
+    val minSupportedVersionCode: Int = 1,
+    val releaseDate: String = "",
+    val sizeLabel: String = "",
+    val fileName: String = "",
+    val downloadUrl: String = "",
+    val pageUrl: String = "",
+    val changelog: List<String> = emptyList()
+)
+
+@Serializable
 data class UpdateSettingsRequest(
     val name: String,
     @SerialName("school_name") val schoolName: String,

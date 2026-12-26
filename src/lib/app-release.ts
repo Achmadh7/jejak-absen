@@ -1,7 +1,26 @@
-export const APP_RELEASE = {
+export interface AppReleaseInfo {
+  name: string;
+  version: string;
+  versionCode: number;
+  minSupportedVersionCode: number;
+  releaseDate: string;
+  minAndroid: string;
+  fileName: string;
+  sizeLabel: string;
+  sha256: string;
+  pageUrl: string;
+  downloadUrl: string;
+  releasesUrl: string;
+  changelog: readonly string[];
+}
+
+export const GITHUB_REPO = "Achmadh7/jejak-absen";
+
+export const APP_RELEASE: AppReleaseInfo = {
   name: "Jejak Absen",
   version: "1.0.0",
   versionCode: 5,
+  minSupportedVersionCode: 1,
   releaseDate: "26 Desember 2026",
   minAndroid: "Android 8.0+",
   fileName: "JejakAbsen-v1.0.0.apk",
@@ -10,12 +29,130 @@ export const APP_RELEASE = {
   pageUrl: "https://jejak-absen.vercel.app/download",
   downloadUrl:
     process.env.NEXT_PUBLIC_APK_DOWNLOAD_URL?.trim() ||
-    "https://github.com/Achmadh7/jejak-absen/releases/download/v1.0.0/JejakAbsen-v1.0.0.apk",
-  releasesUrl: "https://github.com/Achmadh7/jejak-absen/releases/tag/v1.0.0",
+    `https://github.com/${GITHUB_REPO}/releases/download/v1.0.0/JejakAbsen-v1.0.0.apk`,
+  releasesUrl: `https://github.com/${GITHUB_REPO}/releases/tag/v1.0.0`,
   changelog: [
     "Guru kini dapat mengirim Info & Tugas kelas (lengkap dengan tanggal tenggat opsional) langsung dari Dashboard.",
     "Push notification real-time lewat Firebase Cloud Messaging untuk presensi, izin, pengumuman, dan tugas.",
     "Tampilan halaman Akun guru diperbarui menjadi kartu identitas dan daftar pengaturan yang lebih rapi.",
     "Perbaikan crash saat membuka aplikasi di beberapa perangkat Android 15 (penghapusan WorkManager).",
   ],
-} as const;
+};
+
+interface GitHubReleaseAsset {
+  name?: string;
+  size?: number;
+  browser_download_url?: string;
+}
+
+interface GitHubReleasePayload {
+  tag_name?: string;
+  html_url?: string;
+  body?: string | null;
+  published_at?: string;
+  assets?: GitHubReleaseAsset[];
+}
+
+const DATE_FMT_ID = new Intl.DateTimeFormat("id-ID", {
+  timeZone: "Asia/Jakarta",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+});
+
+function formatMbLabel(bytes: number): string {
+  const mb = (bytes / (1024 * 1024)).toFixed(1).replace(".", ",");
+  return `${mb} MB`;
+}
+
+export function parseGitHubRelease(
+  payload: unknown,
+  fallback: AppReleaseInfo = APP_RELEASE
+): AppReleaseInfo {
+  if (!payload || typeof payload !== "object") return fallback;
+  const data = payload as GitHubReleasePayload;
+  const rawTag = typeof data.tag_name === "string" ? data.tag_name.trim() : "";
+  const assets = Array.isArray(data.assets) ? data.assets : [];
+  const apkAsset = assets.find(
+    (a) =>
+      typeof a.name === "string" &&
+      a.name.toLowerCase().endsWith(".apk") &&
+      typeof a.browser_download_url === "string" &&
+      a.browser_download_url.startsWith("https://")
+  );
+
+  if (!rawTag || !apkAsset) return fallback;
+
+  const body = typeof data.body === "string" ? data.body : "";
+  const shaMatch = body.match(/SHA-256:\s*`?([0-9a-fA-F]{64})`?/i);
+  const buildMatch = body.match(/Build:\s*`?(\d+)`?/i);
+  const parsedVersionCode = buildMatch ? Number.parseInt(buildMatch[1], 10) : fallback.versionCode;
+  const versionCode = Number.isFinite(parsedVersionCode) && parsedVersionCode > 0
+    ? parsedVersionCode
+    : fallback.versionCode;
+
+  const notesLines = body
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => /^[-*]\s+/.test(line))
+    .map((line) => line.replace(/^[-*]\s+/, "").trim())
+    .filter(
+      (line) =>
+        line.length > 0 &&
+        !/^(File|Ukuran|SHA-256|Build):/i.test(line)
+    );
+
+  const publishedDate =
+    typeof data.published_at === "string" && !Number.isNaN(Date.parse(data.published_at))
+      ? DATE_FMT_ID.format(new Date(data.published_at))
+      : fallback.releaseDate;
+
+  return {
+    name: fallback.name,
+    version: rawTag.replace(/^v/i, ""),
+    versionCode,
+    minSupportedVersionCode: fallback.minSupportedVersionCode,
+    releaseDate: publishedDate,
+    minAndroid: fallback.minAndroid,
+    fileName: apkAsset.name!,
+    sizeLabel:
+      typeof apkAsset.size === "number" && apkAsset.size > 0
+        ? formatMbLabel(apkAsset.size)
+        : fallback.sizeLabel,
+    sha256: shaMatch ? shaMatch[1].toLowerCase() : "",
+    pageUrl: fallback.pageUrl,
+    downloadUrl: apkAsset.browser_download_url!,
+    releasesUrl:
+      typeof data.html_url === "string" && data.html_url.startsWith("https://")
+        ? data.html_url
+        : fallback.releasesUrl,
+    changelog: notesLines.length > 0 ? notesLines : fallback.changelog,
+  };
+}
+
+export async function getLatestAppRelease(): Promise<AppReleaseInfo> {
+  try {
+    const headers: Record<string, string> = {
+      Accept: "application/vnd.github+json",
+      "User-Agent": "JejakAbsenWeb/1.0",
+    };
+    const token = process.env.GITHUB_TOKEN?.trim();
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+
+    const res = await fetch(
+      `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`,
+      {
+        headers,
+        next: { revalidate: 300 },
+        signal: AbortSignal.timeout(4000),
+      }
+    );
+    if (!res.ok) return APP_RELEASE;
+    const json = await res.json();
+    return parseGitHubRelease(json, APP_RELEASE);
+  } catch {
+    return APP_RELEASE;
+  }
+}

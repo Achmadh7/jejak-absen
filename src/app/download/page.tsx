@@ -3,16 +3,19 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import QRCode from "qrcode";
-import { APP_RELEASE } from "@/lib/app-release";
+import { getLatestAppRelease } from "@/lib/app-release";
+
+export const revalidate = 300;
 
 export const metadata: Metadata = {
-  title: `Unduh ${APP_RELEASE.name} v${APP_RELEASE.version} | Aplikasi Android`,
+  title: "Unduh Jejak Absen | Aplikasi Android",
   description:
     "Halaman unduhan resmi aplikasi Android Jejak Absen untuk Guru dan Wali Murid.",
 };
 
 export default async function DownloadPage() {
-  const qrDataUrl = await QRCode.toDataURL(APP_RELEASE.pageUrl, {
+  const release = await getLatestAppRelease();
+  const qrDataUrl = await QRCode.toDataURL(release.pageUrl, {
     width: 240,
     margin: 1,
     color: { dark: "#111827", light: "#FFFFFF" },
@@ -25,7 +28,7 @@ export default async function DownloadPage() {
           <div className="flex flex-col sm:flex-row sm:items-center gap-4">
             <Image
               src="/app-icon.png"
-              alt={`Ikon ${APP_RELEASE.name}`}
+              alt={`Ikon ${release.name}`}
               width={64}
               height={64}
               priority
@@ -37,26 +40,26 @@ export default async function DownloadPage() {
                 <span>Rilis Resmi Android</span>
               </div>
               <h1 className="text-2xl font-extrabold tracking-tight">
-                {APP_RELEASE.name}
+                {release.name}
               </h1>
               <p className="text-xs sm:text-sm text-[var(--md-on-surface-variant)]">
-                Versi {APP_RELEASE.version} (build {APP_RELEASE.versionCode}) ·{" "}
-                {APP_RELEASE.releaseDate} · {APP_RELEASE.sizeLabel} ·{" "}
-                {APP_RELEASE.minAndroid}
+                Versi {release.version} (build {release.versionCode}) ·{" "}
+                {release.releaseDate} · {release.sizeLabel} ·{" "}
+                {release.minAndroid}
               </p>
             </div>
           </div>
 
           <div className="flex flex-col sm:flex-row gap-3">
             <a
-              href={APP_RELEASE.downloadUrl}
+              href={release.downloadUrl}
               className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--md-primary)] px-5 text-sm font-bold text-[var(--md-on-primary)] transition hover:opacity-95"
             >
               <Download className="h-4 w-4" />
-              <span>Unduh {APP_RELEASE.fileName}</span>
+              <span>Unduh {release.fileName}</span>
             </a>
             <a
-              href={APP_RELEASE.releasesUrl}
+              href={release.releasesUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex min-h-[48px] items-center justify-center rounded-xl border border-[var(--md-outline-variant)] px-4 text-xs font-semibold text-[var(--md-on-surface)] transition hover:bg-[var(--md-surface)]"
@@ -72,7 +75,7 @@ export default async function DownloadPage() {
                 Cocok ditempel pada surat edaran sekolah atau papan pengumuman agar wali murid dan guru langsung membuka halaman resmi ini.
               </p>
               <p className="break-all font-mono text-[11px] text-[var(--md-on-surface-variant)]">
-                {APP_RELEASE.pageUrl}
+                {release.pageUrl}
               </p>
             </div>
             <Image
@@ -87,9 +90,9 @@ export default async function DownloadPage() {
         </section>
 
         <section className="rounded-[22px] border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] p-6 space-y-3">
-          <h2 className="text-base font-bold">Yang Baru di v{APP_RELEASE.version}</h2>
+          <h2 className="text-base font-bold">Yang Baru di v{release.version}</h2>
           <ul className="space-y-2">
-            {APP_RELEASE.changelog.map((item) => (
+            {release.changelog.map((item) => (
               <li
                 key={item}
                 className="flex items-start gap-2.5 text-sm text-[var(--md-on-surface-variant)] leading-relaxed"
@@ -105,7 +108,7 @@ export default async function DownloadPage() {
           <h2 className="text-base font-bold">Cara Pasang di Ponsel Android</h2>
           <ol className="list-decimal space-y-2 pl-5 text-sm text-[var(--md-on-surface-variant)] leading-relaxed">
             <li>
-              Tekan tombol <strong>Unduh {APP_RELEASE.fileName}</strong> di atas lalu tunggu file selesai diunduh.
+              Tekan tombol <strong>Unduh {release.fileName}</strong> di atas lalu tunggu file selesai diunduh.
             </li>
             <li>
               Buka file APK tersebut. Jika diminta pertama kali, izinkan pemasangan dari sumber browser Anda (<em>Install unknown apps</em>).
@@ -120,9 +123,11 @@ export default async function DownloadPage() {
               <ShieldCheck className="h-4 w-4 text-[var(--md-primary)]" />
               <span>Verifikasi File (SHA-256)</span>
             </div>
-            <p className="break-all font-mono text-[11px] text-[var(--md-on-surface-variant)]">
-              {APP_RELEASE.sha256}
-            </p>
+            {release.sha256 ? (
+              <p className="break-all font-mono text-[11px] text-[var(--md-on-surface-variant)]">
+                {release.sha256}
+              </p>
+            ) : null}
             <p className="text-[11px] text-[var(--md-on-surface-variant)]">
               APK ditandatangani dengan release keystore resmi Jejak Absen. Pastikan mengunduh hanya dari tautan resmi sekolah ini.
             </p>

@@ -1,6 +1,7 @@
 package id.sch.sdn1.absensi.data.remote
 
 import id.sch.sdn1.absensi.data.model.AnnouncementsResponse
+import id.sch.sdn1.absensi.data.model.AppVersionResponse
 import id.sch.sdn1.absensi.data.model.ChangePasswordRequest
 import id.sch.sdn1.absensi.data.model.ClassesResponse
 import id.sch.sdn1.absensi.data.model.CreateAnnouncementRequest
@@ -67,6 +68,9 @@ interface JejakHadirApi {
 
     @GET("api/me")
     suspend fun getMe(): Response<MeResponse>
+
+    @GET("api/app/version")
+    suspend fun getLatestAppVersion(): Response<AppVersionResponse>
 
     @POST("api/devices/token")
     suspend fun registerDeviceToken(@Body request: DeviceTokenRequest): Response<SimpleOkResponse>

@@ -1,6 +1,7 @@
 package id.sch.sdn1.absensi.data.repository
 
 import id.sch.sdn1.absensi.data.local.TokenStorage
+import id.sch.sdn1.absensi.data.model.AppVersionResponse
 import id.sch.sdn1.absensi.data.model.ChangePasswordRequest
 import id.sch.sdn1.absensi.data.model.CreateAnnouncementRequest
 import id.sch.sdn1.absensi.data.model.CreateClassRequest
@@ -165,6 +166,12 @@ class AttendanceRepository(
     suspend fun unregisterDeviceToken(token: String) {
         runCatching { api.unregisterDeviceToken(token = token) }
     }
+
+    suspend fun fetchLatestAppVersion(): AppVersionResponse? =
+        runCatching {
+            val res = api.getLatestAppVersion()
+            if (res.isSuccessful) res.body() else null
+        }.getOrNull()
 
     suspend fun logout() {
         runCatching { api.logout() }

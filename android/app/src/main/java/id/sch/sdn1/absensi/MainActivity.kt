@@ -1,6 +1,9 @@
 package id.sch.sdn1.absensi
 
 import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -37,6 +40,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,9 +55,12 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import id.sch.sdn1.absensi.data.model.AppVersionResponse
 import id.sch.sdn1.absensi.di.AppContainer
 import id.sch.sdn1.absensi.ui.MainViewModel
+import id.sch.sdn1.absensi.ui.components.AppUpdateDialog
 import id.sch.sdn1.absensi.ui.components.StartupSkeletonScreen
+import id.sch.sdn1.absensi.ui.components.shouldPromptUpdate
 import id.sch.sdn1.absensi.ui.navigation.MainParentApp
 import id.sch.sdn1.absensi.ui.navigation.MainTeacherApp
 import id.sch.sdn1.absensi.ui.screens.LoginScreen
@@ -93,9 +102,30 @@ class MainActivity : ComponentActivity() {
                 )
                 val uiState by mainVm.uiState.collectAsStateWithLifecycle()
                 val activePopup by SystemNotifier.latestPopup.collectAsStateWithLifecycle()
+                var pendingUpdate by remember { mutableStateOf<AppVersionResponse?>(null) }
                 val notifPermissionLauncher = rememberLauncherForActivityResult(
                     ActivityResultContracts.RequestPermission()
                 ) { }
+
+                // Check latest APK version at most once every 6 hours to avoid unnecessary traffic.
+                LaunchedEffect(Unit) {
+                    val prefs = applicationContext.getSharedPreferences("jejak_update_check", Context.MODE_PRIVATE)
+                    val lastCheckMs = prefs.getLong("last_check_ms", 0L)
+                    val nowMs = System.currentTimeMillis()
+                    if (nowMs - lastCheckMs < 6 * 60 * 60 * 1000L) return@LaunchedEffect
+                    val remote = appContainer.repository.fetchLatestAppVersion() ?: return@LaunchedEffect
+                    prefs.edit().putLong("last_check_ms", nowMs).apply()
+                    val dismissed = prefs.getInt("dismissed_version_code", 0)
+                    if (shouldPromptUpdate(
+                            currentVersionCode = BuildConfig.VERSION_CODE,
+                            remoteVersionCode = remote.versionCode,
+                            minSupportedVersionCode = remote.minSupportedVersionCode,
+                            dismissedCode = dismissed
+                        )
+                    ) {
+                        pendingUpdate = remote
+                    }
+                }
 
                 LaunchedEffect(activePopup?.key) {
                     if (activePopup != null) {
@@ -260,6 +290,28 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                         }
+                    }
+
+                    pendingUpdate?.let { update ->
+                        val mandatory = BuildConfig.VERSION_CODE < update.minSupportedVersionCode
+                        AppUpdateDialog(
+                            update = update,
+                            mandatory = mandatory,
+                            onUpdateNow = {
+                                val targetUrl = update.pageUrl.ifBlank { "${BuildConfig.API_BASE_URL}/download" }
+                                runCatching {
+                                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(targetUrl)))
+                                }
+                                if (!mandatory) pendingUpdate = null
+                            },
+                            onDismiss = {
+                                applicationContext.getSharedPreferences("jejak_update_check", Context.MODE_PRIVATE)
+                                    .edit()
+                                    .putInt("dismissed_version_code", update.versionCode)
+                                    .apply()
+                                pendingUpdate = null
+                            }
+                        )
                     }
                 }
             }

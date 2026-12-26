@@ -10,6 +10,7 @@ import id.sch.sdn1.absensi.data.remote.AppJson
 import id.sch.sdn1.absensi.data.repository.AttendanceRepository
 import id.sch.sdn1.absensi.data.repository.RepoResult
 import id.sch.sdn1.absensi.util.AttendanceLabels
+import id.sch.sdn1.absensi.ui.components.shouldPromptUpdate
 import id.sch.sdn1.absensi.util.SystemNotificationEvent
 import id.sch.sdn1.absensi.util.SystemNotifier
 import id.sch.sdn1.absensi.util.WhatsAppHelper
@@ -72,6 +73,14 @@ class NetworkAndHelpersTest {
         val e3 = SystemNotificationEvent("ann:9", "Pengumuman", "Duplikat")
         val fresh = SystemNotifier.filterNewEvents(setOf("att:1:H"), listOf(e1, e2, e3))
         assertEquals(listOf(e2), fresh)
+    }
+
+    @Test
+    fun evaluatesInAppUpdatePromptRules() {
+        assertEquals(false, shouldPromptUpdate(currentVersionCode = 5, remoteVersionCode = 5, minSupportedVersionCode = 1, dismissedCode = 0))
+        assertEquals(true, shouldPromptUpdate(currentVersionCode = 5, remoteVersionCode = 6, minSupportedVersionCode = 1, dismissedCode = 0))
+        assertEquals(false, shouldPromptUpdate(currentVersionCode = 5, remoteVersionCode = 6, minSupportedVersionCode = 1, dismissedCode = 6))
+        assertEquals(true, shouldPromptUpdate(currentVersionCode = 5, remoteVersionCode = 7, minSupportedVersionCode = 6, dismissedCode = 7))
     }
 
     @Test
