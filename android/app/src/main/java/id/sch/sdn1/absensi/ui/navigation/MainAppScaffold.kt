@@ -373,10 +373,8 @@ fun MainTeacherApp(
                         repository = repository,
                         teacher = teacher,
                         privateSettings = sessionState.privateSettings,
-                        onBack = { activeTab = TeacherTab.DASHBOARD },
                         onSettingsSaved = onRefreshProfile,
-                        onLogout = onLogout,
-                        showTopBar = false
+                        onLogout = onLogout
                     )
                 }
             }

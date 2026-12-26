@@ -6,7 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,7 +18,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Key
@@ -27,18 +25,13 @@ import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -61,16 +54,13 @@ import id.sch.sdn1.absensi.data.repository.RepoResult
 import id.sch.sdn1.absensi.ui.theme.JejakColors
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     repository: AttendanceRepository,
     teacher: TeacherProfile,
     privateSettings: PrivateSettingsSummary,
-    onBack: () -> Unit,
     onSettingsSaved: () -> Unit,
-    onLogout: () -> Unit,
-    showTopBar: Boolean = true
+    onLogout: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
 
@@ -90,23 +80,21 @@ fun SettingsScreen(
     var errorMsg by remember { mutableStateOf<String?>(null) }
     var changePwOpen by remember { mutableStateOf(false) }
 
-    val content: @Composable (androidx.compose.foundation.layout.PaddingValues) -> Unit = { padding ->
-        val fieldColors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = JejakColors.Surface,
-            unfocusedContainerColor = JejakColors.Surface,
-            focusedBorderColor = JejakColors.Primary,
-            unfocusedBorderColor = JejakColors.OutlineVariant
-        )
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        focusedContainerColor = JejakColors.Surface,
+        unfocusedContainerColor = JejakColors.Surface,
+        focusedBorderColor = JejakColors.Primary,
+        unfocusedBorderColor = JejakColors.OutlineVariant
+    )
 
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(JejakColors.Surface)
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(JejakColors.Surface)
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
             if (!notice.isNullOrBlank()) {
                 Box(
                     modifier = Modifier
@@ -185,16 +173,16 @@ fun SettingsScreen(
                         onValueChange = { phoneNumber = it },
                         label = { Text("Nomor WhatsApp Guru (opsional)") },
                         placeholder = { Text("Contoh: 081234567890") },
-                        supportingText = {
-                            Text(
-                                "Ditampilkan sebagai tombol kontak cepat di aplikasi Wali Murid.",
-                                fontSize = 11.sp
-                            )
-                        },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
                         colors = fieldColors
+                    )
+                    Text(
+                        text = "Ditampilkan sebagai tombol kontak cepat di aplikasi Wali Murid.",
+                        fontSize = 11.sp,
+                        color = JejakColors.OnSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 4.dp)
                     )
                 }
             }
@@ -401,32 +389,6 @@ fun SettingsScreen(
                 }
             }
             Spacer(modifier = Modifier.height(12.dp))
-        }
-    }
-
-    if (showTopBar) {
-        Scaffold(
-            containerColor = JejakColors.Surface,
-            topBar = {
-                Column(modifier = Modifier.background(JejakColors.SurfaceContainer)) {
-                    TopAppBar(
-                        title = { Text("Pengaturan", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp) },
-                        navigationIcon = {
-                            IconButton(onClick = onBack) {
-                                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Kembali")
-                            }
-                        },
-                        colors = TopAppBarDefaults.topAppBarColors(
-                            containerColor = JejakColors.SurfaceContainer
-                        )
-                    )
-                    HorizontalDivider(color = JejakColors.OutlineVariant)
-                }
-            },
-            content = content
-        )
-    } else {
-        content(androidx.compose.foundation.layout.PaddingValues())
     }
 
     if (changePwOpen) {

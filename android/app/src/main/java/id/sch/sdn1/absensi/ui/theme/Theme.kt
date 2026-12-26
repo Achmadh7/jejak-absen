@@ -32,6 +32,11 @@ object JejakColors {
     val ErrorContainer = Color(0xFFFEE2E2)
     val OnErrorContainer = Color(0xFF991B1B)
 
+    val DisabledBg = Color(0xFFE8ECF2)
+    val DisabledFg = Color(0xFF526071)
+    val OutlineStrong = Color(0xFFCBD5E1)
+    val OnSurfaceVariantStrong = Color(0xFF475569)
+
     val Ok = Color(0xFF059669)
     val OkContainer = Color(0xFFD1FAE5)
     val Sick = Color(0xFF0284C7)
@@ -94,12 +99,22 @@ private val LightColorScheme = lightColorScheme(
     onPrimary = JejakColors.OnPrimary,
     primaryContainer = JejakColors.PrimaryContainer,
     onPrimaryContainer = JejakColors.OnPrimaryContainer,
+    secondary = JejakColors.OnSurfaceVariantStrong,
+    onSecondary = Color.White,
+    secondaryContainer = JejakColors.PrimaryContainer,
+    onSecondaryContainer = JejakColors.OnPrimaryContainer,
     background = JejakColors.Surface,
     onBackground = JejakColors.OnSurface,
     surface = JejakColors.SurfaceContainer,
     onSurface = JejakColors.OnSurface,
     surfaceVariant = JejakColors.Surface,
     onSurfaceVariant = JejakColors.OnSurfaceVariant,
+    surfaceContainerLowest = JejakColors.SurfaceContainer,
+    surfaceContainerLow = JejakColors.SurfaceContainer,
+    surfaceContainer = JejakColors.SurfaceContainer,
+    surfaceContainerHigh = JejakColors.SurfaceContainer,
+    surfaceContainerHighest = JejakColors.Surface,
+    outline = JejakColors.OutlineStrong,
     outlineVariant = JejakColors.OutlineVariant,
     error = JejakColors.Error,
     errorContainer = JejakColors.ErrorContainer,
