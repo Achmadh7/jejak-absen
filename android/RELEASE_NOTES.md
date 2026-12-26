@@ -3,3 +3,4 @@
 - Tampilan halaman Akun guru diperbarui menjadi lebih rapi dan mudah digunakan.
 - Informasi pembaruan versi aplikasi kini tampil langsung di dalam aplikasi.
 - Perbaikan kestabilan agar aplikasi berjalan lancar di lebih banyak perangkat Android.
+- Ukuran aplikasi dibuat lebih ringan agar lebih cepat diunduh dan menghemat ruang penyimpanan.

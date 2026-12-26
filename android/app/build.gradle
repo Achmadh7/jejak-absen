@@ -33,6 +33,11 @@ android {
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField "String", "API_BASE_URL", "\"https://jejak-absen.vercel.app\""
         buildConfigField "String", "APP_USER_AGENT", "\"JejakHadirApp/2.0 (Android Native)\""
+
+        // Real Android phones use ARM; drop x86/x86_64 emulator libs (~11.6 MB).
+        ndk {
+            abiFilters 'arm64-v8a', 'armeabi-v7a'
+        }
     }
 
     signingConfigs {
