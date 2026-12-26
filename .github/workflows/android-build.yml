@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "Tag GitHub Release (contoh: v1.0.0)"
-        required: true
-        default: "v1.0.0"
+        description: "Opsional: kosongkan untuk otomatis ikut versionName di build.gradle"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -27,6 +27,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Resolve release tag
         id: meta
@@ -35,8 +37,14 @@ jobs:
           INPUT_TAG: ${{ inputs.release_tag }}
           REF_NAME: ${{ github.ref_name }}
         run: |
+          VERSION_NAME="$(grep -E '^\s*versionName\s+"[^"]+"' android/app/build.gradle | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')"
+          VERSION_CODE="$(grep -E '^\s*versionCode\s+[0-9]+' android/app/build.gradle | head -n1 | awk '{print $2}')"
           if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
-            TAG="$INPUT_TAG"
+            if [ -n "$INPUT_TAG" ]; then
+              TAG="$INPUT_TAG"
+            else
+              TAG="v${VERSION_NAME}"
+            fi
           else
             TAG="$REF_NAME"
           fi
@@ -45,7 +53,9 @@ jobs:
             exit 1
           fi
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version_code=${VERSION_CODE:-1}" >> "$GITHUB_OUTPUT"
           echo "apk_name=JejakAbsen-${TAG}.apk" >> "$GITHUB_OUTPUT"
+          echo "Resolved release tag: ${TAG} (versionCode=${VERSION_CODE:-1})"
 
       - name: Validate required secrets
         env:
@@ -114,10 +124,8 @@ jobs:
           cp android/app/build/outputs/apk/release/app-release.apk "${APK_NAME}"
           SHA256="$(sha256sum "${APK_NAME}" | awk '{print $1}')"
           SIZE_MB="$(awk -v b="$(stat -c%s "${APK_NAME}")" 'BEGIN { printf "%.1f", b/1048576 }')"
-          VERSION_CODE="$(grep -E '^\s*versionCode\s+[0-9]+' android/app/build.gradle | head -n1 | awk '{print $2}')"
           echo "sha256=${SHA256}" >> "$GITHUB_OUTPUT"
           echo "size_mb=${SIZE_MB}" >> "$GITHUB_OUTPUT"
-          echo "version_code=${VERSION_CODE:-1}" >> "$GITHUB_OUTPUT"
 
       - name: Publish APK to GitHub Releases
         env:
@@ -125,7 +133,16 @@ jobs:
         run: |
           TAG="${{ steps.meta.outputs.tag }}"
           APK_NAME="${{ steps.meta.outputs.apk_name }}"
-          NOTES="Rilis otomatis Android Jejak Absen (${TAG})."$'\n\n'"- File: \`${APK_NAME}\`"$'\n'"- Build: \`${{ steps.pkg.outputs.version_code }}\`"$'\n'"- Ukuran: ${{ steps.pkg.outputs.size_mb }} MB"$'\n'"- SHA-256: \`${{ steps.pkg.outputs.sha256 }}\`"
+          PREV_TAG="$(git tag --sort=-v:refname | grep -E '^v[0-9]+' | grep -vxF "${TAG}" | head -n1 || true)"
+          if [ -n "$PREV_TAG" ]; then
+            CHANGELOG="$(git log "${PREV_TAG}..HEAD" --no-merges -n 10 --pretty=format:"- %s")"
+          else
+            CHANGELOG="$(git log --no-merges -n 5 --pretty=format:"- %s")"
+          fi
+          NOTES="Rilis otomatis Android Jejak Absen (${TAG})."$'\n\n'"- File: \`${APK_NAME}\`"$'\n'"- Build: \`${{ steps.meta.outputs.version_code }}\`"$'\n'"- Ukuran: ${{ steps.pkg.outputs.size_mb }} MB"$'\n'"- SHA-256: \`${{ steps.pkg.outputs.sha256 }}\`"
+          if [ -n "$CHANGELOG" ]; then
+            NOTES="${NOTES}"$'\n\n'"### Perubahan"$'\n'"${CHANGELOG}"
+          fi
           if gh release view "${TAG}" >/dev/null 2>&1; then
             gh release upload "${TAG}" "${APK_NAME}" --clobber
             gh release edit "${TAG}" --notes "${NOTES}"
