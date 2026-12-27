@@ -71,6 +71,24 @@ export async function PATCH(
       );
     }
 
+    if (action === "APPROVE") {
+      const { data: studentRow } = await adminClient
+        .from("students")
+        .select("is_active")
+        .eq("id", reqRow.student_id)
+        .maybeSingle();
+
+      if (!studentRow?.is_active) {
+        return NextResponse.json(
+          {
+            error:
+              "Tidak dapat menyetujui izin karena siswa sudah dinonaktifkan atau keluar.",
+          },
+          { status: 409 }
+        );
+      }
+    }
+
     const reviewStatus = action === "APPROVE" ? "APPROVED" : "REJECTED";
     const reviewNote = body.reviewNote?.trim().slice(0, 300) ?? "";
 

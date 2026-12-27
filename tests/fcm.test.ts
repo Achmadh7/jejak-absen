@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildFcmPayload,
+  formatAttendanceSourceLabel,
   isFcmConfigured,
   normalizePrivateKey,
   shouldPruneToken,
@@ -45,5 +46,11 @@ describe("fcm helpers", () => {
     expect(shouldPruneToken(400, '{"error":{"details":[{"errorCode":"UNREGISTERED"}]}}')).toBe(true);
     expect(shouldPruneToken(400, "INVALID_ARGUMENT")).toBe(false);
     expect(shouldPruneToken(500, "INTERNAL")).toBe(false);
+  });
+
+  it("formats attendance push source label with subject name when present", () => {
+    expect(formatAttendanceSourceLabel("HOMEROOM", null)).toBe("Wali Kelas");
+    expect(formatAttendanceSourceLabel("SUBJECT", "PJOK")).toBe("Guru Bidang (PJOK)");
+    expect(formatAttendanceSourceLabel("SUBJECT", "  ")).toBe("Guru Bidang");
   });
 });

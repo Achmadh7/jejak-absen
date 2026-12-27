@@ -5,7 +5,8 @@ import {
   parseStudentBarcode,
   STATUS_LABELS,
 } from "@/lib/attendance-rules";
-import { notifyStudentParents } from "@/lib/fcm";
+import { formatAttendanceSourceLabel, notifyStudentParents } from "@/lib/fcm";
+import { isValidIsoDate } from "@/lib/parent-registration";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 import {
   ensureAttendanceSession,
@@ -77,7 +78,14 @@ export async function POST(request: Request) {
       ) ?? scope.scopedClasses[0];
 
     const now = new Date();
-    const sessionDate = body.sessionDate?.trim() || getDateStringInTimeZone(now);
+    const rawSessionDate = body.sessionDate?.trim() ?? "";
+    if (rawSessionDate && !isValidIsoDate(rawSessionDate)) {
+      return NextResponse.json(
+        { error: "Format tanggal sesi tidak valid (YYYY-MM-DD)." },
+        { status: 400 }
+      );
+    }
+    const sessionDate = rawSessionDate || getDateStringInTimeZone(now);
     const { session, error: sessionErr } = await ensureAttendanceSession(
       supabase,
       {
@@ -141,8 +149,10 @@ export async function POST(request: Request) {
       );
     }
 
-    const sourceLabel =
-      targetClass.context_type === "SUBJECT" ? "Guru Bidang" : "Wali Kelas";
+    const sourceLabel = formatAttendanceSourceLabel(
+      targetClass.context_type,
+      targetClass.subject_name
+    );
     const timeStr = new Intl.DateTimeFormat("id-ID", {
       timeZone: "Asia/Jakarta",
       hour: "2-digit",

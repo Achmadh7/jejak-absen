@@ -382,15 +382,19 @@ fun ScannerScreen(
             ) {
                 Box(
                     modifier = Modifier
+                        .weight(1f, fill = false)
+                        .padding(end = 8.dp)
                         .clip(CircleShape)
                         .background(Color.Black.copy(alpha = 0.50f))
                         .padding(horizontal = 12.dp, vertical = 6.dp)
                 ) {
                     Text(
-                        text = "${selectedClass?.className ?: "Pilih Kelas"} · ${if (paused) "Dijeda" else "Aktif"}",
+                        text = "${selectedClass?.displayLabel() ?: "Pilih Kelas"} · ${if (paused) "Dijeda" else "Aktif"}",
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 

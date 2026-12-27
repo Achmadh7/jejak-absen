@@ -6,6 +6,7 @@ import {
   type AdminUpdateStudentInput,
 } from "@/lib/student-admin";
 import { requireAdminUser } from "@/lib/supabase/auth-guard";
+import { createServiceRoleSupabaseClient } from "@/lib/supabase/server";
 import type { SchoolClass, StudentRecord } from "@/lib/types";
 
 export async function PATCH(
@@ -77,6 +78,28 @@ export async function PATCH(
         { error: formatStudentConstraintError(updateErr.message, candidateNis) },
         { status: 400 }
       );
+    }
+
+    // Keep pending leave requests aligned with the student's new class so the new homeroom teacher reviews them.
+    if (targetClass && targetClass.id !== existingStudent.school_class_id) {
+      const adminClient = createServiceRoleSupabaseClient();
+      if (adminClient) {
+        const { error: lrErr } = await adminClient
+          .from("leave_requests")
+          .update({ school_class_id: targetClass.id })
+          .eq("student_id", id)
+          .eq("review_status", "PENDING");
+        if (lrErr) {
+          return NextResponse.json(
+            {
+              error:
+                "Siswa dipindahkan, tetapi gagal memindahkan pengajuan izin yang masih menunggu: " +
+                lrErr.message,
+            },
+            { status: 500 }
+          );
+        }
+      }
     }
 
     invalidateAdminOverviewCache();

@@ -234,32 +234,16 @@ export async function PATCH(
       nextUsername = parsed.normalized;
 
       if (nextUsername !== existingParent.username) {
-        const [
-          { data: conflictTeacher },
-          { data: conflictAdmin },
-          { data: conflictParent },
-        ] = await Promise.all([
-          adminClient
-            .from("teachers")
-            .select("id")
-            .eq("email_prefix", nextUsername)
-            .maybeSingle(),
-          adminClient
-            .from("admin_users")
-            .select("user_id")
-            .eq("username", nextUsername)
-            .maybeSingle(),
-          adminClient
-            .from("parent_users")
-            .select("user_id")
-            .eq("username", nextUsername)
-            .neq("user_id", id)
-            .maybeSingle(),
-        ]);
+        const { data: conflictParent } = await adminClient
+          .from("parent_users")
+          .select("user_id")
+          .eq("username", nextUsername)
+          .neq("user_id", id)
+          .maybeSingle();
 
-        if (conflictTeacher || conflictAdmin || conflictParent) {
+        if (conflictParent) {
           return NextResponse.json(
-            { error: `Username "${nextUsername}" sudah dipakai akun lain.` },
+            { error: `Username "${nextUsername}" sudah dipakai akun wali murid lain.` },
             { status: 409 }
           );
         }

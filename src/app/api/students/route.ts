@@ -3,6 +3,7 @@ import {
   fetchAllStudentsForSchoolClass,
   getOwnedClass,
 } from "@/lib/server-attendance";
+import { formatStudentConstraintError } from "@/lib/student-admin";
 import { requireAuthenticatedTeacher } from "@/lib/supabase/auth-guard";
 import type { BarcodeFormat } from "@/lib/types";
 import { normalizeIndonesianPhone } from "@/lib/whatsapp";
@@ -142,10 +143,10 @@ export async function POST(request: Request) {
       .single();
 
     if (error) {
-      const message = error.message.includes("uq_students")
-        ? `Siswa dengan NIS ${nis} sudah terdaftar.`
-        : error.message;
-      return NextResponse.json({ error: message }, { status: 400 });
+      return NextResponse.json(
+        { error: formatStudentConstraintError(error.message, nis) },
+        { status: 400 }
+      );
     }
 
     return NextResponse.json({ student: data }, { status: 201 });

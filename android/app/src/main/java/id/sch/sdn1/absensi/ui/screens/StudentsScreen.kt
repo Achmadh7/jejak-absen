@@ -132,9 +132,8 @@ fun StudentsScreen(
     val classId = selectedClass?.id.orEmpty()
     var loading by remember { mutableStateOf(false) }
     var hasLoaded by remember(classId) { mutableStateOf(false) }
-    val writableHomeroom = remember(selectedClass, classes) {
-        if (selectedClass?.contextType == "HOMEROOM") selectedClass
-        else classes.firstOrNull { it.contextType == "HOMEROOM" }
+    val writableHomeroom = remember(selectedClass) {
+        selectedClass?.takeIf { it.contextType == "HOMEROOM" }
     }
 
     LaunchedEffect(classId, search, refreshTick) {
@@ -254,7 +253,7 @@ fun StudentsScreen(
                     ) {
                         DropdownMenuItem(
                             leadingIcon = { Icon(Icons.Rounded.Class, contentDescription = null) },
-                            text = { Text("Tambah Kelas / Bidang") },
+                            text = { Text("Tambah Kelas Bidang") },
                             onClick = {
                                 overflowMenuOpen = false
                                 addClassOpen = true
@@ -294,10 +293,12 @@ fun StudentsScreen(
                 Text(
                     text = if (students.isEmpty()) {
                         if (writableHomeroom == null && selectedClass != null) {
-                            "Mode baca saja (${selectedClass.className})"
+                            "Mode baca saja (Guru Bidang)"
                         } else {
                             "Kelas ${selectedClass?.className.orEmpty()}"
                         }
+                    } else if (writableHomeroom == null) {
+                        "${students.size} siswa · baca saja"
                     } else {
                         "${students.size} siswa · ketuk baris untuk QR"
                     },
@@ -390,7 +391,7 @@ fun StudentsScreen(
                         text = if (search.isNotBlank()) {
                             "Tidak ada siswa yang cocok dengan \"$search\"."
                         } else if (selectedClass == null) {
-                            "Belum ada kelas. Ketuk menu ⋮ lalu pilih Tambah Kelas / Bidang."
+                            "Belum ada kelas. Ketuk menu ⋮ lalu pilih Tambah Kelas Bidang."
                         } else {
                             "Belum ada siswa terdaftar di kelas ${selectedClass.className}."
                         },
@@ -1210,26 +1211,18 @@ private fun AddClassDialog(
 ) {
     var className by remember { mutableStateOf("") }
     var gradeLevel by remember { mutableIntStateOf(1) }
-    var contextType by remember { mutableStateOf("HOMEROOM") }
     var subjectName by remember { mutableStateOf("") }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Tambah Kelas / Bidang", fontWeight = FontWeight.Bold, fontSize = 17.sp) },
+        title = { Text("Tambah Kelas Bidang", fontWeight = FontWeight.Bold, fontSize = 17.sp) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
-                        selected = contextType == "HOMEROOM",
-                        onClick = { contextType = "HOMEROOM" },
-                        label = { Text("Wali Kelas") }
-                    )
-                    FilterChip(
-                        selected = contextType == "SUBJECT",
-                        onClick = { contextType = "SUBJECT" },
-                        label = { Text("Guru Bidang") }
-                    )
-                }
+                Text(
+                    text = "Penetapan Wali Kelas hanya dilakukan oleh Admin sekolah.",
+                    fontSize = 11.5.sp,
+                    color = JejakColors.OnSurfaceVariant
+                )
                 OutlinedTextField(
                     value = className,
                     onValueChange = { className = it },
@@ -1245,14 +1238,12 @@ private fun AddClassDialog(
                         )
                     }
                 }
-                if (contextType == "SUBJECT") {
-                    OutlinedTextField(
-                        value = subjectName,
-                        onValueChange = { subjectName = it },
-                        label = { Text("Mata Pelajaran") },
-                        singleLine = true
-                    )
-                }
+                OutlinedTextField(
+                    value = subjectName,
+                    onValueChange = { subjectName = it },
+                    label = { Text("Mata Pelajaran") },
+                    singleLine = true
+                )
             }
         },
         confirmButton = {
@@ -1261,11 +1252,11 @@ private fun AddClassDialog(
                     onSave(
                         className.trim(),
                         gradeLevel,
-                        if (contextType == "SUBJECT") subjectName.trim() else null,
-                        contextType
+                        subjectName.trim(),
+                        "SUBJECT"
                     )
                 },
-                enabled = className.isNotBlank() && (contextType == "HOMEROOM" || subjectName.isNotBlank()),
+                enabled = className.isNotBlank() && subjectName.isNotBlank(),
                 colors = ButtonDefaults.buttonColors(containerColor = JejakColors.Primary)
             ) {
                 Text("Tambah")

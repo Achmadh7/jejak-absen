@@ -34,6 +34,15 @@ const ANDROID_CHANNEL_MAP: Record<FcmChannel, string> = {
 // shortcut: OAuth token cache lives per serverless instance; fine until cold starts become measurable.
 let cachedAccessToken: { token: string; expiresAtMs: number; clientEmail: string } | null = null;
 
+export function formatAttendanceSourceLabel(
+  contextType: "HOMEROOM" | "SUBJECT",
+  subjectName?: string | null
+): string {
+  if (contextType !== "SUBJECT") return "Wali Kelas";
+  const subject = subjectName?.trim();
+  return subject ? `Guru Bidang (${subject})` : "Guru Bidang";
+}
+
 export function normalizePrivateKey(raw: string): string {
   return raw.trim().replace(/^"(.*)"$/, "$1").replace(/\\n/g, "\n");
 }
