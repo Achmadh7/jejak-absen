@@ -101,12 +101,12 @@ data class ScanFeedEntry(
     val message: String
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
 // Shared daemon executor prevents RejectedExecutionException when CameraX posts late cleanup tasks after leaving the Scan tab.
 private val scannerAnalysisExecutor = Executors.newSingleThreadExecutor { runnable ->
     Thread(runnable, "jejak-scanner-analysis").apply { isDaemon = true }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ScannerScreen(
     repository: AttendanceRepository,
