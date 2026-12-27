@@ -58,7 +58,7 @@ export async function POST(request: Request) {
 
     const input = parsed.data;
 
-    // 1. Username is scoped to parent_users portal; email must stay globally unique for Supabase Auth
+    // Username is scoped to parent_users portal; email must stay globally unique for Supabase Auth
     const [
       { data: teacherByEmail },
       { data: adminByEmail },
@@ -101,7 +101,7 @@ export async function POST(request: Request) {
       );
     }
 
-    // 2. Verify NIS + registered parent WhatsApp number (anti-enumeration generic message)
+    // Verify NIS + registered parent WhatsApp number (anti-enumeration generic message)
     const { data: studentRow } = await adminClient
       .from("students")
       .select("id, nis, full_name, parent_wa_number, is_active")
@@ -123,7 +123,7 @@ export async function POST(request: Request) {
       );
     }
 
-    // 3. Enforce 1 student = 1 parent account
+    // Enforce 1 student = 1 parent account
     const { data: existingClaim } = await adminClient
       .from("parent_users")
       .select("user_id")
@@ -140,7 +140,7 @@ export async function POST(request: Request) {
       );
     }
 
-    // 4. Create Supabase Auth user & parent_users record (rollback auth user on failure)
+    // Create Supabase Auth user & parent_users record (rollback auth user on failure)
     const { data: createdAuth, error: createAuthErr } =
       await adminClient.auth.admin.createUser({
         email: input.email,
@@ -182,7 +182,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: msg }, { status: 400 });
     }
 
-    // 5. Sign in right away to issue Bearer session tokens
+    // Sign in right away to issue Bearer session tokens
     const anonClient = createAnonSupabaseClient();
     const { data: signInData, error: signInErr } =
       await anonClient.auth.signInWithPassword({

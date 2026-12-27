@@ -79,24 +79,16 @@ export async function PATCH(
       nextUsername = parsed.normalized;
 
       if (nextUsername !== existingTeacher.email_prefix) {
-        const [{ data: conflictTeacher }, { data: conflictAdmin }] =
-          await Promise.all([
-            adminClient
-              .from("teachers")
-              .select("id")
-              .eq("email_prefix", nextUsername)
-              .neq("id", id)
-              .maybeSingle(),
-            adminClient
-              .from("admin_users")
-              .select("user_id")
-              .eq("username", nextUsername)
-              .maybeSingle(),
-          ]);
+        const { data: conflictTeacher } = await adminClient
+          .from("teachers")
+          .select("id")
+          .eq("email_prefix", nextUsername)
+          .neq("id", id)
+          .maybeSingle();
 
-        if (conflictTeacher || conflictAdmin) {
+        if (conflictTeacher) {
           return NextResponse.json(
-            { error: `Username "${nextUsername}" sudah dipakai akun lain.` },
+            { error: `Username "${nextUsername}" sudah dipakai akun guru lain.` },
             { status: 409 }
           );
         }

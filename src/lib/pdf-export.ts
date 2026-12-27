@@ -250,7 +250,7 @@ export function buildTeacherAttendancePdfBuffer(
     }
   }
 
-  // 1. Rekap Kehadiran per Siswa
+  // Rekap kehadiran per siswa
   doc.setFontSize(10.5);
   doc.setFont("helvetica", "bold");
   doc.setTextColor(15, 23, 42);
@@ -295,7 +295,7 @@ export function buildTeacherAttendancePdfBuffer(
     },
   });
 
-  // 2. Matriks Kehadiran Harian (1..daysInMonth)
+  // Matriks kehadiran harian (1..daysInMonth)
   const afterRecapY = getLastTableY(doc, 60);
   if (afterRecapY > 140) {
     doc.addPage();
@@ -380,7 +380,7 @@ export function buildTeacherAttendancePdfBuffer(
     },
   });
 
-  // 3. Log Detail Scan Barcode & Input Manual
+  // Log detail scan barcode dan input manual
   const afterMatrixY = getLastTableY(doc, 90);
   if (afterMatrixY > 150) {
     doc.addPage();

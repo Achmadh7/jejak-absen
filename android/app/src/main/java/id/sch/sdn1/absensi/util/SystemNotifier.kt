@@ -32,9 +32,6 @@ object SystemNotifier {
     const val CHANNEL_ATTENDANCE = "jejak_attendance"
     const val CHANNEL_SCHOOL = "jejak_school"
     private const val PREFS_NAME = "jejak_notif_seen"
-    private const val KEY_SEEDED_PREFIX = "seeded_"
-    private const val KEY_SEEN_PREFIX = "seen_"
-    private const val MAX_SEEN_KEYS = 150
 
     @Volatile
     var isAppForeground: Boolean = false
@@ -96,78 +93,6 @@ object SystemNotifier {
             context,
             Manifest.permission.POST_NOTIFICATIONS
         ) == PackageManager.PERMISSION_GRANTED
-    }
-
-    /**
-     * Tracks seen event keys per accountKey. First call silently seeds existing items
-     * so users never get spammed with historical records on login.
-     */
-    fun notifyNewEvents(
-        context: Context,
-        accountKey: String,
-        candidates: List<SystemNotificationEvent>
-    ) {
-        if (candidates.isEmpty()) return
-        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val seededFlag = "$KEY_SEEDED_PREFIX$accountKey"
-        val seenKey = "$KEY_SEEN_PREFIX$accountKey"
-        val existingRaw = prefs.getString(seenKey, "").orEmpty()
-        val seen = existingRaw
-            .split('\n')
-            .filter { it.isNotBlank() }
-            .toMutableList()
-        val seenSet = seen.toMutableSet()
-
-        if (!prefs.getBoolean(seededFlag, false)) {
-            candidates.forEach { if (seenSet.add(it.key)) seen.add(it.key) }
-            val trimmed = seen.takeLast(MAX_SEEN_KEYS)
-            prefs.edit()
-                .putBoolean(seededFlag, true)
-                .putString(seenKey, trimmed.joinToString("\n"))
-                .apply()
-            return
-        }
-
-        val fresh = filterNewEvents(seenSet, candidates)
-        if (fresh.isEmpty()) return
-
-        ensureChannels(context)
-        val canPost = hasNotificationPermission(context)
-        val nm = NotificationManagerCompat.from(context)
-        val launchIntent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-        }
-        val pendingIntent = PendingIntent.getActivity(
-            context,
-            0,
-            launchIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        fresh.forEach { event ->
-            seen.add(event.key)
-            if (isAppForeground) {
-                _latestPopup.value = event
-            } else if (canPost) {
-                val notification = NotificationCompat.Builder(context, event.channelId)
-                    .setSmallIcon(R.drawable.ic_stat_notification)
-                    .setContentTitle(event.title)
-                    .setContentText(event.body)
-                    .setStyle(NotificationCompat.BigTextStyle().bigText(event.body))
-                    .setPriority(NotificationCompat.PRIORITY_HIGH)
-                    .setCategory(NotificationCompat.CATEGORY_MESSAGE)
-                    .setDefaults(NotificationCompat.DEFAULT_ALL)
-                    .setAutoCancel(true)
-                    .setContentIntent(pendingIntent)
-                    .build()
-                runCatching { nm.notify(event.key.hashCode(), notification) }
-            }
-        }
-
-        val trimmed = seen.takeLast(MAX_SEEN_KEYS)
-        prefs.edit()
-            .putString(seenKey, trimmed.joinToString("\n"))
-            .apply()
     }
 
     fun showIncomingEvent(context: Context, event: SystemNotificationEvent) {

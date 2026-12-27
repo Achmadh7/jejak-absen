@@ -200,9 +200,7 @@ export async function buildAttendanceWorkbookBuffer(
     a.full_name.localeCompare(b.full_name, "id")
   );
 
-  // =========================================================================
-  // Sheet 1: Rekap Bulanan
-  // =========================================================================
+  // Sheet 1: Rekap bulanan
   const sheet1 = workbook.addWorksheet("Rekap Bulanan", {
     views: [{ state: "frozen", xSplit: 3, ySplit: 6 }],
     pageSetup: PRINT_PAGE_SETUP,
@@ -304,9 +302,7 @@ export async function buildAttendanceWorkbookBuffer(
     });
   }
 
-  // =========================================================================
-  // Sheet 2: Log Harian & Keterangan
-  // =========================================================================
+  // Sheet 2: Log harian & keterangan
   const sheet2 = workbook.addWorksheet("Log Harian & Keterangan", {
     views: [{ state: "frozen", ySplit: 5 }],
     pageSetup: PRINT_PAGE_SETUP,
@@ -374,9 +370,7 @@ export async function buildAttendanceWorkbookBuffer(
     });
   }
 
-  // =========================================================================
-  // Sheet 3: Data Siswa & Barcode
-  // =========================================================================
+  // Sheet 3: Data siswa & barcode
   const sheet3 = workbook.addWorksheet("Data Siswa & Barcode", {
     views: [{ state: "frozen", ySplit: 5 }],
     pageSetup: PRINT_PAGE_SETUP,

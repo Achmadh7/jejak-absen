@@ -149,7 +149,7 @@ fun DashboardScreen(
         loading = false
     }
 
-    // Sync on resume and gently every 60s; urgent leave alerts arrive via /api/notif/ping.
+    // Sync on resume and gently every 60s; urgent leave alerts arrive via FCM.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         if (classId.isNotEmpty() && !manualSheetOpen) {
             refreshTick++
