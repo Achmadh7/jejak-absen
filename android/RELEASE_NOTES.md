@@ -1,6 +1,8 @@
 - Guru kini dapat mengirim Info & Tugas kelas beserta tanggal tenggat langsung dari Dashboard.
 - Notifikasi pop-up kini muncul seketika saat ada presensi, status izin, pengumuman, atau tugas baru, dan berbunyi mengikuti nada notifikasi HP saat aplikasi ditutup.
 - Tampilan halaman Akun guru diperbarui menjadi lebih rapi dan mudah digunakan.
+- Tampilan halaman Info dan Izin wali murid diperbarui agar lebih rapi, dilengkapi tombol salin dan telepon guru.
+- Perbaikan kestabilan saat berpindah dari halaman Scan ke menu lain.
 - Informasi pembaruan versi aplikasi kini tampil langsung di dalam aplikasi.
 - Perbaikan kestabilan agar aplikasi berjalan lancar di lebih banyak perangkat Android.
 - Ukuran aplikasi dibuat lebih ringan agar lebih cepat diunduh dan menghemat ruang penyimpanan.
