@@ -102,6 +102,11 @@ data class ScanFeedEntry(
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
+// Shared daemon executor prevents RejectedExecutionException when CameraX posts late cleanup tasks after leaving the Scan tab.
+private val scannerAnalysisExecutor = Executors.newSingleThreadExecutor { runnable ->
+    Thread(runnable, "jejak-scanner-analysis").apply { isDaemon = true }
+}
+
 @Composable
 fun ScannerScreen(
     repository: AttendanceRepository,
@@ -195,7 +200,7 @@ fun ScannerScreen(
         }
 
         val isDisposed = AtomicBoolean(false)
-        val executor = Executors.newSingleThreadExecutor()
+        val executor = scannerAnalysisExecutor
         var scannerRef: com.google.mlkit.vision.barcode.BarcodeScanner? = null
         var controllerRef: LifecycleCameraController? = null
 
@@ -236,22 +241,19 @@ fun ScannerScreen(
             }
 
             runCatching {
+                val mainExecutor = ContextCompat.getMainExecutor(context)
                 controller.setImageAnalysisAnalyzer(
                     executor,
                     MlKitAnalyzer(
                         listOf(scanner),
                         ImageAnalysis.COORDINATE_SYSTEM_VIEW_REFERENCED,
-                        executor
+                        mainExecutor
                     ) { result ->
                         if (isDisposed.get() || currentPaused || currentProcessing) return@MlKitAnalyzer
                         val barcodes = runCatching { result.getValue(scanner) }.getOrNull().orEmpty()
                         val rawValue = barcodes.firstOrNull { !it.rawValue.isNullOrBlank() }?.rawValue
                         if (!rawValue.isNullOrBlank()) {
-                            view.post {
-                                if (!isDisposed.get() && !currentPaused && !currentProcessing) {
-                                    submitBarcode(rawValue)
-                                }
-                            }
+                            submitBarcode(rawValue)
                         }
                     }
                 )
@@ -280,7 +282,6 @@ fun ScannerScreen(
                 // Close on the same single-thread executor so any in-flight frame finishes first.
                 runCatching { executor.execute { runCatching { s.close() } } }
             }
-            runCatching { executor.shutdown() }
         }
     }
 
