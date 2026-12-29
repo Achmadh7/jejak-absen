@@ -439,14 +439,14 @@ select:disabled {
 .coui-scroll-blur-top {
   background: linear-gradient(
     to bottom,
-    rgba(245, 246, 248, 0.90) 0%,
-    rgba(245, 246, 248, 0.62) 55%,
+    rgba(245, 246, 248, 0.56) 0%,
+    rgba(245, 246, 248, 0.30) 58%,
     rgba(245, 246, 248, 0) 100%
   );
-  -webkit-backdrop-filter: blur(18px) saturate(1.18);
-  backdrop-filter: blur(18px) saturate(1.18);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 58%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 58%, transparent 100%);
+  -webkit-backdrop-filter: blur(18px) saturate(1.22);
+  backdrop-filter: blur(18px) saturate(1.22);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 55%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 55%, transparent 100%);
   transition: opacity 220ms var(--ease-out-strong);
 }
 

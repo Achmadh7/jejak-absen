@@ -773,7 +773,7 @@ export default function AdminDashboardPage() {
           aria-expanded={mobileDrawerOpen}
           aria-label="Buka menu navigasi"
           tabIndex={isScrolled ? 0 : -1}
-          className={`jh-press fixed left-3 top-3 z-30 grid h-10 w-10 place-items-center rounded-full border border-[var(--coui-glass-border)] bg-[var(--coui-glass-bar)] text-[var(--md-on-surface)] shadow-[var(--coui-card-shadow)] backdrop-blur-xl transition-opacity duration-200 md:hidden ${
+          className={`jh-press fixed left-3 top-3 z-40 grid h-10 w-10 place-items-center rounded-full border border-[var(--coui-glass-border)] bg-[var(--coui-glass-bar)] text-[var(--md-on-surface)] shadow-[var(--coui-card-shadow)] backdrop-blur-xl transition-opacity duration-200 md:hidden ${
             isScrolled
               ? "pointer-events-auto opacity-100"
               : "pointer-events-none opacity-0"
@@ -783,8 +783,8 @@ export default function AdminDashboardPage() {
         </button>
 
         <div className="mx-auto w-full max-w-[1320px] space-y-5 px-0.5 py-0.5 md:px-1 md:py-1">
-          {/* Workspace Header Card (scrolls naturally with content under top blur veil) */}
-          <header className="relative z-10 flex flex-wrap items-center justify-between gap-3 rounded-[24px] border border-[var(--coui-glass-border)] bg-[var(--md-surface-container)] px-4 py-3 shadow-[var(--coui-card-shadow)] sm:px-5">
+          {/* Workspace Header Card (sits above blur veil so blur stays behind header as it scrolls) */}
+          <header className="relative z-30 flex flex-wrap items-center justify-between gap-3 rounded-[24px] border border-[var(--coui-glass-border)] bg-[var(--md-surface-container)] px-4 py-3 shadow-[var(--coui-card-shadow)] sm:px-5">
             <div className="flex min-w-0 items-center gap-3">
               <button
                 ref={mobileMenuTriggerRef}
