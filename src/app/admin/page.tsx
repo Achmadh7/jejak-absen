@@ -154,7 +154,22 @@ export default function AdminDashboardPage() {
   const [activeTab, setActiveTab] = useState<AdminSectionTab>("overview");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
   const mobileMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    const rafId = window.requestAnimationFrame(() => {
+      setIsScrolled(window.scrollY > 10);
+    });
+    function onScroll() {
+      setIsScrolled(window.scrollY > 10);
+    }
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, []);
   const [tabDirection, setTabDirection] = useState<1 | -1>(1);
   const handleSelectTab = useCallback((nextTab: AdminSectionTab) => {
     setActiveTab((prev) => {
@@ -743,9 +758,33 @@ export default function AdminDashboardPage() {
 
       {/* Right Workspace */}
       <main className="min-w-0 flex-1 pb-8">
+        {/* COUI 17 progressive top-edge blur accent shown while scrolling */}
+        <div
+          aria-hidden="true"
+          className={`coui-scroll-blur-top pointer-events-none sticky top-0 z-20 -mx-1 -mt-3 -mb-[60px] h-[72px] ${
+            isScrolled ? "opacity-100" : "opacity-0"
+          }`}
+        />
+
+        {/* Compact mobile menu trigger floating only after header scrolls away */}
+        <button
+          type="button"
+          onClick={() => setMobileDrawerOpen(true)}
+          aria-expanded={mobileDrawerOpen}
+          aria-label="Buka menu navigasi"
+          tabIndex={isScrolled ? 0 : -1}
+          className={`jh-press fixed left-3 top-3 z-30 grid h-10 w-10 place-items-center rounded-full border border-[var(--coui-glass-border)] bg-[var(--coui-glass-bar)] text-[var(--md-on-surface)] shadow-[var(--coui-card-shadow)] backdrop-blur-xl transition-opacity duration-200 md:hidden ${
+            isScrolled
+              ? "pointer-events-auto opacity-100"
+              : "pointer-events-none opacity-0"
+          }`}
+        >
+          <Menu className="h-5 w-5" aria-hidden="true" />
+        </button>
+
         <div className="mx-auto w-full max-w-[1320px] space-y-5 px-0.5 py-0.5 md:px-1 md:py-1">
-          {/* Slim Sticky Glass Workspace Header Card */}
-          <header className="sticky top-3 z-30 flex flex-wrap items-center justify-between gap-3 rounded-[24px] border border-[var(--coui-glass-border)] bg-[var(--coui-glass-bar)] px-4 py-3 shadow-[var(--coui-card-shadow)] backdrop-blur-xl sm:px-5">
+          {/* Workspace Header Card (scrolls naturally with content under top blur veil) */}
+          <header className="relative z-10 flex flex-wrap items-center justify-between gap-3 rounded-[24px] border border-[var(--coui-glass-border)] bg-[var(--md-surface-container)] px-4 py-3 shadow-[var(--coui-card-shadow)] sm:px-5">
             <div className="flex min-w-0 items-center gap-3">
               <button
                 ref={mobileMenuTriggerRef}
@@ -753,7 +792,7 @@ export default function AdminDashboardPage() {
                 onClick={() => setMobileDrawerOpen(true)}
                 aria-expanded={mobileDrawerOpen}
                 aria-label="Buka menu navigasi"
-                className="jh-press grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[var(--md-on-surface)] md:hidden"
+                className="jh-press grid h-10 w-10 shrink-0 place-items-center rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[var(--md-on-surface)] md:hidden"
               >
                 <Menu className="h-5 w-5" aria-hidden="true" />
               </button>
@@ -2055,32 +2094,34 @@ export default function AdminDashboardPage() {
                       </p>
                     </div>
 
-                    <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,220px)_minmax(0,220px)_auto]">
-                      <div>
-                        <span className="mb-1 block text-[11px] font-semibold text-[var(--md-on-surface-variant)]">
-                          Dari Tanggal
-                        </span>
-                        <CouiDatePicker
-                          value={recapStartDate}
-                          onChange={setRecapStartDate}
-                          align="left"
-                          ariaLabel="Pilih tanggal mulai full rekap guru"
-                          className="w-full"
-                        />
+                    <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:gap-4">
+                      <div className="grid w-full max-w-xl grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div>
+                          <span className="mb-1 block text-[11px] font-semibold text-[var(--md-on-surface-variant)]">
+                            Dari Tanggal
+                          </span>
+                          <CouiDatePicker
+                            value={recapStartDate}
+                            onChange={setRecapStartDate}
+                            align="left"
+                            ariaLabel="Pilih tanggal mulai full rekap guru"
+                            className="w-full"
+                          />
+                        </div>
+                        <div>
+                          <span className="mb-1 block text-[11px] font-semibold text-[var(--md-on-surface-variant)]">
+                            Sampai Tanggal
+                          </span>
+                          <CouiDatePicker
+                            value={recapEndDate}
+                            onChange={setRecapEndDate}
+                            align="left"
+                            ariaLabel="Pilih tanggal selesai full rekap guru"
+                            className="w-full"
+                          />
+                        </div>
                       </div>
-                      <div>
-                        <span className="mb-1 block text-[11px] font-semibold text-[var(--md-on-surface-variant)]">
-                          Sampai Tanggal
-                        </span>
-                        <CouiDatePicker
-                          value={recapEndDate}
-                          onChange={setRecapEndDate}
-                          align="left"
-                          ariaLabel="Pilih tanggal selesai full rekap guru"
-                          className="w-full"
-                        />
-                      </div>
-                      <div className="flex flex-wrap items-center gap-1.5 sm:col-span-2 lg:col-span-1 lg:pb-0.5">
+                      <div className="flex flex-wrap items-center gap-1.5 lg:pb-0.5">
                         <button
                           type="button"
                           onClick={() => applyRecapPreset(6)}
@@ -2179,25 +2220,27 @@ export default function AdminDashboardPage() {
                           Menggabungkan seluruh sesi Wali Kelas dan Guru Bidang dari guru terpilih pada rentang {recapStartDate} s.d. {recapEndDate}.
                         </p>
                       </div>
-                      <div className="max-w-sm">
-                        <label
-                          htmlFor="export-full-teacher-select"
-                          className="mb-1 block text-[11px] font-semibold text-[var(--md-on-surface-variant)]"
-                        >
-                          Guru
-                        </label>
-                        <CouiSelect
-                          id="export-full-teacher-select"
-                          ariaLabel="Pilih guru untuk full rekap"
-                          value={hasTeachers ? effectiveRecapTeacherId : ""}
-                          disabled={!hasTeachers}
-                          placeholder="Belum ada guru terdaftar"
-                          onChange={setRecapTeacherId}
-                          options={(overview?.teachers ?? []).map((item) => ({
-                            value: item.teacher.id,
-                            label: `${item.teacher.name} (${item.classes.length} kelas)`,
-                          }))}
-                        />
+                      <div className="grid max-w-xl grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div>
+                          <label
+                            htmlFor="export-full-teacher-select"
+                            className="mb-1 block text-[11px] font-semibold text-[var(--md-on-surface-variant)]"
+                          >
+                            Guru
+                          </label>
+                          <CouiSelect
+                            id="export-full-teacher-select"
+                            ariaLabel="Pilih guru untuk full rekap"
+                            value={hasTeachers ? effectiveRecapTeacherId : ""}
+                            disabled={!hasTeachers}
+                            placeholder="Belum ada guru terdaftar"
+                            onChange={setRecapTeacherId}
+                            options={(overview?.teachers ?? []).map((item) => ({
+                              value: item.teacher.id,
+                              label: `${item.teacher.name} (${item.classes.length} kelas)`,
+                            }))}
+                          />
+                        </div>
                       </div>
                     </div>
                     <div

@@ -15,7 +15,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom";
 
 interface PopupPosition {
-  top: number;
+  top?: number;
+  bottom?: number;
   left: number;
   width: number;
   maxHeight: number;
@@ -54,12 +55,28 @@ function computeFixedPopupPosition(
   const spaceBelow = vh - rect.bottom - gap - edge;
   const spaceAbove = rect.top - gap - edge;
   const openUp = spaceBelow < Math.min(opts.maxHeight, 240) && spaceAbove > spaceBelow;
-  const availableHeight = Math.max(160, Math.min(opts.maxHeight, openUp ? spaceAbove : spaceBelow));
-  const top = openUp
-    ? Math.max(edge, rect.top - gap - availableHeight)
-    : Math.min(vh - edge - availableHeight, rect.bottom + gap);
+  const availableHeight = Math.max(
+    120,
+    Math.min(opts.maxHeight, openUp ? spaceAbove : spaceBelow)
+  );
 
-  return { top, left, width, maxHeight: availableHeight, openUp };
+  if (openUp) {
+    return {
+      bottom: Math.max(edge, vh - rect.top + gap),
+      left,
+      width,
+      maxHeight: availableHeight,
+      openUp: true,
+    };
+  }
+
+  return {
+    top: Math.max(edge, rect.bottom + gap),
+    left,
+    width,
+    maxHeight: availableHeight,
+    openUp: false,
+  };
 }
 
 export interface CouiSelectOption {
@@ -203,6 +220,7 @@ export function CouiSelect({
             style={{
               position: "fixed",
               top: pos.top,
+              bottom: pos.bottom,
               left: pos.left,
               width: pos.width,
               maxHeight: pos.maxHeight,
@@ -468,6 +486,7 @@ export function CouiDatePicker({
             style={{
               position: "fixed",
               top: pos.top,
+              bottom: pos.bottom,
               left: pos.left,
               width: pos.width,
               maxHeight: pos.maxHeight,
