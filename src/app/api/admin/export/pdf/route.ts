@@ -1,7 +1,12 @@
 import { NextResponse } from "next/server";
-import { buildSchoolReportSnapshot } from "@/lib/admin-reports";
+import {
+  buildFullTeacherRecapSnapshot,
+  buildSchoolReportSnapshot,
+  validateDateRange,
+} from "@/lib/admin-reports";
 import { getDateStringInTimeZone } from "@/lib/attendance-rules";
 import {
+  buildFullTeacherRecapPdfBuffer,
   buildSchoolSummaryPdfBuffer,
   buildTeacherAttendancePdfBuffer,
 } from "@/lib/pdf-export";
@@ -36,6 +41,57 @@ export async function GET(request: Request) {
       headers: {
         "Content-Type": "application/pdf",
         "Content-Disposition": `attachment; filename="jejak-absen-laporan-sekolah-${dateStr}.pdf"`,
+        "Cache-Control": "no-store",
+      },
+    });
+  }
+
+  if (scopeMode === "ALL_TEACHERS" || scopeMode === "TEACHER_FULL") {
+    const startParam = searchParams.get("startDate") ?? "";
+    const endParam = searchParams.get("endDate") ?? "";
+    const rangeCheck = validateDateRange(startParam, endParam);
+    if (!rangeCheck.ok) {
+      return NextResponse.json({ error: rangeCheck.error }, { status: 400 });
+    }
+
+    const focusTeacherId =
+      scopeMode === "TEACHER_FULL"
+        ? searchParams.get("teacherId")?.trim() ?? ""
+        : undefined;
+    if (scopeMode === "TEACHER_FULL" && !focusTeacherId) {
+      return NextResponse.json(
+        { error: "Parameter teacherId wajib diisi untuk full rekap 1 guru." },
+        { status: 400 }
+      );
+    }
+
+    const recap = await buildFullTeacherRecapSnapshot(supabase, admin, {
+      startDate: rangeCheck.startDate,
+      endDate: rangeCheck.endDate,
+      dayCount: rangeCheck.dayCount,
+      teacherId: focusTeacherId,
+    });
+    if (!recap.ok) {
+      return NextResponse.json(
+        { error: recap.error },
+        { status: recap.status }
+      );
+    }
+
+    const buffer = buildFullTeacherRecapPdfBuffer(recap.data);
+    const safeTeacher = recap.targetTeacher
+      ? recap.targetTeacher.email_prefix.replace(/[^a-z0-9]+/g, "-")
+      : "semua-guru";
+    const filename =
+      scopeMode === "TEACHER_FULL"
+        ? `jejak-absen-full-rekap-${safeTeacher}-${rangeCheck.startDate}-sd-${rangeCheck.endDate}.pdf`
+        : `jejak-absen-full-rekap-semua-guru-${rangeCheck.startDate}-sd-${rangeCheck.endDate}.pdf`;
+
+    return new NextResponse(new Uint8Array(buffer), {
+      status: 200,
+      headers: {
+        "Content-Type": "application/pdf",
+        "Content-Disposition": `attachment; filename="${filename}"`,
         "Cache-Control": "no-store",
       },
     });

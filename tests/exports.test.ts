@@ -1,10 +1,14 @@
 import ExcelJS from "exceljs";
 import { describe, expect, it } from "vitest";
+import { validateDateRange } from "@/lib/admin-reports";
 import {
   buildAttendanceWorkbookBuffer,
+  buildFullTeacherRecapWorkbookBuffer,
   buildSchoolWorkbookBuffer,
+  type BuildFullTeacherRecapInput,
 } from "@/lib/excel-export";
 import {
+  buildFullTeacherRecapPdfBuffer,
   buildSchoolSummaryPdfBuffer,
   buildTeacherAttendancePdfBuffer,
 } from "@/lib/pdf-export";
@@ -178,5 +182,169 @@ describe("pdf exports", () => {
     expect(text).toContain("Kepala Sekolah");
     expect(text).toContain("Wakil Kepala Sekolah");
     expect(text).toContain("Halaman 1 dari");
+  });
+});
+
+const baseFullRecapInput: BuildFullTeacherRecapInput = {
+  mode: "ALL_TEACHERS",
+  schoolName: "SDN 01 Contoh",
+  adminName: "Admin Uji",
+  startDate: "2026-12-01",
+  endDate: "2026-12-30",
+  dayCount: 30,
+  teacherSummaries: [
+    {
+      name: "Pak Budi",
+      username: "budi",
+      roleLabel: "Wali Kelas & Bidang",
+      classCount: 2,
+      classesLabel: "Wali: Kelas 4A | Bidang PJOK: Kelas 5A",
+      activeDays: 12,
+      totalLogs: 40,
+      hadir: 36,
+      sakit: 2,
+      izin: 1,
+      alpa: 1,
+      scanCount: 35,
+      manualCount: 5,
+      presentRate: 90,
+    },
+  ],
+  classRows: [
+    {
+      teacherName: "Pak Budi",
+      roleLabel: "Wali Kelas & Bidang",
+      contextLabel: "Wali Kelas",
+      classLabel: "Wali: Kelas 4A",
+      activeStudentCount: 20,
+      activeDays: 12,
+      totalLogs: 25,
+      hadir: 23,
+      sakit: 1,
+      izin: 1,
+      alpa: 0,
+      scanCount: 22,
+      manualCount: 3,
+      presentRate: 92,
+    },
+  ],
+  studentRows: [
+    {
+      teacherName: "Pak Budi",
+      contextLabel: "Wali Kelas",
+      classLabel: "Wali: Kelas 4A",
+      nis: "4001",
+      studentName: "Ani Wijaya",
+      hadir: 10,
+      sakit: 1,
+      izin: 0,
+      alpa: 0,
+      totalLogs: 11,
+      presentRate: 91,
+    },
+  ],
+  detailLogs: [
+    {
+      date: "2026-12-30",
+      timeWib: "07:10 WIB",
+      teacherName: "Pak Budi",
+      roleLabel: "Wali Kelas & Bidang",
+      classLabel: "Wali: Kelas 4A",
+      nis: "4001",
+      studentName: "Ani Wijaya",
+      statusLabel: "Hadir",
+      methodLabel: "Scan Barcode",
+      note: "-",
+    },
+  ],
+};
+
+describe("full teacher recap date range & exports", () => {
+  it("validates ISO date ranges cleanly including 366-day max", () => {
+    expect(validateDateRange("2026-12-01", "2026-12-30")).toEqual({
+      ok: true,
+      startDate: "2026-12-01",
+      endDate: "2026-12-30",
+      dayCount: 30,
+    });
+    expect(validateDateRange("2026-01-01", "2026-12-31").ok).toBe(true);
+    expect(validateDateRange("2025-12-31", "2026-12-31").ok).toBe(true);
+    expect(validateDateRange("2025-12-30", "2026-12-31").ok).toBe(false);
+    expect(validateDateRange("2026-12-30", "2026-12-01").ok).toBe(false);
+    expect(validateDateRange("2026-02-30", "2026-03-01").ok).toBe(false);
+  });
+
+  it("builds full teacher recap Excel workbook with all 4 sheets and formulas", async () => {
+    const buf = await buildFullTeacherRecapWorkbookBuffer(baseFullRecapInput);
+    const wb = await loadWorkbook(buf);
+
+    const s1 = wb.getWorksheet("Ringkasan Guru");
+    const s2 = wb.getWorksheet("Rekap per Kelas & Guru");
+    const s3 = wb.getWorksheet("Rekap per Siswa");
+    const s4 = wb.getWorksheet("Log Detail Absensi");
+
+    expect(s1).toBeDefined();
+    expect(s2).toBeDefined();
+    expect(s3).toBeDefined();
+    expect(s4).toBeDefined();
+
+    expect(String(s1?.getCell("A1").value)).toContain("Full Rekap Semua Guru");
+    expect((s1?.getCell("A5").fill as ExcelJS.FillPattern).fgColor?.argb).toBe(
+      "FF1E54C7"
+    );
+    expect(s1?.getCell("A7").value).toBe("TOTAL");
+    expect(s1?.getCell("G7").formula).toBe("SUM(G6:G6)");
+    expect(s2?.getCell("A7").value).toBe("TOTAL");
+    expect(s3?.getCell("J6").formula).toBe("SUM(F6:I6)");
+    expect(s3?.getCell("K6").formula).toBe("IF(J6=0,0,F6/J6)");
+    expect(s4?.getCell("G6").value).toBe("Ani Wijaya");
+  });
+
+  it("builds full teacher recap Excel workbook safely when empty", async () => {
+    const buf = await buildFullTeacherRecapWorkbookBuffer({
+      ...baseFullRecapInput,
+      mode: "TEACHER_FULL",
+      focusTeacherName: "Bu Sari",
+      focusTeacherUsername: "sari",
+      focusTeacherRole: "Wali Kelas",
+      teacherSummaries: [],
+      classRows: [],
+      studentRows: [],
+      detailLogs: [],
+    });
+    const wb = await loadWorkbook(buf);
+    expect(String(wb.getWorksheet("Ringkasan Guru")?.getCell("A1").value)).toContain(
+      "Full Rekap Guru: Bu Sari"
+    );
+    expect(String(wb.getWorksheet("Ringkasan Guru")?.getCell("A7").value)).toContain(
+      "Belum ada guru terdaftar"
+    );
+  });
+
+  it("builds full teacher recap PDFs for ALL_TEACHERS, TEACHER_FULL, and >1000 logs cap", () => {
+    const allBuf = buildFullTeacherRecapPdfBuffer(baseFullRecapInput);
+    const allText = allBuf.toString("latin1");
+    expect(allText.startsWith("%PDF-")).toBe(true);
+    expect(allText).toContain("FULL REKAP SEMUA GURU");
+    expect(allText).toContain("Rekap per Kelas & Bidang");
+    expect(allText).toContain("Kepala Sekolah");
+    expect(allText).toContain("Halaman 1 dari");
+
+    const singleLogs = Array.from({ length: 1005 }, (_, i) => ({
+      ...baseFullRecapInput.detailLogs[0],
+      studentName: `Siswa ${i + 1}`,
+    }));
+    const singleBuf = buildFullTeacherRecapPdfBuffer({
+      ...baseFullRecapInput,
+      mode: "TEACHER_FULL",
+      focusTeacherName: "Pak Budi",
+      focusTeacherUsername: "budi",
+      focusTeacherRole: "Wali Kelas & Bidang",
+      detailLogs: singleLogs,
+    });
+    const singleText = singleBuf.toString("latin1");
+    expect(singleText.startsWith("%PDF-")).toBe(true);
+    expect(singleText).toContain("FULL REKAP GURU \\(PAK BUDI\\)");
+    expect(singleText).toContain("+5 log lainnya tersedia lengkap di file Excel");
   });
 });

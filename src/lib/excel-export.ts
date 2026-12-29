@@ -664,3 +664,384 @@ export async function buildSchoolWorkbookBuffer(
   const arrayBuffer = await workbook.xlsx.writeBuffer();
   return Buffer.from(arrayBuffer);
 }
+
+export interface BuildFullTeacherRecapInput {
+  mode: "ALL_TEACHERS" | "TEACHER_FULL";
+  schoolName: string;
+  adminName: string;
+  startDate: string;
+  endDate: string;
+  dayCount: number;
+  focusTeacherName?: string;
+  focusTeacherUsername?: string;
+  focusTeacherRole?: string;
+  teacherSummaries: Array<{
+    name: string;
+    username: string;
+    roleLabel: string;
+    classCount: number;
+    classesLabel: string;
+    activeDays: number;
+    totalLogs: number;
+    hadir: number;
+    sakit: number;
+    izin: number;
+    alpa: number;
+    scanCount: number;
+    manualCount: number;
+    presentRate: number;
+  }>;
+  classRows: Array<{
+    teacherName: string;
+    roleLabel: string;
+    contextLabel: string;
+    classLabel: string;
+    activeStudentCount: number;
+    activeDays: number;
+    totalLogs: number;
+    hadir: number;
+    sakit: number;
+    izin: number;
+    alpa: number;
+    scanCount: number;
+    manualCount: number;
+    presentRate: number;
+  }>;
+  studentRows: Array<{
+    teacherName: string;
+    contextLabel: string;
+    classLabel: string;
+    nis: string;
+    studentName: string;
+    hadir: number;
+    sakit: number;
+    izin: number;
+    alpa: number;
+    totalLogs: number;
+    presentRate: number;
+  }>;
+  detailLogs: Array<{
+    date: string;
+    timeWib: string;
+    teacherName: string;
+    roleLabel: string;
+    classLabel: string;
+    nis: string;
+    studentName: string;
+    statusLabel: string;
+    methodLabel: string;
+    note: string;
+  }>;
+}
+
+function styleTotalRow(
+  row: ExcelJS.Row,
+  colCount: number,
+  centeredFromCol: number
+) {
+  row.height = 22;
+  for (let col = 1; col <= colCount; col++) {
+    const cell = row.getCell(col);
+    cell.font = { bold: true, size: 10, color: { argb: BRAND_BLUE_ARGB } };
+    cell.fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: BRAND_BLUE_TINT_ARGB },
+    };
+    cell.alignment = {
+      vertical: "middle",
+      horizontal: col >= centeredFromCol ? "center" : "left",
+    };
+    cell.border = THIN_BORDER;
+  }
+}
+
+export async function buildFullTeacherRecapWorkbookBuffer(
+  input: BuildFullTeacherRecapInput
+): Promise<Buffer> {
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = input.adminName;
+  workbook.created = new Date();
+
+  const headingSuffix =
+    input.mode === "TEACHER_FULL" && input.focusTeacherName
+      ? `Full Rekap Guru: ${input.focusTeacherName}`
+      : "Full Rekap Semua Guru";
+  const metaLines = [
+    ...(input.mode === "TEACHER_FULL" && input.focusTeacherName
+      ? [
+          `Guru: ${input.focusTeacherName}${input.focusTeacherUsername ? ` (@${input.focusTeacherUsername})` : ""} | Peran: ${input.focusTeacherRole ?? "-"}`,
+        ]
+      : []),
+    `Periode: ${input.startDate} s.d. ${input.endDate} (${input.dayCount} hari)`,
+    `Dicetak oleh Admin: ${input.adminName}`,
+  ];
+  const headerRowIdx = metaLines.length + 3;
+
+  // Sheet 1: Ringkasan Guru
+  const s1 = workbook.addWorksheet("Ringkasan Guru", {
+    views: [{ state: "frozen", ySplit: headerRowIdx }],
+    pageSetup: PRINT_PAGE_SETUP,
+  });
+  writeTitleBlock(s1, `${input.schoolName} - ${headingSuffix}`, metaLines);
+  const s1Cols = [
+    { header: "Nama Guru", width: 26 },
+    { header: "Username", width: 16 },
+    { header: "Peran", width: 20 },
+    { header: "Jml Kelas", width: 11 },
+    { header: "Kelas / Bidang", width: 34 },
+    { header: "Hari Aktif", width: 11 },
+    { header: "Total Log", width: 11 },
+    { header: "Hadir", width: 9 },
+    { header: "Sakit", width: 9 },
+    { header: "Izin", width: 9 },
+    { header: "Alpa", width: 9 },
+    { header: "Scan Barcode", width: 13 },
+    { header: "Input Manual", width: 13 },
+    { header: "% Hadir", width: 11 },
+  ];
+  s1.columns = s1Cols.map((c) => ({ width: c.width }));
+  const s1Header = s1.getRow(headerRowIdx);
+  s1Header.values = s1Cols.map((c) => c.header);
+  styleHeaderRow(s1Header, s1Cols.length);
+
+  if (input.teacherSummaries.length === 0) {
+    addEmptyNoticeRow(
+      s1,
+      headerRowIdx + 1,
+      s1Cols.length,
+      "Belum ada guru terdaftar pada rentang ini."
+    );
+  } else {
+    input.teacherSummaries.forEach((t, idx) => {
+      const rIdx = headerRowIdx + 1 + idx;
+      const row = s1.getRow(rIdx);
+      row.values = [
+        t.name,
+        t.username,
+        t.roleLabel,
+        t.classCount,
+        t.classesLabel,
+        t.activeDays,
+        t.totalLogs,
+        t.hadir,
+        t.sakit,
+        t.izin,
+        t.alpa,
+        t.scanCount,
+        t.manualCount,
+        { formula: `IF(G${rIdx}=0,0,H${rIdx}/G${rIdx})` },
+      ];
+      row.getCell(14).numFmt = "0%";
+      styleDataRow(row, s1Cols.length, [2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    });
+
+    const firstDataRow = headerRowIdx + 1;
+    const lastDataRow = headerRowIdx + input.teacherSummaries.length;
+    const totIdx = lastDataRow + 1;
+    const totRow = s1.getRow(totIdx);
+    totRow.getCell(1).value = "TOTAL";
+    totRow.getCell(4).value = {
+      formula: `SUM(D${firstDataRow}:D${lastDataRow})`,
+    };
+    for (let col = 7; col <= 13; col++) {
+      const letter = columnIndexToLetter(col);
+      totRow.getCell(col).value = {
+        formula: `SUM(${letter}${firstDataRow}:${letter}${lastDataRow})`,
+      };
+    }
+    totRow.getCell(14).value = {
+      formula: `IF(G${totIdx}=0,0,H${totIdx}/G${totIdx})`,
+    };
+    totRow.getCell(14).numFmt = "0%";
+    styleTotalRow(totRow, s1Cols.length, 4);
+  }
+
+  // Sheet 2: Rekap per Kelas & Guru
+  const s2 = workbook.addWorksheet("Rekap per Kelas & Guru", {
+    views: [{ state: "frozen", ySplit: headerRowIdx }],
+    pageSetup: PRINT_PAGE_SETUP,
+  });
+  writeTitleBlock(
+    s2,
+    `${input.schoolName} - Rekap per Kelas & Guru`,
+    metaLines
+  );
+  const s2Cols = [
+    { header: "Nama Guru", width: 24 },
+    { header: "Peran", width: 19 },
+    { header: "Tipe Sesi", width: 14 },
+    { header: "Kelas / Bidang", width: 28 },
+    { header: "Siswa Aktif", width: 12 },
+    { header: "Hari Aktif", width: 11 },
+    { header: "Total Log", width: 11 },
+    { header: "Hadir", width: 9 },
+    { header: "Sakit", width: 9 },
+    { header: "Izin", width: 9 },
+    { header: "Alpa", width: 9 },
+    { header: "Scan", width: 9 },
+    { header: "Manual", width: 9 },
+    { header: "% Hadir", width: 11 },
+  ];
+  s2.columns = s2Cols.map((c) => ({ width: c.width }));
+  const s2Header = s2.getRow(headerRowIdx);
+  s2Header.values = s2Cols.map((c) => c.header);
+  styleHeaderRow(s2Header, s2Cols.length);
+
+  if (input.classRows.length === 0) {
+    addEmptyNoticeRow(
+      s2,
+      headerRowIdx + 1,
+      s2Cols.length,
+      "Belum ada kelas atau penugasan guru."
+    );
+  } else {
+    input.classRows.forEach((c, idx) => {
+      const rIdx = headerRowIdx + 1 + idx;
+      const row = s2.getRow(rIdx);
+      row.values = [
+        c.teacherName,
+        c.roleLabel,
+        c.contextLabel,
+        c.classLabel,
+        c.activeStudentCount,
+        c.activeDays,
+        c.totalLogs,
+        c.hadir,
+        c.sakit,
+        c.izin,
+        c.alpa,
+        c.scanCount,
+        c.manualCount,
+        { formula: `IF(G${rIdx}=0,0,H${rIdx}/G${rIdx})` },
+      ];
+      row.getCell(14).numFmt = "0%";
+      styleDataRow(row, s2Cols.length, [2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    });
+
+    const firstDataRow = headerRowIdx + 1;
+    const lastDataRow = headerRowIdx + input.classRows.length;
+    const totIdx = lastDataRow + 1;
+    const totRow = s2.getRow(totIdx);
+    totRow.getCell(1).value = "TOTAL";
+    totRow.getCell(5).value = {
+      formula: `SUM(E${firstDataRow}:E${lastDataRow})`,
+    };
+    for (let col = 7; col <= 13; col++) {
+      const letter = columnIndexToLetter(col);
+      totRow.getCell(col).value = {
+        formula: `SUM(${letter}${firstDataRow}:${letter}${lastDataRow})`,
+      };
+    }
+    totRow.getCell(14).value = {
+      formula: `IF(G${totIdx}=0,0,H${totIdx}/G${totIdx})`,
+    };
+    totRow.getCell(14).numFmt = "0%";
+    styleTotalRow(totRow, s2Cols.length, 5);
+  }
+
+  // Sheet 3: Rekap per Siswa
+  const s3 = workbook.addWorksheet("Rekap per Siswa", {
+    views: [{ state: "frozen", ySplit: headerRowIdx }],
+    pageSetup: PRINT_PAGE_SETUP,
+  });
+  writeTitleBlock(s3, `${input.schoolName} - Rekap per Siswa`, metaLines);
+  const s3Cols = [
+    { header: "Guru", width: 24 },
+    { header: "Tipe Sesi", width: 14 },
+    { header: "Kelas / Bidang", width: 26 },
+    { header: "NIS", width: 14 },
+    { header: "Nama Siswa", width: 28 },
+    { header: "Hadir", width: 9 },
+    { header: "Sakit", width: 9 },
+    { header: "Izin", width: 9 },
+    { header: "Alpa", width: 9 },
+    { header: "Total Catatan", width: 13 },
+    { header: "% Hadir", width: 11 },
+  ];
+  s3.columns = s3Cols.map((c) => ({ width: c.width }));
+  const s3Header = s3.getRow(headerRowIdx);
+  s3Header.values = s3Cols.map((c) => c.header);
+  styleHeaderRow(s3Header, s3Cols.length);
+
+  if (input.studentRows.length === 0) {
+    addEmptyNoticeRow(
+      s3,
+      headerRowIdx + 1,
+      s3Cols.length,
+      "Belum ada data siswa pada kelas yang diampu."
+    );
+  } else {
+    input.studentRows.forEach((st, idx) => {
+      const rIdx = headerRowIdx + 1 + idx;
+      const row = s3.getRow(rIdx);
+      row.values = [
+        st.teacherName,
+        st.contextLabel,
+        st.classLabel,
+        st.nis,
+        st.studentName,
+        st.hadir,
+        st.sakit,
+        st.izin,
+        st.alpa,
+        { formula: `SUM(F${rIdx}:I${rIdx})` },
+        { formula: `IF(J${rIdx}=0,0,F${rIdx}/J${rIdx})` },
+      ];
+      row.getCell(11).numFmt = "0%";
+      styleDataRow(row, s3Cols.length, [2, 4, 6, 7, 8, 9, 10, 11]);
+    });
+  }
+
+  // Sheet 4: Log Detail Absensi
+  const s4 = workbook.addWorksheet("Log Detail Absensi", {
+    views: [{ state: "frozen", ySplit: headerRowIdx }],
+    pageSetup: PRINT_PAGE_SETUP,
+  });
+  writeTitleBlock(s4, `${input.schoolName} - Log Detail Absensi`, metaLines);
+  const s4Cols = [
+    { header: "Tanggal", width: 14 },
+    { header: "Waktu (WIB)", width: 13 },
+    { header: "Guru Pencatat", width: 24 },
+    { header: "Peran", width: 19 },
+    { header: "Kelas / Bidang", width: 26 },
+    { header: "NIS", width: 14 },
+    { header: "Nama Siswa", width: 28 },
+    { header: "Status", width: 12 },
+    { header: "Metode Input", width: 16 },
+    { header: "Keterangan", width: 32 },
+  ];
+  s4.columns = s4Cols.map((c) => ({ width: c.width }));
+  const s4Header = s4.getRow(headerRowIdx);
+  s4Header.values = s4Cols.map((c) => c.header);
+  styleHeaderRow(s4Header, s4Cols.length);
+
+  if (input.detailLogs.length === 0) {
+    addEmptyNoticeRow(
+      s4,
+      headerRowIdx + 1,
+      s4Cols.length,
+      "Belum ada log absensi pada rentang tanggal ini."
+    );
+  } else {
+    input.detailLogs.forEach((l, idx) => {
+      const row = s4.getRow(headerRowIdx + 1 + idx);
+      row.values = [
+        l.date,
+        l.timeWib,
+        l.teacherName,
+        l.roleLabel,
+        l.classLabel,
+        l.nis,
+        l.studentName,
+        l.statusLabel,
+        l.methodLabel,
+        l.note,
+      ];
+      styleDataRow(row, s4Cols.length, [1, 2, 4, 6, 8, 9]);
+    });
+  }
+
+  const arrayBuffer = await workbook.xlsx.writeBuffer();
+  return Buffer.from(arrayBuffer);
+}

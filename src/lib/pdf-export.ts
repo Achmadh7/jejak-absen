@@ -1,6 +1,7 @@
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { STATUS_LABELS } from "@/lib/attendance-rules";
+import type { BuildFullTeacherRecapInput } from "@/lib/excel-export";
 import type {
   AttendanceLog,
   AttendanceStatus,
@@ -631,6 +632,425 @@ export function buildSchoolSummaryPdfBuffer(
 
   const lastY = getLastTableY(doc, 60);
   appendPrincipalSignatures(doc, lastY, formattedDate);
+  appendPageFooters(doc, printedAt);
+
+  return Buffer.from(doc.output("arraybuffer"));
+}
+
+const MAX_PDF_DETAIL_LOGS = 1000;
+
+export function buildFullTeacherRecapPdfBuffer(
+  input: BuildFullTeacherRecapInput
+): Buffer {
+  const doc = new jsPDF({
+    orientation: "landscape",
+    unit: "mm",
+    format: "a4",
+  });
+
+  const printedAt = formatPrintedAtWib();
+  const periodLabel = `${formatDateId(input.startDate)} s.d. ${formatDateId(input.endDate)} (${input.dayCount} hari)`;
+  const isSingle = input.mode === "TEACHER_FULL" && Boolean(input.focusTeacherName);
+  const titleLine = isSingle
+    ? `JEJAK ABSEN - FULL REKAP GURU (${input.focusTeacherName!.toUpperCase()})`
+    : `JEJAK ABSEN - FULL REKAP SEMUA GURU (${input.schoolName.toUpperCase()})`;
+
+  doc.setTextColor(...BRAND_BLUE_RGB);
+  doc.setFontSize(13.5);
+  doc.setFont("helvetica", "bold");
+  doc.text(titleLine, 14, 14);
+
+  doc.setTextColor(15, 23, 42);
+  doc.setFontSize(9.5);
+  doc.setFont("helvetica", "normal");
+  let ruleY = 23;
+  if (isSingle) {
+    doc.text(
+      `Sekolah: ${input.schoolName}  |  Guru: ${input.focusTeacherName} (@${input.focusTeacherUsername ?? "-"})  |  Peran: ${input.focusTeacherRole ?? "-"}`,
+      14,
+      20
+    );
+    doc.text(
+      `Periode: ${periodLabel}  |  Dicetak oleh Admin: ${input.adminName}`,
+      14,
+      25
+    );
+    ruleY = 28;
+  } else {
+    doc.text(
+      `Periode: ${periodLabel}  |  Dicetak oleh Admin: ${input.adminName}`,
+      14,
+      20
+    );
+  }
+  drawHeaderRule(doc, ruleY, 14);
+
+  // 1. Ringkasan Guru
+  doc.setFontSize(10.5);
+  doc.setFont("helvetica", "bold");
+  doc.text("1. Ringkasan Aktivitas Guru", 14, ruleY + 7);
+
+  const totalTeachersLogs = input.teacherSummaries.reduce(
+    (sum, t) => sum + t.totalLogs,
+    0
+  );
+  const totalTeachersHadir = input.teacherSummaries.reduce(
+    (sum, t) => sum + t.hadir,
+    0
+  );
+  const totalTeachersSakit = input.teacherSummaries.reduce(
+    (sum, t) => sum + t.sakit,
+    0
+  );
+  const totalTeachersIzin = input.teacherSummaries.reduce(
+    (sum, t) => sum + t.izin,
+    0
+  );
+  const totalTeachersAlpa = input.teacherSummaries.reduce(
+    (sum, t) => sum + t.alpa,
+    0
+  );
+  const totalTeachersScan = input.teacherSummaries.reduce(
+    (sum, t) => sum + t.scanCount,
+    0
+  );
+  const totalTeachersManual = input.teacherSummaries.reduce(
+    (sum, t) => sum + t.manualCount,
+    0
+  );
+  const totalTeachersClasses = input.teacherSummaries.reduce(
+    (sum, t) => sum + t.classCount,
+    0
+  );
+  const totalTeachersPct =
+    totalTeachersLogs > 0
+      ? `${Math.round((totalTeachersHadir / totalTeachersLogs) * 100)}%`
+      : "0%";
+
+  const s1Body =
+    input.teacherSummaries.length > 0
+      ? [
+          ...input.teacherSummaries.map((t) => [
+            t.name,
+            `@${t.username}`,
+            t.roleLabel,
+            String(t.classCount),
+            t.classesLabel,
+            String(t.activeDays),
+            String(t.totalLogs),
+            String(t.hadir),
+            String(t.sakit),
+            String(t.izin),
+            String(t.alpa),
+            `${t.scanCount}/${t.manualCount}`,
+            `${t.presentRate}%`,
+          ]),
+          [
+            "TOTAL",
+            "-",
+            "-",
+            String(totalTeachersClasses),
+            "-",
+            "-",
+            String(totalTeachersLogs),
+            String(totalTeachersHadir),
+            String(totalTeachersSakit),
+            String(totalTeachersIzin),
+            String(totalTeachersAlpa),
+            `${totalTeachersScan}/${totalTeachersManual}`,
+            totalTeachersPct,
+          ],
+        ]
+      : [
+          [
+            "Belum ada guru terdaftar",
+            "-",
+            "-",
+            "0",
+            "-",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0/0",
+            "0%",
+          ],
+        ];
+
+  autoTable(doc, {
+    startY: ruleY + 10,
+    margin: { left: 14, right: 14, bottom: 16 },
+    head: [
+      [
+        "Nama Guru",
+        "Username",
+        "Peran",
+        "Kls",
+        "Kelas / Bidang",
+        "Hari",
+        "Log",
+        "H",
+        "S",
+        "I",
+        "A",
+        "Scan/Man",
+        "% H",
+      ],
+    ],
+    body: s1Body,
+    styles: { fontSize: 7.5, cellPadding: 1.8, valign: "middle" },
+    headStyles: { fillColor: BRAND_BLUE_RGB, textColor: 255, halign: "center" },
+    columnStyles: {
+      1: { halign: "center", cellWidth: 20 },
+      2: { halign: "center", cellWidth: 26 },
+      3: { halign: "center", cellWidth: 10 },
+      5: { halign: "center", cellWidth: 11 },
+      6: { halign: "center", cellWidth: 12 },
+      7: { halign: "center", cellWidth: 10 },
+      8: { halign: "center", cellWidth: 10 },
+      9: { halign: "center", cellWidth: 10 },
+      10: { halign: "center", cellWidth: 10 },
+      11: { halign: "center", cellWidth: 18 },
+      12: { halign: "center", cellWidth: 12 },
+    },
+    didParseCell: (hookData) => {
+      if (
+        hookData.section === "body" &&
+        input.teacherSummaries.length > 0 &&
+        hookData.row.index === s1Body.length - 1
+      ) {
+        hookData.cell.styles.fillColor = [234, 241, 255];
+        hookData.cell.styles.textColor = BRAND_BLUE_RGB;
+        hookData.cell.styles.fontStyle = "bold";
+      }
+    },
+  });
+
+  // 2. Rekap per Kelas & Bidang
+  const afterS1Y = getLastTableY(doc, 60);
+  if (afterS1Y > 150) doc.addPage();
+  const s2HeadingY = afterS1Y > 150 ? 16 : afterS1Y + 9;
+  doc.setFontSize(10.5);
+  doc.setFont("helvetica", "bold");
+  doc.setTextColor(15, 23, 42);
+  doc.text("2. Rekap per Kelas & Bidang (Wali & Guru Bidang)", 14, s2HeadingY);
+
+  autoTable(doc, {
+    startY: s2HeadingY + 3,
+    margin: { left: 14, right: 14, bottom: 16 },
+    head: [
+      [
+        "Guru",
+        "Tipe Sesi",
+        "Kelas / Bidang",
+        "Siswa",
+        "Hari",
+        "Log",
+        "H",
+        "S",
+        "I",
+        "A",
+        "Scan/Man",
+        "% H",
+      ],
+    ],
+    body:
+      input.classRows.length > 0
+        ? input.classRows.map((c) => [
+            c.teacherName,
+            c.contextLabel,
+            c.classLabel,
+            String(c.activeStudentCount),
+            String(c.activeDays),
+            String(c.totalLogs),
+            String(c.hadir),
+            String(c.sakit),
+            String(c.izin),
+            String(c.alpa),
+            `${c.scanCount}/${c.manualCount}`,
+            `${c.presentRate}%`,
+          ])
+        : [
+            [
+              "-",
+              "-",
+              "Belum ada kelas atau penugasan guru",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0/0",
+              "0%",
+            ],
+          ],
+    styles: { fontSize: 7.5, cellPadding: 1.8, valign: "middle" },
+    headStyles: { fillColor: BRAND_BLUE_RGB, textColor: 255, halign: "center" },
+    columnStyles: {
+      1: { halign: "center", cellWidth: 22 },
+      3: { halign: "center", cellWidth: 13 },
+      4: { halign: "center", cellWidth: 11 },
+      5: { halign: "center", cellWidth: 12 },
+      6: { halign: "center", cellWidth: 10 },
+      7: { halign: "center", cellWidth: 10 },
+      8: { halign: "center", cellWidth: 10 },
+      9: { halign: "center", cellWidth: 10 },
+      10: { halign: "center", cellWidth: 18 },
+      11: { halign: "center", cellWidth: 12 },
+    },
+  });
+
+  // 3. Rekap per Siswa
+  doc.addPage();
+  doc.setFontSize(10.5);
+  doc.setFont("helvetica", "bold");
+  doc.text("3. Rekap Kehadiran per Siswa", 14, 16);
+
+  autoTable(doc, {
+    startY: 19,
+    margin: { left: 14, right: 14, bottom: 16 },
+    head: [
+      [
+        "Guru",
+        "Tipe Sesi",
+        "Kelas / Bidang",
+        "NIS",
+        "Nama Siswa",
+        "H",
+        "S",
+        "I",
+        "A",
+        "Total",
+        "% H",
+      ],
+    ],
+    body:
+      input.studentRows.length > 0
+        ? input.studentRows.map((st) => [
+            st.teacherName,
+            st.contextLabel,
+            st.classLabel,
+            st.nis,
+            st.studentName,
+            String(st.hadir),
+            String(st.sakit),
+            String(st.izin),
+            String(st.alpa),
+            String(st.totalLogs),
+            `${st.presentRate}%`,
+          ])
+        : [
+            [
+              "-",
+              "-",
+              "-",
+              "-",
+              "Belum ada data siswa pada kelas yang diampu",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0%",
+            ],
+          ],
+    styles: { fontSize: 7.5, cellPadding: 1.7, valign: "middle" },
+    headStyles: { fillColor: BRAND_BLUE_RGB, textColor: 255, halign: "center" },
+    columnStyles: {
+      1: { halign: "center", cellWidth: 20 },
+      3: { halign: "center", cellWidth: 22 },
+      5: { halign: "center", cellWidth: 11 },
+      6: { halign: "center", cellWidth: 11 },
+      7: { halign: "center", cellWidth: 11 },
+      8: { halign: "center", cellWidth: 11 },
+      9: { halign: "center", cellWidth: 13 },
+      10: { halign: "center", cellWidth: 13 },
+    },
+  });
+
+  // 4. Log Detail Absensi
+  doc.addPage();
+  doc.setFontSize(10.5);
+  doc.setFont("helvetica", "bold");
+  doc.text("4. Log Detail Scan Barcode & Input Manual", 14, 16);
+
+  const visibleLogs = input.detailLogs.slice(0, MAX_PDF_DETAIL_LOGS);
+  const omittedCount = Math.max(0, input.detailLogs.length - visibleLogs.length);
+  const logBody =
+    visibleLogs.length > 0
+      ? visibleLogs.map((l) => [
+          l.date,
+          l.timeWib,
+          l.teacherName,
+          l.classLabel,
+          l.nis,
+          l.studentName,
+          l.statusLabel,
+          l.methodLabel,
+          l.note || "-",
+        ])
+      : [
+          [
+            "-",
+            "-",
+            "-",
+            "-",
+            "-",
+            "Belum ada log absensi pada rentang tanggal ini",
+            "-",
+            "-",
+            "-",
+          ],
+        ];
+
+  if (omittedCount > 0) {
+    logBody.push([
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      `+${omittedCount} log lainnya tersedia lengkap di file Excel (.xlsx)`,
+      "-",
+      "-",
+      "-",
+    ]);
+  }
+
+  autoTable(doc, {
+    startY: 19,
+    margin: { left: 14, right: 14, bottom: 16 },
+    head: [
+      [
+        "Tanggal",
+        "Jam",
+        "Guru Pencatat",
+        "Kelas / Bidang",
+        "NIS",
+        "Nama Siswa",
+        "Status",
+        "Metode",
+        "Keterangan",
+      ],
+    ],
+    body: logBody,
+    styles: { fontSize: 7.3, cellPadding: 1.6, valign: "middle" },
+    headStyles: { fillColor: BRAND_BLUE_RGB, textColor: 255, halign: "center" },
+    columnStyles: {
+      0: { halign: "center", cellWidth: 21 },
+      1: { halign: "center", cellWidth: 18 },
+      4: { halign: "center", cellWidth: 20 },
+      6: { halign: "center", cellWidth: 16 },
+      7: { halign: "center", cellWidth: 22 },
+    },
+  });
+
+  const lastY = getLastTableY(doc, 60);
+  appendPrincipalSignatures(doc, lastY, formatDateId(input.endDate));
   appendPageFooters(doc, printedAt);
 
   return Buffer.from(doc.output("arraybuffer"));

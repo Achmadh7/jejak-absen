@@ -168,6 +168,13 @@ export default function AdminDashboardPage() {
   const [dateStr, setDateStr] = useState(() =>
     getDateStringInTimeZone(new Date())
   );
+  const [recapStartDate, setRecapStartDate] = useState(
+    () => `${getDateStringInTimeZone(new Date()).slice(0, 7)}-01`
+  );
+  const [recapEndDate, setRecapEndDate] = useState(() =>
+    getDateStringInTimeZone(new Date())
+  );
+  const [recapTeacherId, setRecapTeacherId] = useState("");
   const [rangeDays, setRangeDays] = useState<7 | 14 | 30>(7);
   const [refreshTick, setRefreshTick] = useState(0);
 
@@ -664,6 +671,51 @@ export default function AdminDashboardPage() {
     selectedTeacherId && selectedClassId
       ? `/api/admin/export/pdf?scope=TEACHER&teacherId=${encodeURIComponent(selectedTeacherId)}&classId=${encodeURIComponent(selectedClassId)}&month=${activeMonthNum}&year=${activeYearNum}`
       : null;
+
+  const effectiveRecapTeacherId =
+    recapTeacherId || selectedTeacherId || overview?.teachers[0]?.teacher.id || "";
+  const recapRangeMs =
+    recapStartDate && recapEndDate
+      ? Date.parse(`${recapEndDate}T00:00:00Z`) -
+        Date.parse(`${recapStartDate}T00:00:00Z`)
+      : Number.NaN;
+  const recapDayCount = Number.isFinite(recapRangeMs)
+    ? Math.floor(recapRangeMs / 86_400_000) + 1
+    : 0;
+  const recapRangeError = !recapStartDate || !recapEndDate
+    ? "Pilih tanggal mulai dan tanggal selesai."
+    : recapDayCount <= 0
+      ? "Tanggal mulai tidak boleh lebih besar dari tanggal selesai."
+      : recapDayCount > 366
+        ? "Rentang tanggal maksimal 366 hari."
+        : null;
+
+  const fullAllTeachersExcelUrl = !recapRangeError
+    ? `/api/admin/export/excel?scope=ALL_TEACHERS&startDate=${encodeURIComponent(recapStartDate)}&endDate=${encodeURIComponent(recapEndDate)}`
+    : null;
+  const fullAllTeachersPdfUrl = !recapRangeError
+    ? `/api/admin/export/pdf?scope=ALL_TEACHERS&startDate=${encodeURIComponent(recapStartDate)}&endDate=${encodeURIComponent(recapEndDate)}`
+    : null;
+  const fullOneTeacherExcelUrl =
+    !recapRangeError && effectiveRecapTeacherId
+      ? `/api/admin/export/excel?scope=TEACHER_FULL&teacherId=${encodeURIComponent(effectiveRecapTeacherId)}&startDate=${encodeURIComponent(recapStartDate)}&endDate=${encodeURIComponent(recapEndDate)}`
+      : null;
+  const fullOneTeacherPdfUrl =
+    !recapRangeError && effectiveRecapTeacherId
+      ? `/api/admin/export/pdf?scope=TEACHER_FULL&teacherId=${encodeURIComponent(effectiveRecapTeacherId)}&startDate=${encodeURIComponent(recapStartDate)}&endDate=${encodeURIComponent(recapEndDate)}`
+      : null;
+
+  function applyRecapPreset(daysBack: number | "month") {
+    if (daysBack === "month") {
+      setRecapStartDate(`${dateStr.slice(0, 7)}-01`);
+      setRecapEndDate(dateStr);
+      return;
+    }
+    const base = new Date(`${dateStr}T00:00:00Z`);
+    base.setUTCDate(base.getUTCDate() - daysBack);
+    setRecapStartDate(base.toISOString().slice(0, 10));
+    setRecapEndDate(dateStr);
+  }
 
   return (
     <div className="jh-admin flex min-h-screen gap-3 overflow-x-clip bg-[var(--md-surface)] p-3 text-[var(--md-on-surface)] md:gap-4">
@@ -1983,6 +2035,216 @@ export default function AdminDashboardPage() {
                           : "Pilih guru yang memiliki kelas untuk mengunduh laporan bulanan per guru."}
                       </p>
                     )}
+                  </div>
+
+                  {/* Row 3: Full Rekap Guru (Rentang Tanggal Bebas) */}
+                  <div className="space-y-4 p-4 sm:p-5">
+                    <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+                      <div className="min-w-0 space-y-1.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="text-sm font-bold text-[var(--md-on-surface)]">
+                            Full Rekap Guru (Rentang Tanggal)
+                          </h3>
+                          {!recapRangeError && (
+                            <span className="whitespace-nowrap rounded-md border border-[#D6E4FF] bg-[#EAF1FF] px-2 py-0.5 text-[11px] font-semibold text-[#1E54C7] tabular-nums">
+                              {recapDayCount} hari
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs leading-relaxed text-[var(--md-on-surface-variant)]">
+                          Menggabungkan ringkasan guru, semua kelas Wali &amp; Bidang, rekap per siswa, dan log detail (Excel 4 sheet / PDF multi-bagian).
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => applyRecapPreset(6)}
+                          className="min-h-[32px] rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3 text-[11px] font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
+                        >
+                          7 Hari
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => applyRecapPreset(29)}
+                          className="min-h-[32px] rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3 text-[11px] font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
+                        >
+                          30 Hari
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => applyRecapPreset("month")}
+                          className="min-h-[32px] rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3 text-[11px] font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
+                        >
+                          Bulan Ini
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="grid max-w-xl grid-cols-1 gap-2.5 sm:grid-cols-2">
+                      <div>
+                        <span className="mb-1 block text-[11px] font-semibold text-[var(--md-on-surface-variant)]">
+                          Dari Tanggal
+                        </span>
+                        <CouiDatePicker
+                          value={recapStartDate}
+                          onChange={setRecapStartDate}
+                          ariaLabel="Pilih tanggal mulai full rekap guru"
+                        />
+                      </div>
+                      <div>
+                        <span className="mb-1 block text-[11px] font-semibold text-[var(--md-on-surface-variant)]">
+                          Sampai Tanggal
+                        </span>
+                        <CouiDatePicker
+                          value={recapEndDate}
+                          onChange={setRecapEndDate}
+                          ariaLabel="Pilih tanggal selesai full rekap guru"
+                        />
+                      </div>
+                    </div>
+
+                    {recapRangeError && (
+                      <CouiTopTips tone="danger" message={recapRangeError} />
+                    )}
+
+                    <div className="space-y-3 rounded-[20px] bg-[var(--md-surface)] p-3.5 sm:p-4">
+                      {/* Sub-row A: Full Rekap Semua Guru */}
+                      <div className="flex flex-col gap-3 border-b border-[var(--md-outline-variant)] pb-3 lg:flex-row lg:items-center lg:justify-between">
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-[var(--md-on-surface)]">
+                            Semua Guru (Seluruh Kelas &amp; Bidang)
+                          </p>
+                          <p className="mt-0.5 text-[11.5px] text-[var(--md-on-surface-variant)]">
+                            Satu file lengkap untuk{" "}
+                            <strong className="font-semibold tabular-nums text-[var(--md-on-surface)]">
+                              {overview?.schoolTotals.totalTeachers ?? 0}
+                            </strong>{" "}
+                            guru aktif dari {recapStartDate} s.d. {recapEndDate}.
+                          </p>
+                        </div>
+                        <div
+                          role="group"
+                          aria-label="Ekspor full rekap semua guru"
+                          className="flex shrink-0 flex-wrap items-center gap-2"
+                        >
+                          {fullAllTeachersExcelUrl && fullAllTeachersPdfUrl ? (
+                            <>
+                              <a
+                                href={fullAllTeachersExcelUrl}
+                                className={primaryActionClass}
+                              >
+                                <FileSpreadsheet className="h-4 w-4 shrink-0" />
+                                <span>Excel (.xlsx)</span>
+                              </a>
+                              <a
+                                href={fullAllTeachersPdfUrl}
+                                className={secondaryActionClass}
+                              >
+                                <FileText className="h-4 w-4 shrink-0" />
+                                <span>PDF (.pdf)</span>
+                              </a>
+                            </>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                disabled
+                                className={`${primaryActionClass} cursor-not-allowed opacity-50 hover:opacity-50`}
+                              >
+                                <FileSpreadsheet className="h-4 w-4 shrink-0" />
+                                <span>Excel (.xlsx)</span>
+                              </button>
+                              <button
+                                type="button"
+                                disabled
+                                className={`${secondaryActionClass} cursor-not-allowed opacity-50 hover:border-[var(--md-outline-variant)] hover:text-[var(--md-on-surface)]`}
+                              >
+                                <FileText className="h-4 w-4 shrink-0" />
+                                <span>PDF (.pdf)</span>
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Sub-row B: Full Rekap 1 Guru Terpilih */}
+                      <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+                        <div className="min-w-0 flex-1 space-y-2">
+                          <div>
+                            <p className="text-xs font-bold text-[var(--md-on-surface)]">
+                              1 Guru Terpilih (Semua Kelas Wali &amp; Bidang)
+                            </p>
+                            <p className="mt-0.5 text-[11.5px] text-[var(--md-on-surface-variant)]">
+                              Otomatis menggabungkan seluruh sesi Wali Kelas dan Guru Bidang yang diampu guru tersebut.
+                            </p>
+                          </div>
+                          <div className="max-w-xs">
+                            <label
+                              htmlFor="export-full-teacher-select"
+                              className="sr-only"
+                            >
+                              Pilih guru untuk full rekap
+                            </label>
+                            <CouiSelect
+                              id="export-full-teacher-select"
+                              ariaLabel="Pilih guru untuk full rekap"
+                              value={hasTeachers ? effectiveRecapTeacherId : ""}
+                              disabled={!hasTeachers}
+                              placeholder="Belum ada guru terdaftar"
+                              onChange={setRecapTeacherId}
+                              options={(overview?.teachers ?? []).map((item) => ({
+                                value: item.teacher.id,
+                                label: `${item.teacher.name} (${item.classes.length} kelas)`,
+                              }))}
+                            />
+                          </div>
+                        </div>
+                        <div
+                          role="group"
+                          aria-label="Ekspor full rekap satu guru"
+                          className="flex shrink-0 flex-wrap items-center gap-2"
+                        >
+                          {fullOneTeacherExcelUrl && fullOneTeacherPdfUrl ? (
+                            <>
+                              <a
+                                href={fullOneTeacherExcelUrl}
+                                className={primaryActionClass}
+                              >
+                                <FileSpreadsheet className="h-4 w-4 shrink-0" />
+                                <span>Excel (.xlsx)</span>
+                              </a>
+                              <a
+                                href={fullOneTeacherPdfUrl}
+                                className={secondaryActionClass}
+                              >
+                                <FileText className="h-4 w-4 shrink-0" />
+                                <span>PDF (.pdf)</span>
+                              </a>
+                            </>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                disabled
+                                className={`${primaryActionClass} cursor-not-allowed opacity-50 hover:opacity-50`}
+                              >
+                                <FileSpreadsheet className="h-4 w-4 shrink-0" />
+                                <span>Excel (.xlsx)</span>
+                              </button>
+                              <button
+                                type="button"
+                                disabled
+                                className={`${secondaryActionClass} cursor-not-allowed opacity-50 hover:border-[var(--md-outline-variant)] hover:text-[var(--md-on-surface)]`}
+                              >
+                                <FileText className="h-4 w-4 shrink-0" />
+                                <span>PDF (.pdf)</span>
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </section>
               );

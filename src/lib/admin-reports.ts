@@ -4,6 +4,8 @@ import {
   formatTeacherClassLabel,
   STATUS_LABELS,
 } from "@/lib/attendance-rules";
+import type { BuildFullTeacherRecapInput } from "@/lib/excel-export";
+import { isValidIsoDate } from "@/lib/parent-registration";
 import type {
   AdminProfile,
   AttendanceLog,
@@ -49,22 +51,422 @@ export async function fetchPaginatedLogsBySessions(
 ): Promise<AttendanceLog[]> {
   if (sessionIds.length === 0) return [];
   const logs: AttendanceLog[] = [];
+  const idChunkSize = 200;
+  const pageSize = 1000;
+
+  for (let i = 0; i < sessionIds.length; i += idChunkSize) {
+    const chunk = sessionIds.slice(i, i + idChunkSize);
+    let from = 0;
+
+    while (true) {
+      const { data } = await supabase
+        .from("attendance_logs")
+        .select("*")
+        .in("session_id", chunk)
+        .range(from, from + pageSize - 1);
+      if (!data || data.length === 0) break;
+      logs.push(...(data as AttendanceLog[]));
+      if (data.length < pageSize) break;
+      from += pageSize;
+    }
+  }
+
+  return logs;
+}
+
+export function validateDateRange(
+  startDate: string,
+  endDate: string,
+  maxDays = 366
+):
+  | { ok: true; startDate: string; endDate: string; dayCount: number }
+  | { ok: false; error: string } {
+  const start = startDate.trim();
+  const end = endDate.trim();
+  if (!isValidIsoDate(start) || !isValidIsoDate(end)) {
+    return {
+      ok: false,
+      error: "Format tanggal mulai dan selesai harus YYYY-MM-DD yang valid.",
+    };
+  }
+  const startMs = Date.parse(`${start}T00:00:00Z`);
+  const endMs = Date.parse(`${end}T00:00:00Z`);
+  if (startMs > endMs) {
+    return {
+      ok: false,
+      error: "Tanggal mulai tidak boleh lebih besar dari tanggal selesai.",
+    };
+  }
+  const dayCount = Math.floor((endMs - startMs) / 86_400_000) + 1;
+  if (dayCount > maxDays) {
+    return {
+      ok: false,
+      error: `Rentang tanggal maksimal ${maxDays} hari.`,
+    };
+  }
+  return { ok: true, startDate: start, endDate: end, dayCount };
+}
+
+async function fetchPaginatedSessionsInRange(
+  supabase: SupabaseClient,
+  startDate: string,
+  endDate: string,
+  teacherId?: string
+): Promise<{ sessions: AttendanceSession[]; error: string | null }> {
+  const sessions: AttendanceSession[] = [];
   const pageSize = 1000;
   let from = 0;
 
   while (true) {
-    const { data } = await supabase
-      .from("attendance_logs")
+    let query = supabase
+      .from("attendance_sessions")
       .select("*")
-      .in("session_id", sessionIds)
+      .gte("session_date", startDate)
+      .lte("session_date", endDate)
+      .order("session_date", { ascending: false })
       .range(from, from + pageSize - 1);
+
+    if (teacherId) {
+      query = query.eq("teacher_id", teacherId);
+    }
+
+    const { data, error } = await query;
+    if (error) {
+      return { sessions: [], error: error.message };
+    }
     if (!data || data.length === 0) break;
-    logs.push(...(data as AttendanceLog[]));
+    sessions.push(...(data as AttendanceSession[]));
     if (data.length < pageSize) break;
     from += pageSize;
   }
 
-  return logs;
+  return { sessions, error: null };
+}
+
+export async function buildFullTeacherRecapSnapshot(
+  supabase: SupabaseClient,
+  admin: AdminProfile,
+  params: {
+    startDate: string;
+    endDate: string;
+    dayCount: number;
+    teacherId?: string;
+  }
+): Promise<
+  | { ok: false; status: number; error: string }
+  | { ok: true; data: BuildFullTeacherRecapInput; targetTeacher?: TeacherProfile }
+> {
+  const teacherQuery = params.teacherId
+    ? supabase.from("teachers").select("*").eq("id", params.teacherId)
+    : supabase.from("teachers").select("*").order("name", { ascending: true });
+
+  const classesQuery = params.teacherId
+    ? supabase
+        .from("teacher_classes")
+        .select("*")
+        .eq("teacher_id", params.teacherId)
+        .order("context_type", { ascending: true })
+        .order("grade_level", { ascending: true })
+        .order("class_name", { ascending: true })
+    : supabase
+        .from("teacher_classes")
+        .select("*")
+        .order("context_type", { ascending: true })
+        .order("grade_level", { ascending: true })
+        .order("class_name", { ascending: true });
+
+  const [
+    { data: teachersData, error: tErr },
+    { data: classesData, error: cErr },
+    { data: studentsData, error: sErr },
+    sessionsRes,
+  ] = await Promise.all([
+    teacherQuery,
+    classesQuery,
+    supabase
+      .from("students")
+      .select("*")
+      .order("grade_level", { ascending: true })
+      .order("full_name", { ascending: true }),
+    fetchPaginatedSessionsInRange(
+      supabase,
+      params.startDate,
+      params.endDate,
+      params.teacherId
+    ),
+  ]);
+
+  if (tErr || cErr || sErr || sessionsRes.error) {
+    return {
+      ok: false,
+      status: 500,
+      error:
+        tErr?.message ??
+        cErr?.message ??
+        sErr?.message ??
+        sessionsRes.error ??
+        "Gagal memuat data full rekap guru.",
+    };
+  }
+
+  const teachers = (teachersData as TeacherProfile[] | null) ?? [];
+  if (params.teacherId && teachers.length === 0) {
+    return {
+      ok: false,
+      status: 404,
+      error: "Akun guru yang dipilih tidak ditemukan.",
+    };
+  }
+
+  const allClasses = (classesData as TeacherClass[] | null) ?? [];
+  const allStudentsRaw = (studentsData as StudentRecord[] | null) ?? [];
+  const sessions = sessionsRes.sessions;
+
+  const logs = await fetchPaginatedLogsBySessions(
+    supabase,
+    sessions.map((s) => s.id)
+  );
+
+  const teacherById = new Map(teachers.map((t) => [t.id, t]));
+  const teacherClassById = new Map(allClasses.map((tc) => [tc.id, tc]));
+  const studentById = new Map(allStudentsRaw.map((s) => [s.id, s]));
+  const sessionById = new Map(sessions.map((s) => [s.id, s]));
+
+  const classesByTeacher = new Map<string, TeacherClass[]>();
+  for (const tc of allClasses) {
+    const arr = classesByTeacher.get(tc.teacher_id) ?? [];
+    arr.push(tc);
+    classesByTeacher.set(tc.teacher_id, arr);
+  }
+
+  const activeStudentsBySchoolClass = new Map<string, StudentRecord[]>();
+  for (const stu of allStudentsRaw) {
+    if (!stu.is_active) continue;
+    const arr = activeStudentsBySchoolClass.get(stu.school_class_id) ?? [];
+    arr.push(stu);
+    activeStudentsBySchoolClass.set(stu.school_class_id, arr);
+  }
+
+  const logsByTeacherClass = new Map<
+    string,
+    Array<AttendanceLog & { session_date: string }>
+  >();
+  for (const log of logs) {
+    const ses = sessionById.get(log.session_id);
+    if (!ses) continue;
+    const key = `${ses.teacher_id}:${ses.class_id}`;
+    const arr = logsByTeacherClass.get(key) ?? [];
+    arr.push({ ...log, session_date: ses.session_date });
+    logsByTeacherClass.set(key, arr);
+  }
+
+  const teacherSummaries: BuildFullTeacherRecapInput["teacherSummaries"] = [];
+  const classRows: BuildFullTeacherRecapInput["classRows"] = [];
+  const studentRows: BuildFullTeacherRecapInput["studentRows"] = [];
+
+  for (const teacher of teachers) {
+    const roleLabel = ROLE_LABEL[teacher.role_type] ?? teacher.role_type;
+    const assigned = classesByTeacher.get(teacher.id) ?? [];
+    const teacherActiveDates = new Set<string>();
+
+    let tTotalLogs = 0;
+    let tHadir = 0;
+    let tSakit = 0;
+    let tIzin = 0;
+    let tAlpa = 0;
+    let tScan = 0;
+    let tManual = 0;
+
+    for (const tc of assigned) {
+      const classLabel = formatTeacherClassLabel(tc);
+      const contextLabel =
+        tc.context_type === "HOMEROOM" ? "Wali Kelas" : "Guru Bidang";
+      const tcLogs = logsByTeacherClass.get(`${teacher.id}:${tc.id}`) ?? [];
+      const activeStudents =
+        activeStudentsBySchoolClass.get(tc.school_class_id) ?? [];
+      const activeStudentIds = new Set(activeStudents.map((s) => s.id));
+
+      const classActiveDates = new Set<string>();
+      const countsByStudent = new Map<
+        string,
+        { h: number; s: number; i: number; a: number }
+      >();
+
+      let cHadir = 0;
+      let cSakit = 0;
+      let cIzin = 0;
+      let cAlpa = 0;
+      let cScan = 0;
+      let cManual = 0;
+
+      for (const l of tcLogs) {
+        classActiveDates.add(l.session_date);
+        teacherActiveDates.add(l.session_date);
+
+        if (l.input_method === "BARCODE_SCAN") cScan++;
+        else cManual++;
+
+        const cur = countsByStudent.get(l.student_id) ?? {
+          h: 0,
+          s: 0,
+          i: 0,
+          a: 0,
+        };
+        if (l.status === "H" || l.status === "T") {
+          cHadir++;
+          cur.h++;
+        } else if (l.status === "S") {
+          cSakit++;
+          cur.s++;
+        } else if (l.status === "I") {
+          cIzin++;
+          cur.i++;
+        } else if (l.status === "A") {
+          cAlpa++;
+          cur.a++;
+        }
+        countsByStudent.set(l.student_id, cur);
+      }
+
+      const cTotal = tcLogs.length;
+      classRows.push({
+        teacherName: teacher.name,
+        roleLabel,
+        contextLabel,
+        classLabel,
+        activeStudentCount: activeStudents.length,
+        activeDays: classActiveDates.size,
+        totalLogs: cTotal,
+        hadir: cHadir,
+        sakit: cSakit,
+        izin: cIzin,
+        alpa: cAlpa,
+        scanCount: cScan,
+        manualCount: cManual,
+        presentRate: cTotal > 0 ? Math.round((cHadir / cTotal) * 100) : 0,
+      });
+
+      const classStudentList: StudentRecord[] = [...activeStudents];
+      for (const loggedStudentId of countsByStudent.keys()) {
+        if (!activeStudentIds.has(loggedStudentId)) {
+          const hist = studentById.get(loggedStudentId);
+          if (hist) classStudentList.push(hist);
+        }
+      }
+      classStudentList.sort((a, b) =>
+        a.full_name.localeCompare(b.full_name, "id")
+      );
+
+      for (const stu of classStudentList) {
+        const sc = countsByStudent.get(stu.id) ?? { h: 0, s: 0, i: 0, a: 0 };
+        const stTotal = sc.h + sc.s + sc.i + sc.a;
+        const displayName = stu.is_active
+          ? stu.full_name
+          : `${stu.full_name} (Keluar)`;
+        studentRows.push({
+          teacherName: teacher.name,
+          contextLabel,
+          classLabel,
+          nis: stu.nis,
+          studentName: displayName,
+          hadir: sc.h,
+          sakit: sc.s,
+          izin: sc.i,
+          alpa: sc.a,
+          totalLogs: stTotal,
+          presentRate: stTotal > 0 ? Math.round((sc.h / stTotal) * 100) : 0,
+        });
+      }
+
+      tTotalLogs += cTotal;
+      tHadir += cHadir;
+      tSakit += cSakit;
+      tIzin += cIzin;
+      tAlpa += cAlpa;
+      tScan += cScan;
+      tManual += cManual;
+    }
+
+    teacherSummaries.push({
+      name: teacher.name,
+      username: teacher.email_prefix,
+      roleLabel,
+      classCount: assigned.length,
+      classesLabel:
+        assigned.map((c) => formatTeacherClassLabel(c)).join(" | ") || "-",
+      activeDays: teacherActiveDates.size,
+      totalLogs: tTotalLogs,
+      hadir: tHadir,
+      sakit: tSakit,
+      izin: tIzin,
+      alpa: tAlpa,
+      scanCount: tScan,
+      manualCount: tManual,
+      presentRate: tTotalLogs > 0 ? Math.round((tHadir / tTotalLogs) * 100) : 0,
+    });
+  }
+
+  const detailLogs: BuildFullTeacherRecapInput["detailLogs"] = [...logs]
+    .sort((a, b) => {
+      const dateA = sessionById.get(a.session_id)?.session_date ?? "";
+      const dateB = sessionById.get(b.session_id)?.session_date ?? "";
+      if (dateA !== dateB) return dateB.localeCompare(dateA);
+      return b.recorded_at.localeCompare(a.recorded_at);
+    })
+    .map((log) => {
+      const ses = sessionById.get(log.session_id);
+      const t = teacherById.get(log.teacher_id);
+      const tc = ses ? teacherClassById.get(ses.class_id) : undefined;
+      const stu = studentById.get(log.student_id);
+      const timeWib = new Intl.DateTimeFormat("id-ID", {
+        timeZone: "Asia/Jakarta",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+      }).format(new Date(log.recorded_at));
+
+      return {
+        date: ses?.session_date ?? "-",
+        timeWib: `${timeWib} WIB`,
+        teacherName: t?.name ?? "Guru",
+        roleLabel: t ? (ROLE_LABEL[t.role_type] ?? t.role_type) : "-",
+        classLabel: tc ? formatTeacherClassLabel(tc) : "-",
+        nis: stu?.nis ?? "-",
+        studentName: stu
+          ? stu.is_active
+            ? stu.full_name
+            : `${stu.full_name} (Keluar)`
+          : "Siswa",
+        statusLabel: STATUS_LABELS[log.status],
+        methodLabel:
+          log.input_method === "BARCODE_SCAN" ? "Scan Barcode" : "Input Manual",
+        note: log.note || "-",
+      };
+    });
+
+  const targetTeacher = params.teacherId ? teachers[0] : undefined;
+
+  return {
+    ok: true,
+    targetTeacher,
+    data: {
+      mode: params.teacherId ? "TEACHER_FULL" : "ALL_TEACHERS",
+      schoolName: admin.school_name,
+      adminName: admin.full_name,
+      startDate: params.startDate,
+      endDate: params.endDate,
+      dayCount: params.dayCount,
+      focusTeacherName: targetTeacher?.name,
+      focusTeacherUsername: targetTeacher?.email_prefix,
+      focusTeacherRole: targetTeacher
+        ? (ROLE_LABEL[targetTeacher.role_type] ?? targetTeacher.role_type)
+        : undefined,
+      teacherSummaries,
+      classRows,
+      studentRows,
+      detailLogs,
+    },
+  };
 }
 
 export async function buildSchoolReportSnapshot(
