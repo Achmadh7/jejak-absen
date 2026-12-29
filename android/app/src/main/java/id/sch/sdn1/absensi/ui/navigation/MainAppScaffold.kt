@@ -56,6 +56,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -65,7 +66,6 @@ import id.sch.sdn1.absensi.ui.AppSessionUiState
 import id.sch.sdn1.absensi.ui.components.CouiFloatingBottomBar
 import id.sch.sdn1.absensi.ui.components.CouiNavItem
 import id.sch.sdn1.absensi.ui.components.LocalPageBackdrop
-import id.sch.sdn1.absensi.ui.components.rememberMaterialBackdropProvider
 import id.sch.sdn1.absensi.ui.components.rememberPageBackdrop
 import id.sch.sdn1.absensi.ui.components.rememberPopupMaterialBlur
 import id.sch.sdn1.absensi.ui.screens.DashboardScreen
@@ -139,7 +139,6 @@ fun MainTeacherApp(
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val floatingBarInset = 88.dp + navBottom
     val backdrop = rememberPageBackdrop()
-    val materialBackdrop = rememberMaterialBackdropProvider(backdrop)
     val popupBlur = rememberPopupMaterialBlur(backdrop)
 
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -367,12 +366,13 @@ fun MainTeacherApp(
         bottomBar = {
             CompositionLocalProvider(
                 LocalPageBackdrop provides backdrop,
-                LocalMaterialBackdrop provides materialBackdrop
+                LocalMaterialBackdrop provides null
             ) {
                 CouiFloatingBottomBar(
                     items = TeacherTab.entries.map { CouiNavItem(it, stringResource(it.labelRes), it.icon) },
                     selectedKey = activeTab,
-                    onSelect = { if (it != activeTab) activeTab = it }
+                    onSelect = { if (it != activeTab) activeTab = it },
+                    modifier = Modifier.zIndex(10f)
                 )
             }
         },
@@ -393,6 +393,7 @@ fun MainTeacherApp(
             ) {
                 AnimatedContent(
                     targetState = activeTab,
+                    modifier = Modifier.fillMaxSize(),
                     transitionSpec = { couiTabTransition(forward = targetState.ordinal >= initialState.ordinal) },
                     label = "teacher_tab_transition"
                 ) { tab ->

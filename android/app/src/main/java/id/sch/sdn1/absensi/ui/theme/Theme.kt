@@ -1,6 +1,5 @@
 package id.sch.sdn1.absensi.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -152,7 +151,7 @@ object JejakColors {
 
     // Floating capsule ("bun") navbar tokens
     val FloatingBarBg: Color
-        get() = if (isDarkState) Color(0xDC1C1E22) else Color(0xE0FFFFFF)
+        get() = if (isDarkState) Color(0xE81C1E22) else Color(0xF5FFFFFF)
     val FloatingBarBorder: Color
         get() = if (isDarkState) Color(0x24FFFFFF) else Color(0x14111827)
 }
@@ -270,7 +269,7 @@ private fun buildDarkColorScheme(style: CouiDarkStyle) = darkColorScheme(
 
 @Composable
 fun JejakHadirTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    darkTheme: Boolean = false,
     darkStyle: CouiDarkStyle = CouiDarkStyle.ENHANCED,
     content: @Composable () -> Unit
 ) {

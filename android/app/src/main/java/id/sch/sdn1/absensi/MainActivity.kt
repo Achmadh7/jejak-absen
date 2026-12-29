@@ -3,7 +3,6 @@ package id.sch.sdn1.absensi
 import android.Manifest
 import android.content.Context
 import android.content.Intent
-import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -83,16 +82,14 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         SystemNotifier.ensureChannels(applicationContext)
-        // Seed palette before first frame so there is no light/dark flash on cold start.
-        val systemNight = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-            Configuration.UI_MODE_NIGHT_YES
-        JejakColors.applyTheme(isDark = systemNight, darkStyle = CouiDarkStyle.ENHANCED)
+        // Default the app to Light mode before the first frame so there is no dark flash on cold start.
+        JejakColors.applyTheme(isDark = false, darkStyle = CouiDarkStyle.ENHANCED)
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.auto(
+            statusBarStyle = SystemBarStyle.light(
                 android.graphics.Color.TRANSPARENT,
                 android.graphics.Color.TRANSPARENT
             ),
-            navigationBarStyle = SystemBarStyle.auto(
+            navigationBarStyle = SystemBarStyle.light(
                 android.graphics.Color.TRANSPARENT,
                 android.graphics.Color.TRANSPARENT
             )

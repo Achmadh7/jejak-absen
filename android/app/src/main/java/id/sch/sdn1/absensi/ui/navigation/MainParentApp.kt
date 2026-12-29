@@ -56,13 +56,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import id.sch.sdn1.absensi.R
 import id.sch.sdn1.absensi.data.repository.AttendanceRepository
 import id.sch.sdn1.absensi.ui.AppSessionUiState
 import id.sch.sdn1.absensi.ui.components.CouiFloatingBottomBar
 import id.sch.sdn1.absensi.ui.components.CouiNavItem
 import id.sch.sdn1.absensi.ui.components.LocalPageBackdrop
-import id.sch.sdn1.absensi.ui.components.rememberMaterialBackdropProvider
 import id.sch.sdn1.absensi.ui.components.rememberPageBackdrop
 import id.sch.sdn1.absensi.ui.components.rememberPopupMaterialBlur
 import id.sch.sdn1.absensi.ui.screens.ChangePasswordDialog
@@ -104,7 +104,6 @@ fun MainParentApp(
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val floatingBarInset = 88.dp + navBottom
     val backdrop = rememberPageBackdrop()
-    val materialBackdrop = rememberMaterialBackdropProvider(backdrop)
     val popupBlur = rememberPopupMaterialBlur(backdrop)
 
     BackHandler(enabled = activeTab != ParentTab.BERANDA) {
@@ -327,12 +326,13 @@ fun MainParentApp(
         bottomBar = {
             CompositionLocalProvider(
                 LocalPageBackdrop provides backdrop,
-                LocalMaterialBackdrop provides materialBackdrop
+                LocalMaterialBackdrop provides null
             ) {
                 CouiFloatingBottomBar(
                     items = ParentTab.entries.map { CouiNavItem(it, stringResource(it.labelRes), it.icon) },
                     selectedKey = activeTab,
-                    onSelect = { if (it != activeTab) activeTab = it }
+                    onSelect = { if (it != activeTab) activeTab = it },
+                    modifier = Modifier.zIndex(10f)
                 )
             }
         },
@@ -353,6 +353,7 @@ fun MainParentApp(
             ) {
                 AnimatedContent(
                     targetState = activeTab,
+                    modifier = Modifier.fillMaxSize(),
                     transitionSpec = { couiTabTransition(forward = targetState.ordinal >= initialState.ordinal) },
                     label = "parent_tab_transition"
                 ) { tab ->
