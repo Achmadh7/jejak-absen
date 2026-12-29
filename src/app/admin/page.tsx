@@ -758,33 +758,15 @@ export default function AdminDashboardPage() {
 
       {/* Right Workspace */}
       <main className="min-w-0 flex-1 pb-8">
-        {/* COUI 17 progressive top-edge blur accent shown while scrolling */}
-        <div
-          aria-hidden="true"
-          className={`coui-scroll-blur-top pointer-events-none sticky top-0 z-20 -mx-1 -mt-3 -mb-[60px] h-[72px] ${
-            isScrolled ? "opacity-100" : "opacity-0"
-          }`}
-        />
-
-        {/* Compact mobile menu trigger floating only after header scrolls away */}
-        <button
-          type="button"
-          onClick={() => setMobileDrawerOpen(true)}
-          aria-expanded={mobileDrawerOpen}
-          aria-label="Buka menu navigasi"
-          tabIndex={isScrolled ? 0 : -1}
-          className={`jh-press fixed left-3 top-3 z-40 grid h-10 w-10 place-items-center rounded-full border border-[var(--coui-glass-border)] bg-[var(--coui-glass-bar)] text-[var(--md-on-surface)] shadow-[var(--coui-card-shadow)] backdrop-blur-xl transition-opacity duration-200 md:hidden ${
-            isScrolled
-              ? "pointer-events-auto opacity-100"
-              : "pointer-events-none opacity-0"
-          }`}
-        >
-          <Menu className="h-5 w-5" aria-hidden="true" />
-        </button>
-
         <div className="mx-auto w-full max-w-[1320px] space-y-5 px-0.5 py-0.5 md:px-1 md:py-1">
-          {/* Workspace Header Card (sits above blur veil so blur stays behind header as it scrolls) */}
-          <header className="relative z-30 flex flex-wrap items-center justify-between gap-3 rounded-[24px] border border-[var(--coui-glass-border)] bg-[var(--md-surface-container)] px-4 py-3 shadow-[var(--coui-card-shadow)] sm:px-5">
+          {/* Sticky Header Bar with frosted glass behind it while scrolling */}
+          <header
+            className={`sticky top-3 z-30 flex flex-wrap items-center justify-between gap-3 rounded-[24px] border border-[var(--coui-glass-border)] px-4 py-2.5 transition-[background-color,box-shadow,backdrop-filter] duration-200 sm:px-5 ${
+              isScrolled
+                ? "bg-[var(--coui-glass-bar)] shadow-[0_12px_30px_-14px_rgba(17,24,39,0.18)] backdrop-blur-xl backdrop-saturate-150"
+                : "bg-[var(--md-surface-container)] shadow-[var(--coui-card-shadow)]"
+            }`}
+          >
             <div className="flex min-w-0 items-center gap-3">
               <button
                 ref={mobileMenuTriggerRef}
@@ -796,25 +778,15 @@ export default function AdminDashboardPage() {
               >
                 <Menu className="h-5 w-5" aria-hidden="true" />
               </button>
-              <div className="min-w-0">
-                <span className="jh-eyebrow">
-                  {activeTab === "overview" && `Semester Ganjil · ${dateStr}`}
-                  {activeTab === "teachers" && "Monitoring Guru"}
-                  {activeTab === "classes" && "Kelas & Siswa"}
-                  {activeTab === "parents" && "Data Wali Murid"}
-                  {activeTab === "export" && `Ekspor Laporan · ${dateStr}`}
-                  {activeTab === "accounts" && "Akun Pengguna"}
-                </span>
-                <h1 className="mt-0.5 truncate text-[19px] font-bold leading-tight tracking-[-0.02em] sm:text-[22px]">
-                  {activeTab === "overview" && "Kehadiran sekolah hari ini"}
-                  {activeTab === "teachers" && "Data absen dari setiap guru"}
-                  {activeTab === "classes" && "Semua kelas beserta nama siswa"}
-                  {activeTab === "parents" &&
-                    "Daftar wali murid beserta data anak"}
-                  {activeTab === "export" && "Unduh laporan Excel & PDF"}
-                  {activeTab === "accounts" && "Kelola akun guru & wali murid"}
-                </h1>
-              </div>
+              <h1 className="min-w-0 truncate text-[18px] font-bold leading-tight tracking-[-0.02em] sm:text-[21px]">
+                {activeTab === "overview" && "Kehadiran sekolah hari ini"}
+                {activeTab === "teachers" && "Data absen dari setiap guru"}
+                {activeTab === "classes" && "Semua kelas beserta nama siswa"}
+                {activeTab === "parents" &&
+                  "Daftar wali murid beserta data anak"}
+                {activeTab === "export" && "Unduh laporan Excel & PDF"}
+                {activeTab === "accounts" && "Kelola akun guru & wali murid"}
+              </h1>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -830,7 +802,17 @@ export default function AdminDashboardPage() {
             </div>
           </header>
 
-          <p className="max-w-[68ch] px-1 text-xs leading-relaxed text-[var(--md-on-surface-variant)]">
+          {/* Scrolling eyebrow + subtitle */}
+          <div className="space-y-1 px-1">
+            <span className="jh-eyebrow">
+              {activeTab === "overview" && `Semester Ganjil · ${dateStr}`}
+              {activeTab === "teachers" && "Monitoring Guru"}
+              {activeTab === "classes" && "Kelas & Siswa"}
+              {activeTab === "parents" && "Data Wali Murid"}
+              {activeTab === "export" && `Ekspor Laporan · ${dateStr}`}
+              {activeTab === "accounts" && "Akun Pengguna"}
+            </span>
+            <p className="max-w-[68ch] text-xs leading-relaxed text-[var(--md-on-surface-variant)]">
             {activeTab === "overview" &&
               "Pantau capaian presensi seluruh rombel, aktivitas guru, dan siswa yang belum tercatat."}
             {activeTab === "teachers" &&
@@ -844,6 +826,7 @@ export default function AdminDashboardPage() {
             {activeTab === "accounts" &&
               "Ubah username, reset kata sandi, atau hapus tautan NIS untuk akun guru dan wali murid."}
           </p>
+          </div>
 
             {notice && (
               <CouiTopTips

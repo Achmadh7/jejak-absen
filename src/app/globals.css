@@ -11,7 +11,7 @@
   --coui-card-radius: 24px;
   --coui-control-radius: 14px;
   --coui-pill-radius: 9999px;
-  --coui-glass-bar: rgba(255, 255, 255, 0.90);
+  --coui-glass-bar: rgba(255, 255, 255, 0.72);
   --coui-glass-border: rgba(17, 24, 39, 0.08);
   --coui-scrim: rgba(15, 23, 42, 0.38);
   --coui-card-shadow: 0 2px 12px -4px rgba(17, 24, 39, 0.06);
@@ -81,7 +81,7 @@ body {
   color: var(--md-on-surface);
   font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
   -webkit-tap-highlight-color: transparent;
-  scroll-padding-top: 64px;
+  scroll-padding-top: 88px;
 }
 
 .font-mono-code {
@@ -433,21 +433,6 @@ select:disabled {
   font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
   font-weight: 700;
   letter-spacing: -0.02em;
-}
-
-/* COUI 17 progressive top-edge scroll blur accent */
-.coui-scroll-blur-top {
-  background: linear-gradient(
-    to bottom,
-    rgba(245, 246, 248, 0.56) 0%,
-    rgba(245, 246, 248, 0.30) 58%,
-    rgba(245, 246, 248, 0) 100%
-  );
-  -webkit-backdrop-filter: blur(18px) saturate(1.22);
-  backdrop-filter: blur(18px) saturate(1.22);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 55%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 55%, transparent 100%);
-  transition: opacity 220ms var(--ease-out-strong);
 }
 
 /* Thin COUI 17 scrollbar styling for scrollable Web popups & workspaces */
