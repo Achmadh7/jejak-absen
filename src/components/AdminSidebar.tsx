@@ -117,9 +117,9 @@ function SidebarContent({
   const initial = (username || fullName || "A").charAt(0).toUpperCase();
 
   return (
-    <div className="flex h-full flex-col justify-between">
+    <div className="flex min-h-0 flex-col">
       {/* Top: Brand + Navigation */}
-      <div className="min-h-0 flex-1 overflow-y-auto p-2.5">
+      <div className="coui-scroll min-h-0 overflow-y-auto p-2.5">
         <div
           className={`mb-2.5 flex border-b border-[var(--md-outline-variant)] pb-2.5 ${
             collapsed
@@ -336,7 +336,7 @@ export function AdminSidebar(props: AdminSidebarProps) {
     <>
       {/* Desktop Inset Floating Card Rail */}
       <aside
-        className={`sticky top-3 hidden h-[calc(100vh-24px)] shrink-0 flex-col rounded-[24px] border border-[var(--coui-glass-border)] bg-[var(--md-surface-container)] shadow-[var(--coui-card-shadow)] md:flex ${
+        className={`sticky top-3 hidden h-fit max-h-[calc(100vh-24px)] shrink-0 self-start flex-col rounded-[24px] border border-[var(--coui-glass-border)] bg-[var(--md-surface-container)] shadow-[var(--coui-card-shadow)] md:flex ${
           collapsed ? "w-[64px]" : "w-[210px]"
         }`}
         style={{
@@ -364,7 +364,7 @@ export function AdminSidebar(props: AdminSidebarProps) {
           role="dialog"
           aria-modal="true"
           aria-label="Menu Navigasi Admin"
-          className={`absolute bottom-3 left-3 top-3 flex w-[228px] max-w-[calc(100vw-24px)] flex-col rounded-[24px] border border-[var(--coui-glass-border)] bg-[var(--md-surface-container)] shadow-[0_18px_40px_-14px_rgba(17,24,39,0.28)] ${
+          className={`absolute left-3 top-3 flex h-fit max-h-[calc(100vh-24px)] w-[228px] max-w-[calc(100vw-24px)] flex-col rounded-[24px] border border-[var(--coui-glass-border)] bg-[var(--md-surface-container)] shadow-[0_18px_40px_-14px_rgba(17,24,39,0.28)] ${
             mobileOpen ? "translate-x-0" : "-translate-x-[calc(100%+20px)]"
           }`}
           style={{
