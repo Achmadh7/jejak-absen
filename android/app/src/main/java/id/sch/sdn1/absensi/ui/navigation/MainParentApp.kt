@@ -12,10 +12,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -36,9 +38,12 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,10 +53,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import id.sch.sdn1.absensi.R
 import id.sch.sdn1.absensi.data.repository.AttendanceRepository
 import id.sch.sdn1.absensi.ui.AppSessionUiState
 import id.sch.sdn1.absensi.ui.components.CouiFloatingBottomBar
@@ -61,12 +68,14 @@ import id.sch.sdn1.absensi.ui.screens.parent.ParentHomeScreen
 import id.sch.sdn1.absensi.ui.screens.parent.ParentInfoScreen
 import id.sch.sdn1.absensi.ui.screens.parent.ParentLeaveScreen
 import id.sch.sdn1.absensi.ui.theme.JejakColors
+import id.sch.sdn1.absensi.ui.theme.LocalCouiBottomBarInset
+import id.sch.sdn1.absensi.ui.theme.LocalCouiSnackbarHost
 import id.sch.sdn1.absensi.ui.theme.couiTabTransition
 
-enum class ParentTab(val label: String, val icon: ImageVector) {
-    BERANDA("Beranda", Icons.Rounded.Home),
-    IZIN("Izin", Icons.Rounded.EventNote),
-    INFO("Info", Icons.Rounded.Campaign)
+enum class ParentTab(val labelRes: Int, val icon: ImageVector) {
+    BERANDA(R.string.nav_home, Icons.Rounded.Home),
+    IZIN(R.string.nav_leave, Icons.Rounded.EventNote),
+    INFO(R.string.nav_info, Icons.Rounded.Campaign)
 }
 
 @Composable
@@ -81,6 +90,9 @@ fun MainParentApp(
 
     var activeTab by remember { mutableStateOf(ParentTab.BERANDA) }
     var changePwOpen by remember { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val floatingBarInset = 92.dp + navBottom
 
     BackHandler(enabled = activeTab != ParentTab.BERANDA) {
         activeTab = ParentTab.BERANDA
@@ -91,10 +103,9 @@ fun MainParentApp(
         topBar = {
             Surface(
                 color = JejakColors.SurfaceContainer,
-                shadowElevation = 1.dp
+                shadowElevation = 0.dp
             ) {
                 Column(modifier = Modifier.statusBarsPadding()) {
-                    HorizontalDivider(color = JejakColors.OutlineVariant)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -289,46 +300,59 @@ fun MainParentApp(
                         }
                     }
 
-                    HorizontalDivider(color = JejakColors.OutlineVariant)
+                    HorizontalDivider(thickness = 0.5.dp, color = JejakColors.CardHairline)
                 }
             }
-        },
-        bottomBar = {
-            CouiFloatingBottomBar(
-                items = ParentTab.entries.map { CouiNavItem(it, it.label, it.icon) },
-                selectedKey = activeTab,
-                onSelect = { if (it != activeTab) activeTab = it },
-                activeBubbleColor = JejakColors.PrimaryContainer,
-                activeContentColor = JejakColors.Primary
-            )
         }
     ) { innerPadding: PaddingValues ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
+        CompositionLocalProvider(
+            LocalCouiBottomBarInset provides floatingBarInset,
+            LocalCouiSnackbarHost provides snackbarHostState
         ) {
-            AnimatedContent(
-                targetState = activeTab,
-                transitionSpec = { couiTabTransition(forward = targetState.ordinal >= initialState.ordinal) },
-                label = "parent_tab_transition"
-            ) { tab ->
-                when (tab) {
-                    ParentTab.BERANDA -> ParentHomeScreen(
-                        repository = repository,
-                        student = student,
-                        onOpenLeaveTab = { activeTab = ParentTab.IZIN },
-                        onOpenInfoTab = { activeTab = ParentTab.INFO }
-                    )
-                    ParentTab.IZIN -> ParentLeaveScreen(
-                        repository = repository,
-                        student = student
-                    )
-                    ParentTab.INFO -> ParentInfoScreen(
-                        repository = repository,
-                        student = student
-                    )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(top = innerPadding.calculateTopPadding())
+            ) {
+                AnimatedContent(
+                    targetState = activeTab,
+                    transitionSpec = { couiTabTransition(forward = targetState.ordinal >= initialState.ordinal) },
+                    label = "parent_tab_transition"
+                ) { tab ->
+                    when (tab) {
+                        ParentTab.BERANDA -> ParentHomeScreen(
+                            repository = repository,
+                            student = student,
+                            onOpenLeaveTab = { activeTab = ParentTab.IZIN },
+                            onOpenInfoTab = { activeTab = ParentTab.INFO }
+                        )
+                        ParentTab.IZIN -> ParentLeaveScreen(
+                            repository = repository,
+                            student = student
+                        )
+                        ParentTab.INFO -> ParentInfoScreen(
+                            repository = repository,
+                            student = student
+                        )
+                    }
                 }
+
+                SnackbarHost(
+                    hostState = snackbarHostState,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(horizontal = 16.dp)
+                        .padding(bottom = floatingBarInset + 8.dp)
+                )
+
+                CouiFloatingBottomBar(
+                    items = ParentTab.entries.map { CouiNavItem(it, stringResource(it.labelRes), it.icon) },
+                    selectedKey = activeTab,
+                    onSelect = { if (it != activeTab) activeTab = it },
+                    activeBubbleColor = JejakColors.PrimaryContainer,
+                    activeContentColor = JejakColors.Primary,
+                    modifier = Modifier.align(Alignment.BottomCenter)
+                )
             }
         }
     }

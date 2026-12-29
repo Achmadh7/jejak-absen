@@ -62,13 +62,13 @@ export function LoginClient({ isAndroidApp }: { isAndroidApp: boolean }) {
 
   return (
     <div
-      className="min-h-screen flex items-center justify-center bg-[#F5F6F8] p-3 text-[var(--jh-ink)] sm:p-6"
+      className="min-h-screen flex items-center justify-center bg-[var(--md-surface)] p-3 text-[var(--md-on-surface)] sm:p-6"
       style={{
-        backgroundImage: "radial-gradient(#DCE2EC 1px, transparent 1px)",
+        backgroundImage: "radial-gradient(var(--coui-dot-grid) 1px, transparent 1px)",
         backgroundSize: "22px 22px",
       }}
     >
-      <main className="grid w-full max-w-[1180px] overflow-hidden rounded-[20px] border border-[var(--jh-line)] bg-white shadow-[0_20px_48px_-22px_rgba(30,79,191,0.22),0_2px_6px_rgba(17,24,39,0.04)] lg:grid-cols-[1.06fr_1fr]">
+      <main className="grid w-full max-w-[1180px] overflow-hidden rounded-[24px] border border-[var(--coui-glass-border)] bg-[var(--md-surface-container)] shadow-[0_20px_48px_-22px_rgba(30,79,191,0.22),0_2px_6px_rgba(17,24,39,0.04)] lg:grid-cols-[1.06fr_1fr]">
         {/* Brand panel — COUI Blue + Interactive 3D Card Fan (K3) */}
         <section
           className="relative flex flex-col overflow-hidden px-6 py-7 text-white sm:px-11 sm:py-10 lg:px-12"
@@ -252,7 +252,7 @@ export function LoginClient({ isAndroidApp }: { isAndroidApp: boolean }) {
               {loginError && (
                 <div
                   role="alert"
-                  className="rounded-[10px] border border-[#EBC7CC] bg-[#F7E3E5] px-3.5 py-2.5 text-xs font-medium text-[#8E2A3A]"
+                  className="rounded-xl border border-[var(--jh-danger-line)] bg-[var(--jh-danger-bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--jh-danger-fg)]"
                 >
                   {loginError}
                 </div>

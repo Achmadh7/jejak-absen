@@ -173,7 +173,7 @@ export function AdminAnnouncementsPanel({
         <button
           type="button"
           onClick={() => setFormOpen((v) => !v)}
-          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[var(--md-primary)] px-4 text-xs font-semibold text-[var(--md-on-primary)]"
+          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[var(--md-primary)] px-4 text-xs font-semibold text-[var(--md-on-primary)]"
         >
           <Plus className="h-3.5 w-3.5" />
           {formOpen ? "Tutup Form" : "Buat Pengumuman"}
@@ -256,7 +256,7 @@ export function AdminAnnouncementsPanel({
             <button
               type="submit"
               disabled={submitting}
-              className="min-h-[38px] rounded-xl bg-[var(--md-primary)] px-4 text-xs font-semibold text-[var(--md-on-primary)] disabled:opacity-50"
+              className="min-h-[38px] rounded-full bg-[var(--md-primary)] px-4 text-xs font-semibold text-[var(--md-on-primary)] disabled:opacity-50"
             >
               {submitting ? "Menerbitkan..." : "Terbitkan Pengumuman"}
             </button>
@@ -265,7 +265,7 @@ export function AdminAnnouncementsPanel({
       )}
 
       {errorMsg && (
-        <div className="rounded-xl border border-[#EBC7CC] bg-[#F7E3E5] px-3 py-2 text-xs font-semibold text-[#8E2A3A]">
+        <div className="rounded-xl border border-[var(--jh-danger-line)] bg-[var(--jh-danger-bg)] px-3 py-2 text-xs font-semibold text-[var(--jh-danger-fg)]">
           {errorMsg}
         </div>
       )}

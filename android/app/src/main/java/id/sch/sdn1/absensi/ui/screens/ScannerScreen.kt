@@ -86,6 +86,7 @@ import id.sch.sdn1.absensi.data.model.TeacherClass
 import id.sch.sdn1.absensi.data.repository.AttendanceRepository
 import id.sch.sdn1.absensi.data.repository.RepoResult
 import id.sch.sdn1.absensi.ui.theme.JejakColors
+import id.sch.sdn1.absensi.ui.theme.LocalCouiBottomBarInset
 import id.sch.sdn1.absensi.util.AttendanceLabels
 import id.sch.sdn1.absensi.util.TimeUtils
 import kotlinx.coroutines.delay
@@ -285,12 +286,13 @@ fun ScannerScreen(
         }
     }
 
-    // Konsep Q1: Full-Height Kamera + Panel Input Bawah
+    val bottomInset = LocalCouiBottomBarInset.current
+    // Konsep Q1: Full-Height Kamera + Panel Input Bawah (COUI 17 24dp preview)
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(JejakColors.Surface)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 10.dp + bottomInset),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         // Tall Camera Preview Card (~78-82% height)
@@ -298,7 +300,7 @@ fun ScannerScreen(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(22.dp))
+                .clip(RoundedCornerShape(24.dp))
                 .background(Color(0xFF0F172A)),
             contentAlignment = Alignment.Center
         ) {

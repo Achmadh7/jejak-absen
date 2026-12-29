@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CalendarMonth
@@ -44,6 +45,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -55,12 +58,12 @@ import id.sch.sdn1.absensi.data.repository.RepoResult
 import id.sch.sdn1.absensi.ui.components.CouiDatePickerDialog
 import id.sch.sdn1.absensi.ui.components.SkeletonBox
 import id.sch.sdn1.absensi.ui.theme.JejakColors
+import id.sch.sdn1.absensi.ui.theme.LocalCouiBottomBarInset
 import id.sch.sdn1.absensi.util.AttendanceLabels
 import id.sch.sdn1.absensi.util.TimeUtils
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
-private val SegmentedTrackBg = Color(0xFFEAECEF)
 private val DAY_FULL_ID = listOf("Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu")
 private val MONTH_SHORT_ID = listOf("Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des")
 
@@ -76,6 +79,8 @@ fun ParentLeaveScreen(
     student: ParentLinkedStudent
 ) {
     val scope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
+    val bottomInset = LocalCouiBottomBarInset.current
 
     var requestDate by remember { mutableStateOf(TimeUtils.todayDateStr()) }
     var status by remember { mutableStateOf("S") }
@@ -124,7 +129,7 @@ fun ParentLeaveScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(JejakColors.Surface),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp + bottomInset),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
@@ -140,21 +145,19 @@ fun ParentLeaveScreen(
 
         item {
             Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(18.dp)),
-                shape = RoundedCornerShape(18.dp),
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
                 color = JejakColors.SurfaceContainer
             ) {
                 Column(
-                    modifier = Modifier.padding(14.dp),
+                    modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(SegmentedTrackBg)
+                            .clip(CircleShape)
+                            .background(JejakColors.SegmentedTrack)
                             .padding(4.dp),
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
@@ -168,9 +171,14 @@ fun ParentLeaveScreen(
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(38.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .clickable { status = code },
-                                shape = RoundedCornerShape(10.dp),
+                                    .clip(CircleShape)
+                                    .clickable {
+                                        if (status != code) {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        }
+                                        status = code
+                                    },
+                                shape = CircleShape,
                                 color = if (selected) JejakColors.SurfaceContainer else Color.Transparent,
                                 shadowElevation = if (selected) 1.dp else 0.dp
                             ) {
@@ -303,17 +311,15 @@ fun ParentLeaveScreen(
         if (loading && requests.isEmpty()) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SkeletonBox(Modifier.fillMaxWidth().height(74.dp), RoundedCornerShape(18.dp))
-                    SkeletonBox(Modifier.fillMaxWidth().height(74.dp), RoundedCornerShape(18.dp))
+                    SkeletonBox(Modifier.fillMaxWidth().height(74.dp), RoundedCornerShape(24.dp))
+                    SkeletonBox(Modifier.fillMaxWidth().height(74.dp), RoundedCornerShape(24.dp))
                 }
             }
         } else if (requests.isEmpty()) {
             item {
                 Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(18.dp)),
-                    shape = RoundedCornerShape(18.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp),
                     color = JejakColors.SurfaceContainer
                 ) {
                     Column(
@@ -361,10 +367,8 @@ fun ParentLeaveScreen(
                 }
 
                 Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(18.dp)),
-                    shape = RoundedCornerShape(18.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp),
                     color = JejakColors.SurfaceContainer
                 ) {
                     Column(

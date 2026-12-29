@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -41,7 +42,6 @@ import androidx.compose.material.icons.rounded.Print
 import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.ViewWeek
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -75,6 +75,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -86,6 +87,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import id.sch.sdn1.absensi.R
 import id.sch.sdn1.absensi.data.model.CreateStudentRequest
 import id.sch.sdn1.absensi.data.model.StudentRecord
 import id.sch.sdn1.absensi.data.model.TeacherClass
@@ -95,6 +97,8 @@ import id.sch.sdn1.absensi.data.repository.RepoResult
 import id.sch.sdn1.absensi.ui.components.StudentsSkeleton
 import id.sch.sdn1.absensi.ui.theme.InterFontFamily
 import id.sch.sdn1.absensi.ui.theme.JejakColors
+import id.sch.sdn1.absensi.ui.theme.LocalCouiBottomBarInset
+import id.sch.sdn1.absensi.ui.theme.cardListItemShape
 import id.sch.sdn1.absensi.util.BarcodeGenerator
 import id.sch.sdn1.absensi.util.CardPrintHelper
 import id.sch.sdn1.absensi.util.WhatsAppHelper
@@ -169,12 +173,13 @@ fun StudentsScreen(
         }
     }
 
-    // Konsep S1: Daftar Ringkas + Bottom Sheet Detail QR
+    val bottomInset = LocalCouiBottomBarInset.current
+    // Konsep S1: Daftar Ringkas + Bottom Sheet Detail QR (COUI 17 24dp cards)
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .background(JejakColors.Surface),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp + bottomInset),
         verticalArrangement = Arrangement.spacedBy(0.dp)
     ) {
         // Slim Top Action Bar (Search + Add Siswa + More Menu)
@@ -333,9 +338,9 @@ fun StudentsScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(bottom = 10.dp)
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(16.dp))
                         .background(JejakColors.PrimaryContainer)
-                        .border(1.dp, Color(0xFFD6E4FF), RoundedCornerShape(14.dp))
+                        .border(0.5.dp, JejakColors.PrimaryBorderTint, RoundedCornerShape(16.dp))
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
@@ -381,10 +386,8 @@ fun StudentsScreen(
         } else if (students.isEmpty()) {
             item {
                 Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(18.dp)),
-                    shape = RoundedCornerShape(18.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp),
                     color = JejakColors.SurfaceContainer
                 ) {
                     Text(
@@ -403,14 +406,8 @@ fun StudentsScreen(
             }
         } else {
             itemsIndexed(students, key = { _, it -> it.id }) { idx, stu ->
-                val isFirst = idx == 0
                 val isLast = idx == students.lastIndex
-                val rowShape = RoundedCornerShape(
-                    topStart = if (isFirst) 18.dp else 0.dp,
-                    topEnd = if (isFirst) 18.dp else 0.dp,
-                    bottomStart = if (isLast) 18.dp else 0.dp,
-                    bottomEnd = if (isLast) 18.dp else 0.dp
-                )
+                val rowShape = cardListItemShape(idx, students.size)
                 val fmtShort = if (stu.barcodeFormat == "CODE_128") "128" else "QR"
 
                 Column(
@@ -672,37 +669,81 @@ fun StudentsScreen(
     }
 
     confirmDeactivate?.let { stu ->
-        AlertDialog(
+        Dialog(
             onDismissRequest = { confirmDeactivate = null },
-            title = { Text("Nonaktifkan Siswa?", fontWeight = FontWeight.Bold) },
-            text = {
-                Text("${stu.fullName} akan dikeluarkan dari daftar aktif kelas ini, sementara riwayat absensi lama tetap tersimpan.")
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        confirmDeactivate = null
-                        scope.launch {
-                            when (val res = repository.deactivateStudent(stu.id)) {
-                                is RepoResult.Success -> {
-                                    statusMsg = "${stu.fullName} dinonaktifkan dari kelas ini."
-                                    refreshTick++
-                                }
-                                is RepoResult.Error -> errorMsg = res.message
-                            }
-                        }
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = JejakColors.Error)
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp),
+                shape = RoundedCornerShape(24.dp),
+                color = JejakColors.SurfaceContainer,
+                border = BorderStroke(0.5.dp, JejakColors.CardHairline)
+            ) {
+                Column(
+                    modifier = Modifier.padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text("Ya, Nonaktifkan")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmDeactivate = null }) {
-                    Text("Batal")
+                    Text(
+                        text = stringResource(R.string.students_deactivate_title),
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = JejakColors.OnSurface
+                    )
+                    Text(
+                        text = "${stu.fullName} akan dikeluarkan dari daftar aktif kelas ini, sementara riwayat absensi lama tetap tersimpan.",
+                        fontSize = 13.sp,
+                        color = JejakColors.OnSurfaceVariantStrong
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = { confirmDeactivate = null },
+                            shape = CircleShape,
+                            border = BorderStroke(0.5.dp, JejakColors.CardHairline),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(46.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.action_cancel),
+                                fontWeight = FontWeight.Bold,
+                                color = JejakColors.OnSurfaceVariantStrong
+                            )
+                        }
+                        Button(
+                            onClick = {
+                                confirmDeactivate = null
+                                scope.launch {
+                                    when (val res = repository.deactivateStudent(stu.id)) {
+                                        is RepoResult.Success -> {
+                                            statusMsg = "${stu.fullName} dinonaktifkan dari kelas ini."
+                                            refreshTick++
+                                        }
+                                        is RepoResult.Error -> errorMsg = res.message
+                                    }
+                                }
+                            },
+                            shape = CircleShape,
+                            colors = ButtonDefaults.buttonColors(containerColor = JejakColors.Error),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(46.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.action_deactivate_confirm),
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
                 }
             }
-        )
+        }
     }
 }
 
@@ -1213,21 +1254,40 @@ private fun AddClassDialog(
     var gradeLevel by remember { mutableIntStateOf(1) }
     var subjectName by remember { mutableStateOf("") }
 
-    AlertDialog(
+    Dialog(
         onDismissRequest = onDismiss,
-        title = { Text("Tambah Kelas Bidang", fontWeight = FontWeight.Bold, fontSize = 17.sp) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp),
+            shape = RoundedCornerShape(24.dp),
+            color = JejakColors.SurfaceContainer,
+            border = BorderStroke(0.5.dp, JejakColors.CardHairline)
+        ) {
+            Column(
+                modifier = Modifier.padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.students_add_class_title),
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 18.sp,
+                    color = JejakColors.OnSurface
+                )
                 Text(
                     text = "Penetapan Wali Kelas hanya dilakukan oleh Admin sekolah.",
-                    fontSize = 11.5.sp,
+                    fontSize = 12.sp,
                     color = JejakColors.OnSurfaceVariant
                 )
                 OutlinedTextField(
                     value = className,
                     onValueChange = { className = it },
                     label = { Text("Nama Kelas (mis. 4A)") },
-                    singleLine = true
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth()
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     (1..6).forEach { g ->
@@ -1242,28 +1302,53 @@ private fun AddClassDialog(
                     value = subjectName,
                     onValueChange = { subjectName = it },
                     label = { Text("Mata Pelajaran") },
-                    singleLine = true
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth()
                 )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = onDismiss,
+                        shape = CircleShape,
+                        border = BorderStroke(0.5.dp, JejakColors.CardHairline),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(46.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.action_cancel),
+                            fontWeight = FontWeight.Bold,
+                            color = JejakColors.OnSurfaceVariantStrong
+                        )
+                    }
+                    Button(
+                        onClick = {
+                            onSave(
+                                className.trim(),
+                                gradeLevel,
+                                subjectName.trim(),
+                                "SUBJECT"
+                            )
+                        },
+                        enabled = className.isNotBlank() && subjectName.isNotBlank(),
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(containerColor = JejakColors.Primary),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(46.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.action_add),
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
             }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    onSave(
-                        className.trim(),
-                        gradeLevel,
-                        subjectName.trim(),
-                        "SUBJECT"
-                    )
-                },
-                enabled = className.isNotBlank() && subjectName.isNotBlank(),
-                colors = ButtonDefaults.buttonColors(containerColor = JejakColors.Primary)
-            ) {
-                Text("Tambah")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Batal") }
         }
-    )
+    }
 }

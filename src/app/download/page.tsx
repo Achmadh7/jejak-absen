@@ -24,7 +24,7 @@ export default async function DownloadPage() {
   return (
     <div className="min-h-screen bg-[var(--md-surface)] text-[var(--md-on-surface)] px-4 py-8 sm:py-12">
       <main className="mx-auto w-full max-w-2xl space-y-4">
-        <section className="rounded-[22px] border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] p-6 sm:p-8 space-y-6">
+        <section className="rounded-[24px] border border-[var(--coui-glass-border)] bg-[var(--md-surface-container)] p-6 sm:p-8 space-y-6 shadow-[var(--coui-card-shadow)]">
           <div className="flex flex-col sm:flex-row sm:items-center gap-4">
             <Image
               src="/app-icon.png"
@@ -53,7 +53,7 @@ export default async function DownloadPage() {
           <div className="flex flex-col sm:flex-row gap-3">
             <a
               href={release.downloadUrl}
-              className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--md-primary)] px-5 text-sm font-bold text-[var(--md-on-primary)] transition hover:opacity-95"
+              className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-full bg-[var(--md-primary)] px-5 text-sm font-bold text-[var(--md-on-primary)] transition hover:opacity-95"
             >
               <Download className="h-4 w-4" />
               <span>Unduh {release.fileName}</span>
@@ -62,7 +62,7 @@ export default async function DownloadPage() {
               href={release.releasesUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-[48px] items-center justify-center rounded-xl border border-[var(--md-outline-variant)] px-4 text-xs font-semibold text-[var(--md-on-surface)] transition hover:bg-[var(--md-surface)]"
+              className="inline-flex min-h-[48px] items-center justify-center rounded-full border border-[var(--md-outline-variant)] px-5 text-xs font-semibold text-[var(--md-on-surface)] transition hover:bg-[var(--md-surface)]"
             >
               Lihat Halaman Rilis
             </a>
@@ -89,7 +89,7 @@ export default async function DownloadPage() {
           </div>
         </section>
 
-        <section className="rounded-[22px] border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] p-6 space-y-3">
+        <section className="rounded-[24px] border border-[var(--coui-glass-border)] bg-[var(--md-surface-container)] p-6 space-y-3 shadow-[var(--coui-card-shadow)]">
           <h2 className="text-base font-bold">Yang Baru di v{release.version}</h2>
           <ul className="space-y-2">
             {release.changelog.map((item) => (
@@ -104,7 +104,7 @@ export default async function DownloadPage() {
           </ul>
         </section>
 
-        <section className="rounded-[22px] border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] p-6 space-y-4">
+        <section className="rounded-[24px] border border-[var(--coui-glass-border)] bg-[var(--md-surface-container)] p-6 space-y-4 shadow-[var(--coui-card-shadow)]">
           <h2 className="text-base font-bold">Cara Pasang di Ponsel Android</h2>
           <ol className="list-decimal space-y-2 pl-5 text-sm text-[var(--md-on-surface-variant)] leading-relaxed">
             <li>

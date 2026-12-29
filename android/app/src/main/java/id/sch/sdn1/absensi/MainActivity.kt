@@ -3,6 +3,7 @@ package id.sch.sdn1.absensi
 import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -64,6 +65,7 @@ import id.sch.sdn1.absensi.ui.components.shouldPromptUpdate
 import id.sch.sdn1.absensi.ui.navigation.MainParentApp
 import id.sch.sdn1.absensi.ui.navigation.MainTeacherApp
 import id.sch.sdn1.absensi.ui.screens.LoginScreen
+import id.sch.sdn1.absensi.ui.theme.CouiDarkStyle
 import id.sch.sdn1.absensi.ui.theme.JejakColors
 import id.sch.sdn1.absensi.ui.theme.JejakHadirTheme
 import id.sch.sdn1.absensi.ui.theme.couiScreenTransition
@@ -81,14 +83,18 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         SystemNotifier.ensureChannels(applicationContext)
+        // Seed palette before first frame so there is no light/dark flash on cold start.
+        val systemNight = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+        JejakColors.applyTheme(isDark = systemNight, darkStyle = CouiDarkStyle.ENHANCED)
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.light(
+            statusBarStyle = SystemBarStyle.auto(
                 android.graphics.Color.TRANSPARENT,
                 android.graphics.Color.TRANSPARENT
             ),
-            navigationBarStyle = SystemBarStyle.light(
-                android.graphics.Color.WHITE,
-                android.graphics.Color.WHITE
+            navigationBarStyle = SystemBarStyle.auto(
+                android.graphics.Color.TRANSPARENT,
+                android.graphics.Color.TRANSPARENT
             )
         )
 

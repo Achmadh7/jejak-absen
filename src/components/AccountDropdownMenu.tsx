@@ -81,7 +81,7 @@ export function AccountDropdownMenu({
       {open && (
         <div
           role="menu"
-          className="absolute right-0 z-50 mt-2 w-64 rounded-2xl border border-[var(--md-outline-variant)] bg-white p-2 text-[var(--md-on-surface)] shadow-[0_12px_30px_-12px_rgba(17,24,39,0.18)]"
+          className="absolute right-0 z-50 mt-2 w-64 rounded-[24px] border border-[var(--coui-glass-border)] bg-[var(--coui-glass-bar)] p-2 text-[var(--md-on-surface)] shadow-[0_12px_30px_-12px_rgba(17,24,39,0.22)] backdrop-blur-xl"
         >
           <div className="rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3 py-2.5">
             <span className="block text-[9.5px] font-bold uppercase tracking-[0.14em] text-[var(--md-on-surface-variant)]">
@@ -115,7 +115,7 @@ export function AccountDropdownMenu({
                 setOpen(false);
                 onLogout();
               }}
-              className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold text-[#8E2A3A] transition hover:bg-[#F7E3E5]/60"
+              className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold text-[var(--jh-danger-fg)] transition hover:bg-[var(--jh-danger-bg)]"
             >
               <LogOut className="h-3.5 w-3.5" />
               <span>Keluar</span>

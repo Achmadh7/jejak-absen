@@ -7,7 +7,6 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,7 +30,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import id.sch.sdn1.absensi.ui.theme.JejakColors
@@ -50,9 +48,9 @@ fun rememberShimmerBrush(): Brush {
     )
     return Brush.linearGradient(
         colors = listOf(
-            Color(0xFFECE8DE),
-            Color(0xFFF5F2EA),
-            Color(0xFFECE8DE)
+            JejakColors.ShimmerBase,
+            JejakColors.ShimmerHighlight,
+            JejakColors.ShimmerBase
         ),
         start = Offset(translateAnim - 300f, 0f),
         end = Offset(translateAnim, 220f)
@@ -110,10 +108,8 @@ fun StartupSkeletonScreen() {
 fun DashboardSkeleton(brush: Brush = rememberShimmerBrush()) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(20.dp)),
-            shape = RoundedCornerShape(20.dp),
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
             color = JejakColors.SurfaceContainer
         ) {
             Row(
@@ -141,10 +137,8 @@ fun DashboardSkeleton(brush: Brush = rememberShimmerBrush()) {
 
         repeat(4) {
             Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(16.dp)),
-                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
                 color = JejakColors.SurfaceContainer
             ) {
                 Row(
@@ -170,10 +164,8 @@ fun StudentsSkeleton(brush: Brush = rememberShimmerBrush()) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         repeat(4) {
             Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(18.dp)),
-                shape = RoundedCornerShape(18.dp),
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
                 color = JejakColors.SurfaceContainer
             ) {
                 Row(
@@ -230,10 +222,8 @@ fun HistorySkeleton(brush: Brush = rememberShimmerBrush()) {
 
         repeat(5) {
             Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(16.dp)),
-                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
                 color = JejakColors.SurfaceContainer
             ) {
                 Row(

@@ -14,6 +14,8 @@ export type ThemePresetId =
 
 export type SurfaceMode = "light" | "dark" | "amoled";
 
+export type DarkStyle = "enhanced" | "medium" | "gentle";
+
 export interface ThemePresetDefinition {
   id: ThemePresetId;
   label: string;
@@ -132,8 +134,18 @@ export function buildLegadoMd3Tokens(
         ? preset.lightPrimaryHex
         : hexFromArgb(scheme.primary),
     "--md-on-primary": !isDark && preset.lightPrimaryHex ? "#FFFFFF" : hexFromArgb(scheme.onPrimary),
-    "--md-primary-container": hexFromArgb(scheme.primaryContainer),
-    "--md-on-primary-container": hexFromArgb(scheme.onPrimaryContainer),
+    "--md-primary-container":
+      isDark && presetId === "sora"
+        ? "rgba(42, 109, 244, 0.22)"
+        : !isDark && presetId === "sora"
+          ? "#EAF1FF"
+          : hexFromArgb(scheme.primaryContainer),
+    "--md-on-primary-container":
+      isDark && presetId === "sora"
+        ? "#93C5FD"
+        : !isDark && presetId === "sora"
+          ? "#1E54C7"
+          : hexFromArgb(scheme.onPrimaryContainer),
     "--md-secondary": hexFromArgb(scheme.secondary),
     "--md-on-secondary": hexFromArgb(scheme.onSecondary),
     "--md-secondary-container": hexFromArgb(scheme.secondaryContainer),
@@ -141,37 +153,49 @@ export function buildLegadoMd3Tokens(
     "--md-surface":
       surfaceMode === "amoled"
         ? "#000000"
-        : !isDark && preset.lightSurfaceHex
-          ? preset.lightSurfaceHex
-          : hexFromArgb(scheme.surface),
+        : isDark && presetId === "sora"
+          ? "#000000"
+          : !isDark && preset.lightSurfaceHex
+            ? preset.lightSurfaceHex
+            : hexFromArgb(scheme.surface),
     "--md-surface-container":
       surfaceMode === "amoled"
         ? "#0B0D0C"
-        : !isDark && preset.lightSurfaceContainerHex
-          ? preset.lightSurfaceContainerHex
-          : hexFromArgb(scheme.surfaceVariant),
+        : isDark && presetId === "sora"
+          ? "#1C1E22"
+          : !isDark && preset.lightSurfaceContainerHex
+            ? preset.lightSurfaceContainerHex
+            : hexFromArgb(scheme.surfaceVariant),
     "--md-surface-container-high":
       surfaceMode === "amoled"
         ? "#141816"
         : isDark
-          ? "#1E2422"
-          : "#EAE6DA",
+          ? "#262930"
+          : "#EEF1F6",
     "--md-on-surface":
       surfaceMode === "amoled"
         ? "#F2F4F2"
-        : hexFromArgb(scheme.onSurface),
+        : isDark && presetId === "sora"
+          ? "#F3F4F6"
+          : hexFromArgb(scheme.onSurface),
     "--md-on-surface-variant":
       surfaceMode === "amoled"
         ? "#B8C0BC"
-        : hexFromArgb(scheme.onSurfaceVariant),
+        : isDark && presetId === "sora"
+          ? "#9CA3AF"
+          : hexFromArgb(scheme.onSurfaceVariant),
     "--md-outline":
       surfaceMode === "amoled"
         ? "#5D6662"
-        : hexFromArgb(scheme.outline),
+        : isDark && presetId === "sora"
+          ? "#4B5563"
+          : hexFromArgb(scheme.outline),
     "--md-outline-variant":
       surfaceMode === "amoled"
         ? "#242A27"
-        : hexFromArgb(scheme.outlineVariant),
+        : isDark && presetId === "sora"
+          ? "#2C3038"
+          : hexFromArgb(scheme.outlineVariant),
     "--md-error": hexFromArgb(scheme.error),
     "--md-on-error": hexFromArgb(scheme.onError),
     "--md-error-container": hexFromArgb(scheme.errorContainer),

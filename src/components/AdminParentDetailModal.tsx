@@ -133,12 +133,12 @@ export function AdminParentDetailModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 backdrop-blur-[2px] sm:p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--coui-scrim)] p-3 backdrop-blur-md sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-[20px] border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] shadow-xl">
+      <div className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-[24px] border border-[var(--coui-glass-border)] bg-[var(--md-surface-container)] shadow-2xl">
         {/* Header */}
         <div className="flex items-start justify-between gap-3 border-b border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-5 py-4">
           <div className="flex min-w-0 items-center gap-3">
@@ -184,7 +184,7 @@ export function AdminParentDetailModal({
         {/* Scrollable Content */}
         <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
           {errorMsg && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#EBC7CC] bg-[#F7E3E5] px-3.5 py-2.5 text-xs font-semibold text-[#8E2A3A]">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--jh-danger-line)] bg-[var(--jh-danger-bg)] px-3.5 py-2.5 text-xs font-semibold text-[var(--jh-danger-fg)]">
               <span>{errorMsg}</span>
               <button
                 type="button"
@@ -192,7 +192,7 @@ export function AdminParentDetailModal({
                   setLoading(true);
                   setReloadTick((t) => t + 1);
                 }}
-                className="inline-flex items-center gap-1 rounded-xl bg-white px-3 py-1 text-[11px] font-semibold text-[#8E2A3A]"
+                className="inline-flex items-center gap-1 rounded-full bg-[var(--md-surface-container)] px-3 py-1 text-[11px] font-semibold text-[var(--jh-danger-fg)]"
               >
                 <RefreshCw className="h-3 w-3" />
                 Coba Lagi

@@ -6,14 +6,19 @@ import {
   GraduationCap,
   KeyRound,
   LogOut,
+  Monitor,
+  Moon,
   PanelLeftClose,
   PanelLeftOpen,
   ShieldCheck,
+  Sun,
   Users,
   UsersRound,
   X,
 } from "lucide-react";
 import React, { useEffect, useRef } from "react";
+import { useLegadoTheme } from "@/components/LegadoThemeProvider";
+import type { DarkStyle } from "@/lib/md3-theme";
 
 export type AdminNavKey =
   | "overview"
@@ -115,6 +120,8 @@ function SidebarContent({
   showCollapseToggle: boolean;
 }) {
   const initial = (username || fullName || "A").charAt(0).toUpperCase();
+  const { themePreference, setThemePreference, surfaceMode, darkStyle, setDarkStyle } =
+    useLegadoTheme();
 
   return (
     <div className="flex h-full flex-col justify-between">
@@ -176,13 +183,13 @@ function SidebarContent({
                       onSelectTab(item.key);
                       onCloseMobile();
                     }}
-                    className={`jh-press flex min-h-[40px] w-full items-center rounded-xl text-[13px] transition-colors focus-visible:outline-2 focus-visible:outline-[#2A6DF4] ${
+                    className={`jh-press flex min-h-[40px] w-full items-center rounded-full text-[13px] transition-colors focus-visible:outline-2 focus-visible:outline-[var(--md-primary)] ${
                       collapsed
                         ? "justify-center px-0"
-                        : "justify-between gap-2 px-3"
+                        : "justify-between gap-2 px-3.5"
                     } ${
                       active
-                        ? "bg-[#2A6DF4] font-semibold text-white shadow-[0_2px_8px_-2px_rgba(42,109,244,0.45)]"
+                        ? "bg-[var(--md-primary)] font-semibold text-white shadow-[0_2px_10px_-2px_rgba(42,109,244,0.45)]"
                         : "font-medium text-[var(--md-secondary)] hover:bg-[var(--md-surface)] hover:text-[var(--md-on-surface)]"
                     }`}
                   >
@@ -200,7 +207,7 @@ function SidebarContent({
                         className={`rounded-full px-1.5 py-0.5 text-[10.5px] font-semibold leading-none tabular-nums ${
                           active
                             ? "bg-white/20 text-white"
-                            : "bg-[#EEF1F6] text-[var(--md-secondary)]"
+                            : "bg-[var(--md-secondary-container)] text-[var(--md-secondary)]"
                         }`}
                       >
                         {count}
@@ -214,8 +221,89 @@ function SidebarContent({
         </nav>
       </div>
 
-      {/* Bottom: Collapse toggle + Admin account block */}
+      {/* Bottom: Theme switcher + Collapse toggle + Admin account block */}
       <div className="space-y-2 border-t border-[var(--md-outline-variant)] p-3">
+        {!collapsed ? (
+          <div className="space-y-1.5 rounded-2xl border border-[var(--coui-glass-border)] bg-[var(--md-surface)] p-1.5">
+            <div className="grid grid-cols-3 gap-1" role="group" aria-label="Mode tampilan">
+              {(
+                [
+                  { id: "light", label: "Terang", Icon: Sun },
+                  { id: "system", label: "Sistem", Icon: Monitor },
+                  { id: "dark", label: "Gelap", Icon: Moon },
+                ] as const
+              ).map(({ id, label, Icon }) => {
+                const active = themePreference === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setThemePreference(id)}
+                    aria-pressed={active}
+                    className={`inline-flex min-h-[28px] items-center justify-center gap-1 rounded-full px-1.5 text-[10.5px] font-semibold transition ${
+                      active
+                        ? "bg-[var(--md-surface-container)] text-[var(--md-primary)] shadow-sm"
+                        : "text-[var(--md-on-surface-variant)] hover:text-[var(--md-on-surface)]"
+                    }`}
+                  >
+                    <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {surfaceMode === "dark" && (
+              <div className="grid grid-cols-3 gap-1 px-0.5" role="group" aria-label="Gaya gelap COUI">
+                {(
+                  [
+                    { id: "enhanced", label: "Pekat" },
+                    { id: "medium", label: "Sedang" },
+                    { id: "gentle", label: "Lembut" },
+                  ] as ReadonlyArray<{ id: DarkStyle; label: string }>
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setDarkStyle(opt.id)}
+                    aria-pressed={darkStyle === opt.id}
+                    className={`rounded-full py-1 text-[10px] font-semibold transition ${
+                      darkStyle === opt.id
+                        ? "bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)]"
+                        : "text-[var(--md-on-surface-variant)] hover:text-[var(--md-on-surface)]"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() =>
+              setThemePreference(
+                themePreference === "system"
+                  ? "dark"
+                  : themePreference === "dark"
+                    ? "light"
+                    : "system"
+              )
+            }
+            title={`Tema: ${themePreference}`}
+            aria-label={`Ubah tema tampilan (saat ini: ${themePreference})`}
+            className="jh-press flex min-h-[36px] w-full items-center justify-center rounded-full text-[var(--md-on-surface-variant)] hover:bg-[var(--md-surface)] hover:text-[var(--md-on-surface)]"
+          >
+            {themePreference === "dark" ? (
+              <Moon className="h-4 w-4" aria-hidden="true" />
+            ) : themePreference === "light" ? (
+              <Sun className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Monitor className="h-4 w-4" aria-hidden="true" />
+            )}
+          </button>
+        )}
+
         {showCollapseToggle && (
           <button
             type="button"
@@ -239,7 +327,7 @@ function SidebarContent({
         )}
 
         <div
-          className={`rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] ${
+          className={`rounded-2xl border border-[var(--coui-glass-border)] bg-[var(--md-surface)] ${
             collapsed ? "p-2 text-center" : "p-2.5"
           }`}
         >
@@ -276,7 +364,7 @@ function SidebarContent({
               }}
               title="Ubah kata sandi"
               aria-label="Ubah kata sandi"
-              className={`jh-press inline-flex min-h-[32px] items-center justify-center gap-1 rounded-lg border border-[var(--md-outline-variant)] bg-white text-[11px] font-semibold text-[var(--md-on-surface)] hover:border-[#2A6DF4] hover:text-[#2A6DF4] ${
+              className={`jh-press inline-flex min-h-[32px] items-center justify-center gap-1 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] text-[11px] font-semibold text-[var(--md-on-surface)] hover:border-[var(--md-primary)] hover:text-[var(--md-primary)] ${
                 collapsed ? "w-8 px-0" : "flex-1 px-2"
               }`}
             >
@@ -291,7 +379,7 @@ function SidebarContent({
               }}
               title="Keluar"
               aria-label="Keluar dari portal admin"
-              className={`jh-press inline-flex min-h-[32px] items-center justify-center gap-1 rounded-lg border border-rose-200 bg-white text-[11px] font-semibold text-rose-700 hover:bg-rose-50 ${
+              className={`jh-press inline-flex min-h-[32px] items-center justify-center gap-1 rounded-full border border-[var(--jh-danger-line)] bg-[var(--md-surface-container)] text-[11px] font-semibold text-[var(--jh-danger-fg)] hover:bg-[var(--jh-danger-bg)] ${
                 collapsed ? "w-8 px-0" : "flex-1 px-2"
               }`}
             >
@@ -339,7 +427,7 @@ export function AdminSidebar(props: AdminSidebarProps) {
     <>
       {/* Desktop Inset Floating Card Rail */}
       <aside
-        className={`sticky top-3 hidden h-[calc(100vh-24px)] shrink-0 flex-col rounded-2xl border border-[var(--md-outline-variant)] bg-white shadow-[0_6px_20px_-12px_rgba(17,24,39,0.12)] md:flex ${
+        className={`sticky top-3 hidden h-[calc(100vh-24px)] shrink-0 flex-col rounded-[24px] border border-[var(--coui-glass-border)] bg-[var(--md-surface-container)] shadow-[var(--coui-card-shadow)] md:flex ${
           collapsed ? "w-[74px]" : "w-[244px]"
         }`}
         style={{
@@ -358,7 +446,7 @@ export function AdminSidebar(props: AdminSidebarProps) {
       >
         <div
           onClick={onCloseMobile}
-          className={`absolute inset-0 bg-black/40 backdrop-blur-[2px] transition-opacity duration-200 ${
+          className={`absolute inset-0 bg-[var(--coui-scrim)] backdrop-blur-sm transition-opacity duration-200 ${
             mobileOpen ? "opacity-100" : "opacity-0"
           }`}
         />
@@ -367,7 +455,7 @@ export function AdminSidebar(props: AdminSidebarProps) {
           role="dialog"
           aria-modal="true"
           aria-label="Menu Navigasi Admin"
-          className={`absolute bottom-3 left-3 top-3 flex w-[264px] max-w-[calc(100vw-24px)] flex-col rounded-2xl border border-[var(--md-outline-variant)] bg-white shadow-[0_18px_40px_-14px_rgba(17,24,39,0.28)] ${
+          className={`absolute bottom-3 left-3 top-3 flex w-[264px] max-w-[calc(100vw-24px)] flex-col rounded-[24px] border border-[var(--coui-glass-border)] bg-[var(--md-surface-container)] shadow-[0_18px_40px_-14px_rgba(17,24,39,0.28)] ${
             mobileOpen ? "translate-x-0" : "-translate-x-[calc(100%+20px)]"
           }`}
           style={{

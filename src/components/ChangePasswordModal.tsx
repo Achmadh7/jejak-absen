@@ -59,7 +59,7 @@ function ChangePasswordInner({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--coui-scrim)] p-4 backdrop-blur-md"
       role="dialog"
       aria-modal="true"
       aria-labelledby="pw-modal-title"
@@ -67,7 +67,7 @@ function ChangePasswordInner({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-md rounded-2xl bg-[var(--md-surface-container)] text-[var(--md-on-surface)] border border-[var(--md-outline-variant)] p-5 shadow-xl">
+      <div className="w-full max-w-md rounded-[24px] border border-[var(--coui-glass-border)] bg-[var(--md-surface-container)] p-5 text-[var(--md-on-surface)] shadow-2xl">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
             <KeyRound className="w-5 h-5 text-[var(--md-primary)]" />

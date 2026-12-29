@@ -96,12 +96,12 @@ import id.sch.sdn1.absensi.ui.theme.couiScreenTransition
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private val InputFillColor = Color(0xFFF3F4F6)
-private val FormCanvasColor = Color(0xFFF6F8FB)
-private val SubtleLineColor = Color(0xFFE2E8F0)
-private val SegTrackColor = Color(0xFFEAEFF5)
-private val LabelTextColor = Color(0xFF334155)
-private val SectionTitleColor = Color(0xFF64748B)
+private val InputFillColor: Color get() = JejakColors.SegmentedTrack
+private val FormCanvasColor: Color get() = JejakColors.Surface
+private val SubtleLineColor: Color get() = JejakColors.OutlineVariant
+private val SegTrackColor: Color get() = JejakColors.SegmentedTrack
+private val LabelTextColor: Color get() = JejakColors.OnSurfaceVariantStrong
+private val SectionTitleColor: Color get() = JejakColors.OnSurfaceVariant
 
 private data class SubjectClassDraft(
     val subjectName: String = "",
@@ -423,7 +423,7 @@ fun LoginScreen(
                                 fontSize = 27.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 letterSpacing = (-0.5).sp,
-                                color = Color(0xFF0F172A)
+                                color = JejakColors.OnSurface
                             )
                             Text(
                                 text = "Silakan pilih peran Anda untuk mengakses fitur yang sesuai di aplikasi Jejak Absen.",
@@ -501,7 +501,7 @@ fun LoginScreen(
                                     fontSize = 26.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     letterSpacing = (-0.5).sp,
-                                    color = Color(0xFF0F172A)
+                                    color = JejakColors.OnSurface
                                 )
                                 Text(
                                     text = if (isParent) {
@@ -585,7 +585,7 @@ fun LoginScreen(
                                         onCheckedChange = null,
                                         colors = CheckboxDefaults.colors(
                                             checkedColor = JejakColors.Primary,
-                                            uncheckedColor = Color(0xFF94A3B8),
+                                            uncheckedColor = JejakColors.OnSurfaceVariant,
                                             checkmarkColor = Color.White
                                         ),
                                         modifier = Modifier.size(36.dp)
@@ -655,7 +655,7 @@ fun LoginScreen(
                                 fontSize = 24.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 letterSpacing = (-0.5).sp,
-                                color = Color(0xFF0F172A)
+                                color = JejakColors.OnSurface
                             )
                             Text(
                                 text = if (isParent) {
@@ -994,7 +994,7 @@ fun LoginScreen(
                         text = "Jejak Absen",
                         fontSize = 20.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        color = Color(0xFF0F172A)
+                        color = JejakColors.OnSurface
                     )
                 }
             }
@@ -1014,14 +1014,14 @@ private fun BrandHeaderRow() {
                 text = "Jejak Absen",
                 fontSize = 19.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = Color(0xFF0F172A)
+                color = JejakColors.OnSurface
             )
             Text(
                 text = "SISTEM KEHADIRAN SD",
                 fontSize = 9.5.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.sp,
-                color = Color(0xFF94A3B8)
+                color = JejakColors.OnSurfaceVariant
             )
         }
     }
@@ -1153,9 +1153,9 @@ private fun FormGroupCard(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.dp, SubtleLineColor, RoundedCornerShape(16.dp)),
-        shape = RoundedCornerShape(16.dp),
-        color = Color.White,
+            .border(0.5.dp, JejakColors.CardHairline, RoundedCornerShape(24.dp)),
+        shape = RoundedCornerShape(24.dp),
+        color = JejakColors.SurfaceContainer,
         tonalElevation = 0.dp
     ) {
         Column(
@@ -1221,7 +1221,7 @@ private fun LabeledField(
                         Text(
                             text = placeholder,
                             fontSize = 12.5.sp,
-                            color = Color(0xFF94A3B8),
+                            color = JejakColors.OnSurfaceVariant,
                             maxLines = 1
                         )
                     }
@@ -1233,7 +1233,7 @@ private fun LabeledField(
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium,
                             fontFamily = InterFontFamily,
-                            color = Color(0xFF0F172A)
+                            color = JejakColors.OnSurface
                         ),
                         cursorBrush = SolidColor(JejakColors.Primary),
                         visualTransformation = if (isPassword && !showPassword) {
@@ -1304,7 +1304,7 @@ private fun CouiSegmentedRow(
                     text = label,
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.Bold,
-                    color = if (active) Color(0xFF1E54C7) else SectionTitleColor,
+                    color = if (active) JejakColors.OnPrimaryContainer else SectionTitleColor,
                     maxLines = 1
                 )
             }
@@ -1360,10 +1360,10 @@ private fun RoleOptionCard(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.2.dp, SubtleLineColor, RoundedCornerShape(18.dp))
+            .border(0.5.dp, JejakColors.CardHairline, RoundedCornerShape(24.dp))
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
-        color = Color(0xFFFCFCFD)
+        shape = RoundedCornerShape(24.dp),
+        color = JejakColors.SurfaceContainer
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 18.dp),
@@ -1392,7 +1392,7 @@ private fun RoleOptionCard(
                     text = title,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    color = Color(0xFF0F172A)
+                    color = JejakColors.OnSurface
                 )
                 Text(
                     text = subtitle,

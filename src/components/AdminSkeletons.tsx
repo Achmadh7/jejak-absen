@@ -120,7 +120,7 @@ export function AdminParentDirectorySkeleton({ rows = 5 }: { rows?: number }) {
           </div>
         </div>
 
-        <div className="overflow-x-auto rounded-2xl border border-[var(--md-outline-variant)]">
+        <div className="overflow-x-auto rounded-[24px] border border-[var(--md-outline-variant)]">
           <table className="w-full min-w-[680px] table-fixed text-left text-[13px]">
             <colgroup>
               <col className="w-[60px]" />
@@ -148,7 +148,7 @@ export function AdminParentDirectorySkeleton({ rows = 5 }: { rows?: number }) {
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[var(--md-outline-variant)] bg-white">
+            <tbody className="divide-y divide-[var(--md-outline-variant)] bg-[var(--md-surface-container)]">
               {Array.from({ length: rows }).map((_, rIdx) => (
                 <tr key={rIdx}>
                   <td className="px-4 py-4 text-center">
@@ -187,7 +187,7 @@ export function AdminTableSkeleton({
 }) {
   return (
     <div
-      className="overflow-x-auto rounded-2xl border border-[var(--md-outline-variant)]"
+      className="overflow-x-auto rounded-[24px] border border-[var(--md-outline-variant)]"
       aria-busy="true"
       aria-label="Memuat tabel"
     >
@@ -201,7 +201,7 @@ export function AdminTableSkeleton({
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-[var(--md-outline-variant)] bg-white">
+        <tbody className="divide-y divide-[var(--md-outline-variant)] bg-[var(--md-surface-container)]">
           {Array.from({ length: rows }).map((_, rIdx) => (
             <tr key={rIdx}>
               {Array.from({ length: cols }).map((_, cIdx) => (

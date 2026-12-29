@@ -1,11 +1,21 @@
 package id.sch.sdn1.absensi.ui.theme
 
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -14,54 +24,154 @@ import androidx.compose.ui.unit.dp
 import id.sch.sdn1.absensi.R
 
 /**
- * ColorOS 16 / COUI inspired Light theme tokens (ref: suqi8/coui) with COUI Blue accent.
+ * ColorOS 17 / COUI 17 inspired Dark Style levels (Enhanced L*0 / Medium L*8 / Gentle L*20).
+ */
+enum class CouiDarkStyle(val label: String) {
+    ENHANCED("Pekat"),
+    MEDIUM("Sedang"),
+    GENTLE("Lembut")
+}
+
+val LocalCouiIsDark = staticCompositionLocalOf { false }
+val LocalCouiDarkStyle = staticCompositionLocalOf { CouiDarkStyle.ENHANCED }
+val LocalCouiBottomBarInset = staticCompositionLocalOf { 0.dp }
+val LocalCouiSnackbarHost = staticCompositionLocalOf<SnackbarHostState?> { null }
+
+/**
+ * ColorOS 17 / COUI 17 inspired Light & Dark theme tokens with COUI Blue accent.
+ * Uses Compose snapshot state backing so existing JejakColors.* references stay
+ * compatible in both composable and non-composable scopes and recompose on theme change.
  */
 object JejakColors {
-    val Primary = Color(0xFF2A6DF4)
-    val OnPrimary = Color(0xFFFFFFFF)
-    val PrimaryContainer = Color(0xFFEAF1FF)
-    val OnPrimaryContainer = Color(0xFF1E54C7)
+    private var isDarkState by mutableStateOf(false)
+    private var darkStyleState by mutableStateOf(CouiDarkStyle.ENHANCED)
 
-    val Surface = Color(0xFFF5F6F8)
-    val SurfaceContainer = Color(0xFFFFFFFF)
-    val OnSurface = Color(0xFF111827)
-    val OnSurfaceVariant = Color(0xFF64748B)
-    val OutlineVariant = Color(0xFFE6E9EF)
+    val IsDark: Boolean get() = isDarkState
+    val DarkStyle: CouiDarkStyle get() = darkStyleState
 
-    val Error = Color(0xFFDC2626)
-    val ErrorContainer = Color(0xFFFEE2E2)
-    val OnErrorContainer = Color(0xFF991B1B)
+    internal fun applyTheme(isDark: Boolean, darkStyle: CouiDarkStyle) {
+        isDarkState = isDark
+        darkStyleState = darkStyle
+    }
 
-    val DisabledBg = Color(0xFFE8ECF2)
-    val DisabledFg = Color(0xFF526071)
-    val OutlineStrong = Color(0xFFCBD5E1)
-    val OnSurfaceVariantStrong = Color(0xFF475569)
+    val Primary: Color
+        get() = if (isDarkState) Color(0xFF528BFF) else Color(0xFF2A6DF4)
+    val OnPrimary: Color
+        get() = Color(0xFFFFFFFF)
+    val PrimaryContainer: Color
+        get() = if (isDarkState) Color(0x38528BFF) else Color(0xFFEAF1FF)
+    val OnPrimaryContainer: Color
+        get() = if (isDarkState) Color(0xFF93C5FD) else Color(0xFF1E54C7)
+    val PrimaryBorderTint: Color
+        get() = if (isDarkState) Color(0x4D528BFF) else Color(0xFFD6E4FF)
 
-    val Ok = Color(0xFF059669)
-    val OkContainer = Color(0xFFD1FAE5)
-    val Sick = Color(0xFF0284C7)
-    val SickContainer = Color(0xFFE0F2FE)
-    val Permit = Color(0xFF7C3AED)
-    val PermitContainer = Color(0xFFEDE9FE)
-    val Absent = Color(0xFFE11D48)
-    val AbsentContainer = Color(0xFFFFE4E6)
-    val WarningBg = Color(0xFFFEF3C7)
-    val WarningText = Color(0xFFB45309)
+    val Surface: Color
+        get() = if (!isDarkState) {
+            Color(0xFFF5F6F8)
+        } else {
+            when (darkStyleState) {
+                CouiDarkStyle.ENHANCED -> Color(0xFF000000)
+                CouiDarkStyle.MEDIUM -> Color(0xFF14161A)
+                CouiDarkStyle.GENTLE -> Color(0xFF282B32)
+            }
+        }
+    val SurfaceContainer: Color
+        get() = if (!isDarkState) {
+            Color(0xFFFFFFFF)
+        } else {
+            when (darkStyleState) {
+                CouiDarkStyle.ENHANCED -> Color(0xFF1C1E22)
+                CouiDarkStyle.MEDIUM -> Color(0xFF22252B)
+                CouiDarkStyle.GENTLE -> Color(0xFF333740)
+            }
+        }
+    val OnSurface: Color
+        get() = if (isDarkState) Color(0xFFF3F4F6) else Color(0xFF111827)
+    val OnSurfaceVariant: Color
+        get() = if (isDarkState) Color(0xFF9CA3AF) else Color(0xFF64748B)
+    val OutlineVariant: Color
+        get() = if (isDarkState) Color(0xFF2C3038) else Color(0xFFE6E9EF)
+    val CardHairline: Color
+        get() = if (isDarkState) Color(0x14FFFFFF) else Color(0x0F111827)
+
+    val Error: Color
+        get() = if (isDarkState) Color(0xFFF87171) else Color(0xFFDC2626)
+    val ErrorContainer: Color
+        get() = if (isDarkState) Color(0x33EF4444) else Color(0xFFFEE2E2)
+    val OnErrorContainer: Color
+        get() = if (isDarkState) Color(0xFFFCA5A5) else Color(0xFF991B1B)
+    val DangerSoftBg: Color
+        get() = if (isDarkState) Color(0x26EF4444) else Color(0xFFFEF2F2)
+
+    val DisabledBg: Color
+        get() = if (isDarkState) Color(0xFF262930) else Color(0xFFE8ECF2)
+    val DisabledFg: Color
+        get() = if (isDarkState) Color(0xFF6B7280) else Color(0xFF526071)
+    val OutlineStrong: Color
+        get() = if (isDarkState) Color(0xFF374151) else Color(0xFFCBD5E1)
+    val OnSurfaceVariantStrong: Color
+        get() = if (isDarkState) Color(0xFFCBD5E1) else Color(0xFF475569)
+
+    val Ok: Color
+        get() = if (isDarkState) Color(0xFF34D399) else Color(0xFF059669)
+    val OkContainer: Color
+        get() = if (isDarkState) Color(0x2910B981) else Color(0xFFD1FAE5)
+    val Sick: Color
+        get() = if (isDarkState) Color(0xFF38BDF8) else Color(0xFF0284C7)
+    val SickContainer: Color
+        get() = if (isDarkState) Color(0x2938BDF8) else Color(0xFFE0F2FE)
+    val Permit: Color
+        get() = if (isDarkState) Color(0xFFA78BFA) else Color(0xFF7C3AED)
+    val PermitContainer: Color
+        get() = if (isDarkState) Color(0x29A78BFA) else Color(0xFFEDE9FE)
+    val Absent: Color
+        get() = if (isDarkState) Color(0xFFFB7185) else Color(0xFFE11D48)
+    val AbsentContainer: Color
+        get() = if (isDarkState) Color(0x29F43F5E) else Color(0xFFFFE4E6)
+    val WarningBg: Color
+        get() = if (isDarkState) Color(0x29F59E0B) else Color(0xFFFEF3C7)
+    val WarningText: Color
+        get() = if (isDarkState) Color(0xFFFCD34D) else Color(0xFFB45309)
+
+    // Cool neutral gray shimmer tokens aligned with #F5F6F8 / COUI DarkStyle
+    val ShimmerBase: Color
+        get() = if (isDarkState) Color(0xFF242830) else Color(0xFFE9ECF2)
+    val ShimmerHighlight: Color
+        get() = if (isDarkState) Color(0xFF2F3540) else Color(0xFFF5F7FA)
+
+    // Segmented control track
+    val SegmentedTrack: Color
+        get() = if (isDarkState) Color(0xFF262930) else Color(0xFFEAEFF5)
 
     // Floating capsule ("bun") navbar tokens
-    val FloatingBarBg = Color(0xE6FFFFFF)
-    val FloatingBarBorder = Color(0x14111827)
+    val FloatingBarBg: Color
+        get() = if (isDarkState) Color(0xDC1C1E22) else Color(0xE0FFFFFF)
+    val FloatingBarBorder: Color
+        get() = if (isDarkState) Color(0x24FFFFFF) else Color(0x14111827)
 }
 
 object CouiShapes {
     val HeroCard = RoundedCornerShape(24.dp)
-    val Card = RoundedCornerShape(18.dp)
+    val Card = RoundedCornerShape(24.dp)
     val Control = RoundedCornerShape(14.dp)
+    val Pill = CircleShape
 }
 
-private val CouiLightShapes = Shapes(
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(18.dp),
+/**
+ * Matches COUI 17 CardListGroup / cardListPositionOf corner geometry for grouped list rows.
+ */
+fun cardListItemShape(index: Int, count: Int): RoundedCornerShape {
+    if (count <= 1) return RoundedCornerShape(24.dp)
+    return when (index) {
+        0 -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 6.dp, bottomEnd = 6.dp)
+        count - 1 -> RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+        else -> RoundedCornerShape(6.dp)
+    }
+}
+
+private val CouiShapesScheme = Shapes(
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(20.dp),
     large = RoundedCornerShape(24.dp)
 )
 
@@ -94,39 +204,83 @@ private val InterTypography = Typography(
     labelSmall = BaseTypography.labelSmall.copy(fontFamily = InterFontFamily)
 )
 
-private val LightColorScheme = lightColorScheme(
-    primary = JejakColors.Primary,
-    onPrimary = JejakColors.OnPrimary,
-    primaryContainer = JejakColors.PrimaryContainer,
-    onPrimaryContainer = JejakColors.OnPrimaryContainer,
-    secondary = JejakColors.OnSurfaceVariantStrong,
+private fun buildLightColorScheme() = lightColorScheme(
+    primary = Color(0xFF2A6DF4),
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFEAF1FF),
+    onPrimaryContainer = Color(0xFF1E54C7),
+    secondary = Color(0xFF475569),
     onSecondary = Color.White,
-    secondaryContainer = JejakColors.PrimaryContainer,
-    onSecondaryContainer = JejakColors.OnPrimaryContainer,
-    background = JejakColors.Surface,
-    onBackground = JejakColors.OnSurface,
-    surface = JejakColors.SurfaceContainer,
-    onSurface = JejakColors.OnSurface,
-    surfaceVariant = JejakColors.Surface,
-    onSurfaceVariant = JejakColors.OnSurfaceVariant,
-    surfaceContainerLowest = JejakColors.SurfaceContainer,
-    surfaceContainerLow = JejakColors.SurfaceContainer,
-    surfaceContainer = JejakColors.SurfaceContainer,
-    surfaceContainerHigh = JejakColors.SurfaceContainer,
-    surfaceContainerHighest = JejakColors.Surface,
-    outline = JejakColors.OutlineStrong,
-    outlineVariant = JejakColors.OutlineVariant,
-    error = JejakColors.Error,
-    errorContainer = JejakColors.ErrorContainer,
-    onErrorContainer = JejakColors.OnErrorContainer
+    secondaryContainer = Color(0xFFEAF1FF),
+    onSecondaryContainer = Color(0xFF1E54C7),
+    background = Color(0xFFF5F6F8),
+    onBackground = Color(0xFF111827),
+    surface = Color(0xFFFFFFFF),
+    onSurface = Color(0xFF111827),
+    surfaceVariant = Color(0xFFF5F6F8),
+    onSurfaceVariant = Color(0xFF64748B),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFFFFFFF),
+    surfaceContainer = Color(0xFFFFFFFF),
+    surfaceContainerHigh = Color(0xFFFFFFFF),
+    surfaceContainerHighest = Color(0xFFEEF1F6),
+    outline = Color(0xFFCBD5E1),
+    outlineVariant = Color(0xFFE6E9EF),
+    error = Color(0xFFDC2626),
+    errorContainer = Color(0xFFFEE2E2),
+    onErrorContainer = Color(0xFF991B1B)
+)
+
+private fun buildDarkColorScheme(style: CouiDarkStyle) = darkColorScheme(
+    primary = Color(0xFF528BFF),
+    onPrimary = Color.White,
+    primaryContainer = Color(0x38528BFF),
+    onPrimaryContainer = Color(0xFF93C5FD),
+    secondary = Color(0xFFCBD5E1),
+    onSecondary = Color(0xFF0F172A),
+    secondaryContainer = Color(0xFF262930),
+    onSecondaryContainer = Color(0xFFF3F4F6),
+    background = when (style) {
+        CouiDarkStyle.ENHANCED -> Color(0xFF000000)
+        CouiDarkStyle.MEDIUM -> Color(0xFF14161A)
+        CouiDarkStyle.GENTLE -> Color(0xFF282B32)
+    },
+    onBackground = Color(0xFFF3F4F6),
+    surface = when (style) {
+        CouiDarkStyle.ENHANCED -> Color(0xFF1C1E22)
+        CouiDarkStyle.MEDIUM -> Color(0xFF22252B)
+        CouiDarkStyle.GENTLE -> Color(0xFF333740)
+    },
+    onSurface = Color(0xFFF3F4F6),
+    surfaceVariant = Color(0xFF262930),
+    onSurfaceVariant = Color(0xFF9CA3AF),
+    outline = Color(0xFF374151),
+    outlineVariant = Color(0xFF2C3038),
+    error = Color(0xFFF87171),
+    errorContainer = Color(0x33EF4444),
+    onErrorContainer = Color(0xFFFCA5A5)
 )
 
 @Composable
-fun JejakHadirTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = LightColorScheme,
-        typography = InterTypography,
-        shapes = CouiLightShapes,
-        content = content
-    )
+fun JejakHadirTheme(
+    darkTheme: Boolean = isSystemInDarkTheme(),
+    darkStyle: CouiDarkStyle = CouiDarkStyle.ENHANCED,
+    content: @Composable () -> Unit
+) {
+    SideEffect {
+        JejakColors.applyTheme(isDark = darkTheme, darkStyle = darkStyle)
+    }
+    val scheme = if (darkTheme) buildDarkColorScheme(darkStyle) else buildLightColorScheme()
+
+    CompositionLocalProvider(
+        LocalCouiIsDark provides darkTheme,
+        LocalCouiDarkStyle provides darkStyle
+    ) {
+        MaterialTheme(
+            colorScheme = scheme,
+            typography = InterTypography,
+            shapes = CouiShapesScheme,
+            content = content
+        )
+    }
 }

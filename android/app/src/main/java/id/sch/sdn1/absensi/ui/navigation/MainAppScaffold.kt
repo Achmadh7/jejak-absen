@@ -12,8 +12,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -34,9 +37,12 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,6 +53,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -54,6 +61,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import id.sch.sdn1.absensi.R
 import id.sch.sdn1.absensi.data.repository.AttendanceRepository
 import id.sch.sdn1.absensi.ui.AppSessionUiState
 import id.sch.sdn1.absensi.ui.components.CouiFloatingBottomBar
@@ -63,17 +71,19 @@ import id.sch.sdn1.absensi.ui.screens.ScannerScreen
 import id.sch.sdn1.absensi.ui.screens.SettingsScreen
 import id.sch.sdn1.absensi.ui.screens.StudentsScreen
 import id.sch.sdn1.absensi.ui.theme.JejakColors
+import id.sch.sdn1.absensi.ui.theme.LocalCouiBottomBarInset
+import id.sch.sdn1.absensi.ui.theme.LocalCouiSnackbarHost
 import id.sch.sdn1.absensi.ui.theme.couiTabTransition
 import kotlinx.coroutines.delay
 import java.time.ZonedDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-enum class TeacherTab(val label: String, val icon: ImageVector) {
-    DASHBOARD("Dashboard", Icons.Rounded.Home),
-    SCAN("Scan", Icons.Rounded.QrCodeScanner),
-    STUDENTS("Siswa", Icons.Rounded.Groups),
-    AKUN("Akun", Icons.Rounded.Person)
+enum class TeacherTab(val labelRes: Int, val icon: ImageVector) {
+    DASHBOARD(R.string.nav_dashboard, Icons.Rounded.Home),
+    SCAN(R.string.nav_scan, Icons.Rounded.QrCodeScanner),
+    STUDENTS(R.string.nav_students, Icons.Rounded.Groups),
+    AKUN(R.string.nav_account, Icons.Rounded.Person)
 }
 
 private val WIB_ZONE = ZoneId.of("Asia/Jakarta")
@@ -115,6 +125,9 @@ fun MainTeacherApp(
 ) {
     val teacher = sessionState.teacher ?: return
     var activeTab by remember { mutableStateOf(TeacherTab.DASHBOARD) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val floatingBarInset = 92.dp + navBottom
 
     val lifecycleOwner = LocalLifecycleOwner.current
     var nowWib by remember { mutableStateOf(ZonedDateTime.now(WIB_ZONE)) }
@@ -136,13 +149,12 @@ fun MainTeacherApp(
     Scaffold(
         containerColor = JejakColors.Surface,
         topBar = {
-            // H1: Clean two-row COUI Blue header (teacher identity + live WIB clock, then class selector + date)
+            // Clean two-row COUI Blue header (teacher identity + live WIB clock, then class selector + date)
             Surface(
                 color = JejakColors.SurfaceContainer,
-                shadowElevation = 1.dp
+                shadowElevation = 0.dp
             ) {
                 Column(modifier = Modifier.statusBarsPadding()) {
-                    HorizontalDivider(color = JejakColors.OutlineVariant)
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -328,54 +340,67 @@ fun MainTeacherApp(
                             )
                         }
                     }
-                    HorizontalDivider(color = JejakColors.OutlineVariant)
+                    HorizontalDivider(thickness = 0.5.dp, color = JejakColors.CardHairline)
                 }
             }
-        },
-        bottomBar = {
-            CouiFloatingBottomBar(
-                items = TeacherTab.entries.map { CouiNavItem(it, it.label, it.icon) },
-                selectedKey = activeTab,
-                onSelect = { if (it != activeTab) activeTab = it },
-                activeBubbleColor = JejakColors.PrimaryContainer,
-                activeContentColor = JejakColors.Primary
-            )
         }
     ) { innerPadding: PaddingValues ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
+        CompositionLocalProvider(
+            LocalCouiBottomBarInset provides floatingBarInset,
+            LocalCouiSnackbarHost provides snackbarHostState
         ) {
-            AnimatedContent(
-                targetState = activeTab,
-                transitionSpec = { couiTabTransition(forward = targetState.ordinal >= initialState.ordinal) },
-                label = "teacher_tab_transition"
-            ) { tab ->
-                when (tab) {
-                    TeacherTab.DASHBOARD -> DashboardScreen(
-                        repository = repository,
-                        teacher = teacher,
-                        selectedClass = sessionState.selectedClass
-                    )
-                    TeacherTab.SCAN -> ScannerScreen(
-                        repository = repository,
-                        selectedClass = sessionState.selectedClass
-                    )
-                    TeacherTab.STUDENTS -> StudentsScreen(
-                        repository = repository,
-                        teacher = teacher,
-                        classes = sessionState.classes,
-                        selectedClass = sessionState.selectedClass,
-                        onClassesChanged = onRefreshProfile
-                    )
-                    TeacherTab.AKUN -> SettingsScreen(
-                        repository = repository,
-                        teacher = teacher,
-                        onSettingsSaved = onRefreshProfile,
-                        onLogout = onLogout
-                    )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(top = innerPadding.calculateTopPadding())
+            ) {
+                AnimatedContent(
+                    targetState = activeTab,
+                    transitionSpec = { couiTabTransition(forward = targetState.ordinal >= initialState.ordinal) },
+                    label = "teacher_tab_transition"
+                ) { tab ->
+                    when (tab) {
+                        TeacherTab.DASHBOARD -> DashboardScreen(
+                            repository = repository,
+                            teacher = teacher,
+                            selectedClass = sessionState.selectedClass
+                        )
+                        TeacherTab.SCAN -> ScannerScreen(
+                            repository = repository,
+                            selectedClass = sessionState.selectedClass
+                        )
+                        TeacherTab.STUDENTS -> StudentsScreen(
+                            repository = repository,
+                            teacher = teacher,
+                            classes = sessionState.classes,
+                            selectedClass = sessionState.selectedClass,
+                            onClassesChanged = onRefreshProfile
+                        )
+                        TeacherTab.AKUN -> SettingsScreen(
+                            repository = repository,
+                            teacher = teacher,
+                            onSettingsSaved = onRefreshProfile,
+                            onLogout = onLogout
+                        )
+                    }
                 }
+
+                SnackbarHost(
+                    hostState = snackbarHostState,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(horizontal = 16.dp)
+                        .padding(bottom = floatingBarInset + 8.dp)
+                )
+
+                CouiFloatingBottomBar(
+                    items = TeacherTab.entries.map { CouiNavItem(it, stringResource(it.labelRes), it.icon) },
+                    selectedKey = activeTab,
+                    onSelect = { if (it != activeTab) activeTab = it },
+                    activeBubbleColor = JejakColors.PrimaryContainer,
+                    activeContentColor = JejakColors.Primary,
+                    modifier = Modifier.align(Alignment.BottomCenter)
+                )
             }
         }
     }

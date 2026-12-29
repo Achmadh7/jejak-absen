@@ -4,4 +4,37 @@
     <string name="title_activity_main">Jejak Absen</string>
     <string name="package_name">id.sch.sdn1.absensi</string>
     <string name="custom_url_scheme">id.sch.sdn1.absensi</string>
+
+    <!-- Bottom navigation -->
+    <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_scan">Scan</string>
+    <string name="nav_students">Siswa</string>
+    <string name="nav_account">Akun</string>
+    <string name="nav_home">Beranda</string>
+    <string name="nav_leave">Izin</string>
+    <string name="nav_info">Info</string>
+
+    <!-- Common actions -->
+    <string name="action_cancel">Batal</string>
+    <string name="action_save">Simpan</string>
+    <string name="action_saving">Menyimpan…</string>
+    <string name="action_select">Pilih</string>
+    <string name="action_close">Tutup</string>
+    <string name="action_add">Tambah</string>
+    <string name="action_later">Nanti Saja</string>
+    <string name="action_update_now">Perbarui Sekarang</string>
+    <string name="action_deactivate_confirm">Ya, Nonaktifkan</string>
+
+    <!-- Date picker shortcuts -->
+    <string name="date_today">Hari Ini</string>
+    <string name="date_yesterday">Kemarin</string>
+
+    <!-- Settings & dialogs -->
+    <string name="settings_section_profile">Informasi Profil</string>
+    <string name="settings_section_security">Keamanan</string>
+    <string name="settings_change_password">Ubah Kata Sandi</string>
+    <string name="settings_change_password_summary">Perbarui kata sandi masuk akun guru</string>
+    <string name="settings_logout">Keluar dari Akun</string>
+    <string name="students_add_class_title">Tambah Kelas Bidang</string>
+    <string name="students_deactivate_title">Nonaktifkan Siswa?</string>
 </resources>

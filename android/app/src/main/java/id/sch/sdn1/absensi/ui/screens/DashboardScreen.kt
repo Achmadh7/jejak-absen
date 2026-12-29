@@ -74,6 +74,7 @@ import id.sch.sdn1.absensi.data.repository.RepoResult
 import id.sch.sdn1.absensi.ui.components.CouiDatePickerDialog
 import id.sch.sdn1.absensi.ui.components.DashboardSkeleton
 import id.sch.sdn1.absensi.ui.theme.JejakColors
+import id.sch.sdn1.absensi.ui.theme.LocalCouiBottomBarInset
 import id.sch.sdn1.absensi.util.AttendanceLabels
 import id.sch.sdn1.absensi.util.TimeUtils
 import kotlinx.coroutines.delay
@@ -179,11 +180,12 @@ fun DashboardScreen(
         logs.mapNotNull { log -> map[log.studentId]?.let { stu -> log to stu } }
     }
 
+    val bottomInset = LocalCouiBottomBarInset.current
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .background(JejakColors.Surface),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp + bottomInset),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         if (!toastMsg.isNullOrBlank()) {
@@ -191,9 +193,9 @@ fun DashboardScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(16.dp))
                         .background(JejakColors.PrimaryContainer)
-                        .border(1.dp, Color(0xFFD6E4FF), RoundedCornerShape(14.dp))
+                        .border(0.5.dp, JejakColors.PrimaryBorderTint, RoundedCornerShape(16.dp))
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
@@ -325,8 +327,8 @@ fun DashboardScreen(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .border(1.dp, Color(0xFFD6E4FF), RoundedCornerShape(20.dp)),
-                    shape = RoundedCornerShape(20.dp),
+                        .border(0.5.dp, JejakColors.PrimaryBorderTint, RoundedCornerShape(24.dp)),
+                    shape = RoundedCornerShape(24.dp),
                     color = JejakColors.PrimaryContainer
                 ) {
                     Column(

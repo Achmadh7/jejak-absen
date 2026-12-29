@@ -56,6 +56,8 @@ import id.sch.sdn1.absensi.ui.components.CouiDatePickerDialog
 import id.sch.sdn1.absensi.ui.components.SkeletonBox
 import id.sch.sdn1.absensi.ui.screens.announcementCategoryStyle
 import id.sch.sdn1.absensi.ui.theme.JejakColors
+import id.sch.sdn1.absensi.ui.theme.LocalCouiBottomBarInset
+import id.sch.sdn1.absensi.ui.theme.cardListItemShape
 import id.sch.sdn1.absensi.util.AttendanceLabels
 import id.sch.sdn1.absensi.util.TimeUtils
 import java.time.Instant
@@ -107,19 +109,20 @@ fun ParentHomeScreen(
     // Prefer homeroom entry for headline status tile; otherwise first recorded session
     val primaryLog = attendance.firstOrNull { it.contextType == "HOMEROOM" } ?: attendance.firstOrNull()
     val (heroBg, heroBorder, heroFg) = when (primaryLog?.let { AttendanceLabels.normalizeStatusKey(it.status) }) {
-        "H" -> Triple(JejakColors.OkContainer, Color(0xFFA7F3D0), JejakColors.Ok)
-        "S" -> Triple(JejakColors.SickContainer, Color(0xFFBAE6FD), JejakColors.Sick)
-        "I" -> Triple(JejakColors.PermitContainer, Color(0xFFDDD6FE), JejakColors.Permit)
-        "A" -> Triple(JejakColors.AbsentContainer, Color(0xFFFECDD3), JejakColors.Absent)
-        else -> Triple(JejakColors.PrimaryContainer, Color(0xFFD6E4FF), JejakColors.OnPrimaryContainer)
+        "H" -> Triple(JejakColors.OkContainer, JejakColors.Ok.copy(alpha = 0.25f), JejakColors.Ok)
+        "S" -> Triple(JejakColors.SickContainer, JejakColors.Sick.copy(alpha = 0.25f), JejakColors.Sick)
+        "I" -> Triple(JejakColors.PermitContainer, JejakColors.Permit.copy(alpha = 0.25f), JejakColors.Permit)
+        "A" -> Triple(JejakColors.AbsentContainer, JejakColors.Absent.copy(alpha = 0.25f), JejakColors.Absent)
+        else -> Triple(JejakColors.PrimaryContainer, JejakColors.PrimaryBorderTint, JejakColors.OnPrimaryContainer)
     }
+    val bottomInset = LocalCouiBottomBarInset.current
 
-    // Konsep W1: Bento Tenang & Seragam (selaras dengan Dashboard Guru D5)
+    // Konsep W1: Bento Tenang & Seragam (COUI 17 24dp cards)
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .background(JejakColors.Surface),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp + bottomInset),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         // 2-Column Bento Overview (Status Hari Ini + Tanggal + Izin Terakhir)
@@ -134,8 +137,8 @@ fun ParentHomeScreen(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .border(1.dp, heroBorder, RoundedCornerShape(20.dp)),
-                    shape = RoundedCornerShape(20.dp),
+                        .border(0.5.dp, heroBorder, RoundedCornerShape(24.dp)),
+                    shape = RoundedCornerShape(24.dp),
                     color = heroBg
                 ) {
                     Column(
@@ -332,10 +335,8 @@ fun ParentHomeScreen(
         } else if (attendance.isEmpty()) {
             item {
                 Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(18.dp)),
-                    shape = RoundedCornerShape(18.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp),
                     color = JejakColors.SurfaceContainer
                 ) {
                     Column(
@@ -358,14 +359,8 @@ fun ParentHomeScreen(
             }
         } else {
             itemsIndexed(attendance, key = { _, it -> it.id }) { idx, item ->
-                val isFirst = idx == 0
                 val isLast = idx == attendance.lastIndex
-                val rowShape = RoundedCornerShape(
-                    topStart = if (isFirst) 18.dp else 0.dp,
-                    topEnd = if (isFirst) 18.dp else 0.dp,
-                    bottomStart = if (isLast) 18.dp else 0.dp,
-                    bottomEnd = if (isLast) 18.dp else 0.dp
-                )
+                val rowShape = cardListItemShape(idx, attendance.size)
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -376,7 +371,7 @@ fun ParentHomeScreen(
                     if (!isLast) {
                         HorizontalDivider(
                             color = JejakColors.OutlineVariant,
-                            modifier = Modifier.padding(horizontal = 14.dp)
+                            modifier = Modifier.padding(horizontal = 16.dp)
                         )
                     }
                 }
@@ -429,7 +424,7 @@ fun ParentHomeScreen(
                         .fillMaxWidth()
                         .border(
                             1.dp,
-                            if (info.isPinned) Color(0xFFD6E4FF) else JejakColors.OutlineVariant,
+                            if (info.isPinned) JejakColors.PrimaryBorderTint else JejakColors.CardHairline,
                             RoundedCornerShape(16.dp)
                         )
                         .clickable { onOpenInfoTab() },

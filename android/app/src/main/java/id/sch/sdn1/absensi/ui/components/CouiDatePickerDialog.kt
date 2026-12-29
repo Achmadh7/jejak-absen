@@ -19,7 +19,6 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -33,12 +32,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import id.sch.sdn1.absensi.R
 import id.sch.sdn1.absensi.ui.theme.JejakColors
 import java.time.LocalDate
 import java.time.YearMonth
@@ -94,11 +95,11 @@ fun CouiDatePickerDialog(
             color = JejakColors.SurfaceContainer,
             tonalElevation = 0.dp,
             shadowElevation = 14.dp,
-            border = BorderStroke(1.dp, JejakColors.OutlineVariant)
+            border = BorderStroke(0.5.dp, JejakColors.CardHairline)
         ) {
             Column(
-                modifier = Modifier.padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                modifier = Modifier.padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 // Header
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -120,7 +121,7 @@ fun CouiDatePickerDialog(
                 // Quick shortcuts: Hari Ini / Kemarin
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     QuickDateChip(
-                        label = "Hari Ini",
+                        label = stringResource(R.string.date_today),
                         selected = selectedDate == today,
                         onClick = {
                             selectedDate = today
@@ -128,7 +129,7 @@ fun CouiDatePickerDialog(
                         }
                     )
                     QuickDateChip(
-                        label = "Kemarin",
+                        label = stringResource(R.string.date_yesterday),
                         selected = selectedDate == yesterday,
                         onClick = {
                             selectedDate = yesterday
@@ -136,8 +137,6 @@ fun CouiDatePickerDialog(
                         }
                     )
                 }
-
-                HorizontalDivider(color = JejakColors.OutlineVariant)
 
                 // Month navigation
                 Row(
@@ -263,13 +262,13 @@ fun CouiDatePickerDialog(
                         onClick = onDismiss,
                         modifier = Modifier
                             .weight(1f)
-                            .height(44.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, JejakColors.OutlineVariant)
+                            .height(46.dp),
+                        shape = CircleShape,
+                        border = BorderStroke(0.5.dp, JejakColors.CardHairline)
                     ) {
                         Text(
-                            text = "Batal",
-                            fontSize = 13.sp,
+                            text = stringResource(R.string.action_cancel),
+                            fontSize = 13.5.sp,
                             fontWeight = FontWeight.Bold,
                             color = JejakColors.OnSurface
                         )
@@ -278,16 +277,16 @@ fun CouiDatePickerDialog(
                         onClick = { onConfirm(selectedDate.format(DateTimeFormatter.ISO_LOCAL_DATE)) },
                         modifier = Modifier
                             .weight(1f)
-                            .height(44.dp),
-                        shape = RoundedCornerShape(12.dp),
+                            .height(46.dp),
+                        shape = CircleShape,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = JejakColors.Primary,
                             contentColor = JejakColors.OnPrimary
                         )
                     ) {
                         Text(
-                            text = "Pilih",
-                            fontSize = 13.sp,
+                            text = stringResource(R.string.action_select),
+                            fontSize = 13.5.sp,
                             fontWeight = FontWeight.Bold
                         )
                     }

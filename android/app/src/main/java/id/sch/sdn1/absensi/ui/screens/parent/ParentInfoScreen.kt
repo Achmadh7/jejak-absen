@@ -57,9 +57,8 @@ import id.sch.sdn1.absensi.data.repository.RepoResult
 import id.sch.sdn1.absensi.ui.components.SkeletonBox
 import id.sch.sdn1.absensi.ui.screens.announcementCategoryStyle
 import id.sch.sdn1.absensi.ui.theme.JejakColors
+import id.sch.sdn1.absensi.ui.theme.LocalCouiBottomBarInset
 import id.sch.sdn1.absensi.util.WhatsAppHelper
-
-private val PrimaryBorderTint = Color(0xFFD6E4FF)
 
 private fun contactInitials(name: String): String {
     val parts = name.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
@@ -137,11 +136,12 @@ fun ParentInfoScreen(
         }
     }
 
+    val bottomInset = LocalCouiBottomBarInset.current
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .background(JejakColors.Surface),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp + bottomInset),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         if (!errorMsg.isNullOrBlank()) {
@@ -171,10 +171,8 @@ fun ParentInfoScreen(
             }
             item {
                 Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(18.dp)),
-                    shape = RoundedCornerShape(18.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp),
                     color = JejakColors.SurfaceContainer
                 ) {
                     Text(
@@ -193,10 +191,8 @@ fun ParentInfoScreen(
                 items(homeroomTeachers, key = { "hr_${it.teacherId}" }) { t ->
                     val displayPhone = formatTeacherPhone(t.phoneNumber)
                     Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(18.dp)),
-                        shape = RoundedCornerShape(18.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(24.dp),
                         color = JejakColors.SurfaceContainer
                     ) {
                         Row(
@@ -275,10 +271,8 @@ fun ParentInfoScreen(
                 }
                 item {
                     Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(18.dp)),
-                        shape = RoundedCornerShape(18.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(24.dp),
                         color = JejakColors.SurfaceContainer
                     ) {
                         Column(modifier = Modifier.fillMaxWidth()) {
@@ -384,7 +378,7 @@ fun ParentInfoScreen(
                             .clip(CircleShape)
                             .border(
                                 1.dp,
-                                if (active) PrimaryBorderTint else JejakColors.OutlineVariant,
+                                if (active) JejakColors.PrimaryBorderTint else JejakColors.OutlineVariant,
                                 CircleShape
                             )
                             .background(if (active) JejakColors.PrimaryContainer else JejakColors.SurfaceContainer)
@@ -405,10 +399,8 @@ fun ParentInfoScreen(
         if (filteredAnnouncements.isEmpty() && !loading) {
             item {
                 Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(18.dp)),
-                    shape = RoundedCornerShape(18.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp),
                     color = JejakColors.SurfaceContainer
                 ) {
                     Column(
@@ -460,7 +452,7 @@ fun ParentInfoScreen(
                         .fillMaxWidth()
                         .border(
                             1.dp,
-                            if (info.isPinned) PrimaryBorderTint else JejakColors.OutlineVariant,
+                            if (info.isPinned) JejakColors.PrimaryBorderTint else JejakColors.OutlineVariant,
                             RoundedCornerShape(18.dp)
                         ),
                     shape = RoundedCornerShape(18.dp),
@@ -553,7 +545,7 @@ private fun ContactIconButton(
             .clip(RoundedCornerShape(10.dp))
             .border(
                 1.dp,
-                if (primary) PrimaryBorderTint else JejakColors.OutlineVariant,
+                if (primary) JejakColors.PrimaryBorderTint else JejakColors.OutlineVariant,
                 RoundedCornerShape(10.dp)
             )
             .background(if (primary) JejakColors.PrimaryContainer else JejakColors.Surface)

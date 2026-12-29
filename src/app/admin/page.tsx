@@ -687,8 +687,8 @@ export default function AdminDashboardPage() {
       {/* Right Workspace */}
       <main className="min-w-0 flex-1 pb-8">
         <div className="mx-auto w-full max-w-[1320px] space-y-5 px-0.5 py-0.5 md:px-1 md:py-1">
-          {/* Slim Sticky Workspace Header Card */}
-          <header className="sticky top-3 z-30 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--md-outline-variant)] bg-white/95 px-4 py-3 shadow-[0_6px_20px_-14px_rgba(17,24,39,0.12)] backdrop-blur-md sm:px-5">
+          {/* Slim Sticky Glass Workspace Header Card */}
+          <header className="sticky top-3 z-30 flex flex-wrap items-center justify-between gap-3 rounded-[24px] border border-[var(--coui-glass-border)] bg-[var(--coui-glass-bar)] px-4 py-3 shadow-[var(--coui-card-shadow)] backdrop-blur-xl sm:px-5">
             <div className="flex min-w-0 items-center gap-3">
               <button
                 ref={mobileMenuTriggerRef}
@@ -753,13 +753,13 @@ export default function AdminDashboardPage() {
           </p>
 
             {notice && (
-              <div className="mt-4 rounded-xl border border-[#C2E0D6] bg-[#E3F1EC] px-4 py-3 text-sm text-[#0C5C50]">
+              <div className="mt-4 rounded-2xl border border-[var(--jh-ok-line)] bg-[var(--jh-ok-bg)] px-4 py-3 text-sm text-[var(--jh-ok-fg)]">
                 {notice}
               </div>
             )}
 
             {errorMsg && (
-              <div className="mt-4 rounded-xl border border-[#EBC7CC] bg-[#F7E3E5] px-4 py-3 text-sm text-[#8E2A3A]">
+              <div className="mt-4 rounded-2xl border border-[var(--jh-danger-line)] bg-[var(--jh-danger-bg)] px-4 py-3 text-sm text-[var(--jh-danger-fg)]">
                 {errorMsg}
               </div>
             )}
@@ -1059,7 +1059,7 @@ export default function AdminDashboardPage() {
                           className={`jh-press w-[224px] shrink-0 rounded-xl border p-3 text-left focus-visible:outline-2 focus-visible:outline-[#2A6DF4] ${
                             isSelected
                               ? "border-[#2A6DF4] bg-[#EAF1FF]"
-                              : "border-[var(--md-outline-variant)] bg-[var(--md-surface)] hover:border-[#2A6DF4]/60 hover:bg-white"
+                              : "border-[var(--md-outline-variant)] bg-[var(--md-surface)] hover:border-[var(--md-primary)]/60 hover:bg-[var(--md-surface-container)]"
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2">
@@ -1090,7 +1090,7 @@ export default function AdminDashboardPage() {
                           <p className="mt-0.5 truncate text-[11px] text-[var(--md-on-surface-variant)]">
                             {ROLE_LABEL[item.teacher.role_type]}
                           </p>
-                          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white border border-[var(--md-outline-variant)]/70">
+                          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/70">
                             <div
                               className={`h-full rounded-full ${
                                 item.totals.recordedCount === 0
@@ -1109,7 +1109,7 @@ export default function AdminDashboardPage() {
 
               {/* Full-Width Attendance Detail Panel */}
               {(overview?.teachers.length ?? 0) === 0 && !loading ? (
-                <div className="rounded-2xl border border-dashed border-[#D1D5DB] bg-white px-6 py-14 text-center">
+                <div className="rounded-[24px] border border-dashed border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-6 py-14 text-center">
                   <div className="mx-auto grid h-11 w-11 place-items-center rounded-xl bg-[#EAF1FF] text-[#2A6DF4]">
                     <Users className="h-5 w-5" aria-hidden="true" />
                   </div>
@@ -1121,7 +1121,7 @@ export default function AdminDashboardPage() {
                   </p>
                 </div>
               ) : filteredTeachers.length === 0 && !loading ? (
-                <div className="rounded-2xl border border-dashed border-[#D1D5DB] bg-white px-6 py-12 text-center">
+                <div className="rounded-[24px] border border-dashed border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-6 py-12 text-center">
                   <p className="text-sm font-bold text-[var(--md-on-surface)]">
                     Tidak ada guru yang cocok dengan filter
                   </p>
@@ -1327,7 +1327,7 @@ export default function AdminDashboardPage() {
                                   <th className="px-4 py-3">Catatan</th>
                                 </tr>
                               </thead>
-                              <tbody className="divide-y divide-[var(--md-outline-variant)] bg-white">
+                              <tbody className="divide-y divide-[var(--md-outline-variant)] bg-[var(--md-surface-container)]">
                                 {detail.entries.length === 0 ? (
                                   <tr>
                                     <td
@@ -2161,7 +2161,7 @@ export default function AdminDashboardPage() {
                           <th className="px-4 py-3.5 text-right">Aksi</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[var(--md-outline-variant)] bg-white">
+                      <tbody className="divide-y divide-[var(--md-outline-variant)] bg-[var(--md-surface-container)]">
                         {(() => {
                           const q = parentDirectoryQuery.trim().toLowerCase();
                           const rows = parentAccounts.filter((p) => {
@@ -2325,7 +2325,7 @@ export default function AdminDashboardPage() {
                           <th className="px-4 py-3.5 text-right">Status</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[var(--md-outline-variant)] bg-white">
+                      <tbody className="divide-y divide-[var(--md-outline-variant)] bg-[var(--md-surface-container)]">
                         {(() => {
                           const q = parentDirectoryQuery.trim().toLowerCase();
                           const rows = unlinkedStudents.filter((item) => {

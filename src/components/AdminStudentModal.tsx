@@ -175,12 +175,12 @@ export function AdminStudentModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--coui-scrim)] p-4 backdrop-blur-md"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-md rounded-[20px] border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] p-5 shadow-xl">
+      <div className="w-full max-w-md rounded-[24px] border border-[var(--coui-glass-border)] bg-[var(--md-surface-container)] p-5 shadow-2xl">
         <div className="flex items-start justify-between gap-3 border-b border-[var(--md-outline-variant)] pb-3">
           <div className="flex items-center gap-2.5">
             <span className="grid h-9 w-9 place-items-center rounded-2xl bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)]">
@@ -331,7 +331,7 @@ export function AdminStudentModal({
           )}
 
           {mode === "deactivate" && student && (
-            <div className="rounded-2xl border border-[#EBC7CC] bg-[#F7E3E5] p-3.5 text-xs text-[#8E2A3A] space-y-1.5">
+            <div className="rounded-2xl border border-[var(--jh-danger-line)] bg-[var(--jh-danger-bg)] p-3.5 text-xs text-[var(--jh-danger-fg)] space-y-1.5">
               <p className="font-bold">
                 Konfirmasi siswa keluar sekolah: {student.full_name}
               </p>
@@ -346,7 +346,7 @@ export function AdminStudentModal({
           )}
 
           {errorMsg && (
-            <div className="rounded-xl border border-[#EBC7CC] bg-[#F7E3E5] px-3 py-2 text-xs font-semibold text-[#8E2A3A]">
+            <div className="rounded-xl border border-[var(--jh-danger-line)] bg-[var(--jh-danger-bg)] px-3 py-2 text-xs font-semibold text-[var(--jh-danger-fg)]">
               {errorMsg}
             </div>
           )}
@@ -355,7 +355,7 @@ export function AdminStudentModal({
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[38px] rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-4 text-xs font-semibold"
+              className="min-h-[38px] rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-4 text-xs font-semibold"
             >
               Batal
             </button>
@@ -364,9 +364,9 @@ export function AdminStudentModal({
               disabled={
                 submitting || (mode === "transfer" && transferChoices.length === 0)
               }
-              className={`min-h-[38px] rounded-xl px-4 text-xs font-semibold transition disabled:opacity-50 ${
+              className={`min-h-[38px] rounded-full px-4 text-xs font-semibold transition disabled:opacity-50 ${
                 mode === "deactivate"
-                  ? "bg-rose-700 text-white hover:opacity-90"
+                  ? "bg-[var(--md-error)] text-white hover:opacity-90"
                   : "bg-[var(--md-primary)] text-[var(--md-on-primary)] hover:opacity-90"
               }`}
             >
