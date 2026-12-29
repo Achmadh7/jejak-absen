@@ -1,8 +1,6 @@
 @import "tailwindcss";
 
-/* ============================================================
-   JEJAK ABSEN — COUI 17 Light Blue Tokens (ref: suqi8/coui)
-   ============================================================ */
+/* COUI 17 Light Blue tokens */
 :root {
   color-scheme: light;
   --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
@@ -39,7 +37,7 @@
   --md-error-container: #FEE2E2;
   --md-on-error-container: #991B1B;
 
-  /* Unified legacy --jh-* aliases pointing to primary COUI tokens */
+  /* Legacy --jh-* aliases */
   --jh-brand: var(--md-primary);
   --jh-brand-dark: var(--md-on-primary-container);
   --jh-brand-tint: var(--md-primary-container);
@@ -237,7 +235,6 @@ select:disabled {
   }
 }
 
-/* Legacy --jh-* section removed; unified under :root above */
 
 @layer components {
   .jh-serif {
@@ -423,7 +420,7 @@ select:disabled {
   }
 }
 
-/* Token scope ringan untuk Portal Admin (mewarisi :root COUI Light Blue) */
+/* Admin portal token overrides */
 .jh-admin {
   background: var(--md-surface);
   color: var(--md-on-surface);
@@ -435,7 +432,7 @@ select:disabled {
   letter-spacing: -0.02em;
 }
 
-/* Thin COUI 17 scrollbar styling for scrollable Web popups & workspaces */
+/* Scrollbar styling for popups and workspaces */
 .coui-scroll,
 aside,
 main {

@@ -215,13 +215,11 @@ fun DashboardScreen(
             )
         }
 
-        // Konsep D5: Bento Kompak & Avatar Cepat
         if (loading && students.isEmpty() && logs.isEmpty()) {
             item {
                 DashboardSkeleton()
             }
         } else {
-        // Compact Top Controls (Date + Catat Manual + Refresh)
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -295,7 +293,6 @@ fun DashboardScreen(
             }
         }
 
-        // 2-Column Bento Overview
         item {
             val hasPending = isHomeroomClass && pendingLeaves.isNotEmpty()
             Row(
@@ -304,7 +301,6 @@ fun DashboardScreen(
                     .height(IntrinsicSize.Min),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                // Left Hero Tile: Kehadiran %
                 Surface(
                     modifier = Modifier
                         .weight(1f)
@@ -349,7 +345,6 @@ fun DashboardScreen(
                     }
                 }
 
-                // Right Stacked Tiles: Belum Tercatat + Izin Pending
                 Column(
                     modifier = Modifier
                         .weight(1f)
@@ -506,7 +501,6 @@ fun DashboardScreen(
             }
         }
 
-        // Quick-Tap Horizontal Avatar Strip: Belum Scan
         item {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -590,7 +584,6 @@ fun DashboardScreen(
             }
         }
 
-        // Recorded Section Header: Feed Hari Ini
         item {
             Spacer(modifier = Modifier.height(2.dp))
             Row(

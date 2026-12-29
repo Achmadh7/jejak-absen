@@ -84,7 +84,6 @@ class MainViewModel(
                 selectedClassId = nextClassId,
                 sessionError = null
             )
-            // Pull full profile silently
             loadProfile(forceLoading = false)
         }
     }

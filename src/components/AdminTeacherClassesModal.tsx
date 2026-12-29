@@ -184,7 +184,6 @@ export function AdminTeacherClassesModal({
         </div>
 
         <div className="flex-1 space-y-4 overflow-y-auto p-5">
-          {/* Current Assignments */}
           <div className="space-y-3">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--md-on-surface-variant)]">
@@ -253,7 +252,6 @@ export function AdminTeacherClassesModal({
             </div>
           </div>
 
-          {/* Add Assignment Form */}
           <form
             onSubmit={(e) => {
               e.preventDefault();

@@ -72,7 +72,6 @@ export function AttendanceTrafficChart({
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(290px,1fr)]">
-      {/* Daily Stacked Bar + Presence Rate Trend SVG */}
       <div className="md3-card flex min-w-0 flex-col justify-between p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -99,7 +98,6 @@ export function AttendanceTrafficChart({
           />
         </div>
 
-        {/* Active Point Detail Bar (no clipping, accessible readout) */}
         <div className="mt-3 flex flex-col items-start justify-between gap-2 rounded-2xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 py-2.5 text-xs sm:flex-row sm:flex-wrap sm:items-center">
           {activePoint ? (
             <>
@@ -136,7 +134,6 @@ export function AttendanceTrafficChart({
           )}
         </div>
 
-        {/* Responsive SVG Chart */}
         <div className="relative mt-3 w-full overflow-x-auto pb-1">
           <svg
             viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
@@ -144,7 +141,6 @@ export function AttendanceTrafficChart({
             role="img"
             aria-label={`Diagram batang trafik kehadiran siswa ${rangeDays} hari terakhir`}
           >
-            {/* Horizontal gridlines + Y labels */}
             {[0, 0.25, 0.5, 0.75, 1].map((ratio) => {
               const y = PAD_TOP + innerH - ratio * innerH;
               const val = Math.round(ratio * maxDailyLogs);
@@ -182,7 +178,6 @@ export function AttendanceTrafficChart({
               );
             })}
 
-            {/* Stacked Bars */}
             {trafficSeries.map((pt, idx) => {
               const cx = PAD_LEFT + idx * slotW + slotW / 2;
               const bx = cx - barWidth / 2;
@@ -208,7 +203,6 @@ export function AttendanceTrafficChart({
                   onClick={() => setHoveredIdx(idx)}
                   className="cursor-pointer outline-none"
                 >
-                  {/* Hover highlight column */}
                   <rect
                     x={PAD_LEFT + idx * slotW + 1}
                     y={PAD_TOP}
@@ -268,7 +262,6 @@ export function AttendanceTrafficChart({
               );
             })}
 
-            {/* Presence Rate Trend Polyline */}
             {hasAnyLogs && ratePolyline && (
               <>
                 <polyline
@@ -313,7 +306,6 @@ export function AttendanceTrafficChart({
           )}
         </div>
 
-        {/* Chart Legend */}
         <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-[var(--md-outline-variant)] pt-2.5 text-[11px] text-[var(--md-on-surface-variant)]">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-sm bg-[#12746A]" /> Hadir
@@ -333,7 +325,6 @@ export function AttendanceTrafficChart({
         </div>
       </div>
 
-      {/* Per-Class Today Occupancy Comparison */}
       <div className="md3-card flex min-w-0 flex-col p-4 sm:p-5">
         <div className="flex items-center justify-between gap-2">
           <div>

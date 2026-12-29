@@ -117,7 +117,6 @@ fun ParentHomeScreen(
     }
     val bottomInset = LocalCouiBottomBarInset.current
 
-    // Konsep W1: Bento Tenang & Seragam (COUI 17 24dp cards)
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -125,7 +124,6 @@ fun ParentHomeScreen(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp + bottomInset),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // 2-Column Bento Overview (Status Hari Ini + Tanggal + Izin Terakhir)
         item {
             Row(
                 modifier = Modifier

@@ -118,7 +118,6 @@ function SidebarContent({
 
   return (
     <div className="flex min-h-0 flex-col">
-      {/* Top: Brand + Navigation */}
       <div className="coui-scroll min-h-0 overflow-y-auto p-2.5">
         <div
           className={`mb-2.5 flex border-b border-[var(--md-outline-variant)] pb-2.5 ${
@@ -233,7 +232,6 @@ function SidebarContent({
         </nav>
       </div>
 
-      {/* Bottom: Admin account block */}
       <div className="border-t border-[var(--md-outline-variant)] p-2.5">
         <div
           className={`rounded-2xl border border-[var(--coui-glass-border)] bg-[var(--md-surface)] ${
@@ -302,11 +300,7 @@ function SidebarContent({
   );
 }
 
-/**
- * S4 Inset Floating Card Sidebar for Web Admin.
- * Desktop renders as a sticky rounded white card with 12px margin.
- * Mobile (< 768px) uses the exact same inset card as a slide-over drawer.
- */
+/** Sticky rounded sidebar on desktop, slide-over drawer below 768px. */
 export function AdminSidebar(props: AdminSidebarProps) {
   const { mobileOpen, onCloseMobile, returnFocusRef, collapsed } = props;
   const drawerRef = useRef<HTMLElement | null>(null);
@@ -334,7 +328,6 @@ export function AdminSidebar(props: AdminSidebarProps) {
 
   return (
     <>
-      {/* Desktop Inset Floating Card Rail */}
       <aside
         className={`sticky top-3 hidden h-fit max-h-[calc(100vh-24px)] shrink-0 self-start flex-col rounded-[24px] border border-[var(--coui-glass-border)] bg-[var(--md-surface-container)] shadow-[var(--coui-card-shadow)] md:flex ${
           collapsed ? "w-[64px]" : "w-[210px]"
@@ -346,7 +339,6 @@ export function AdminSidebar(props: AdminSidebarProps) {
         <SidebarContent {...props} showCollapseToggle={true} />
       </aside>
 
-      {/* Mobile Slide-Over Inset Floating Card Drawer */}
       <div
         className={`fixed inset-0 z-50 md:hidden ${
           mobileOpen ? "pointer-events-auto" : "pointer-events-none"

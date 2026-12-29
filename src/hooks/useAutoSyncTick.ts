@@ -9,10 +9,7 @@ interface UseAutoSyncOptions {
   onSync: () => void;
 }
 
-/**
- * Triggers a silent background sync when the user returns to the app/tab
- * (focus / visibilitychange) and periodically while the screen is visible.
- */
+/** Fires a sync callback on tab focus/visibility and periodically while visible. */
 export function useAutoSync({
   enabled = true,
   intervalMs = 25000,

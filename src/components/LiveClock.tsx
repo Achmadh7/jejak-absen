@@ -15,10 +15,7 @@ function formatWibTime(date: Date): string {
   return `${TIME_FORMATTER.format(date).replaceAll(".", ":")} WIB`;
 }
 
-/**
- * Hydration-safe real-time WIB clock badge for the Web Admin workspace header.
- * Uses tabular-nums to prevent width jitter on every tick.
- */
+/** Client-only WIB clock; uses tabular-nums to prevent width jitter. */
 export function LiveClock() {
   const [timeText, setTimeText] = useState<string>("--:--:-- WIB");
 

@@ -46,10 +46,7 @@ const FAN_CARDS: FanCardData[] = [
   },
 ];
 
-/**
- * K3 interactive 3D magnetic card fan for the Web Admin login panel.
- * Hover moves cards with Z-depth parallax; clicking pulls a card forward and flips it 180°.
- */
+/** 3D card fan for the admin login panel; clicking pulls a card forward and flips it. */
 export function AdminLoginCardFan3D() {
   const [flippedIdx, setFlippedIdx] = useState<number | null>(null);
   const [pointer, setPointer] = useState({ x: 0, y: 0 });
@@ -102,7 +99,6 @@ export function AdminLoginCardFan3D() {
                   "transform 420ms cubic-bezier(0.22, 1.15, 0.36, 1)",
               }}
             >
-              {/* Front */}
               <div
                 className="absolute inset-0 flex flex-col justify-between rounded-[18px] border border-white/50 p-3 shadow-2xl"
                 style={{
@@ -124,7 +120,6 @@ export function AdminLoginCardFan3D() {
                 <span className="text-[9.5px] opacity-75">Klik untuk balik</span>
               </div>
 
-              {/* Back */}
               <div
                 className="absolute inset-0 flex flex-col justify-between rounded-[18px] border border-white/70 bg-white p-3 text-[#111827] shadow-2xl"
                 style={{

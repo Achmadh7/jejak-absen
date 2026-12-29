@@ -185,7 +185,6 @@ export async function buildAttendanceWorkbookBuffer(
     ? `${input.teacherClass.class_name} - ${input.teacherClass.subject_name}`
     : input.teacherClass.class_name;
 
-  // Map logs by student_id + day of month
   const statusByStudentDay = new Map<string, AttendanceStatus>();
   for (const log of input.logs) {
     const dayNum = Number.parseInt(log.session_date.split("-")[2] ?? "0", 10);
@@ -200,7 +199,6 @@ export async function buildAttendanceWorkbookBuffer(
     a.full_name.localeCompare(b.full_name, "id")
   );
 
-  // Sheet 1: Rekap bulanan
   const sheet1 = workbook.addWorksheet("Rekap Bulanan", {
     views: [{ state: "frozen", xSplit: 3, ySplit: 6 }],
     pageSetup: PRINT_PAGE_SETUP,
@@ -302,7 +300,6 @@ export async function buildAttendanceWorkbookBuffer(
     });
   }
 
-  // Sheet 2: Log harian & keterangan
   const sheet2 = workbook.addWorksheet("Log Harian & Keterangan", {
     views: [{ state: "frozen", ySplit: 5 }],
     pageSetup: PRINT_PAGE_SETUP,
@@ -370,7 +367,6 @@ export async function buildAttendanceWorkbookBuffer(
     });
   }
 
-  // Sheet 3: Data siswa & barcode
   const sheet3 = workbook.addWorksheet("Data Siswa & Barcode", {
     views: [{ state: "frozen", ySplit: 5 }],
     pageSetup: PRINT_PAGE_SETUP,
@@ -479,7 +475,6 @@ export async function buildSchoolWorkbookBuffer(
     `Dicetak oleh Admin: ${input.adminName}`,
   ];
 
-  // Sheet 1: Ringkasan Semua Guru
   const sheetTeachers = workbook.addWorksheet("Ringkasan Semua Guru", {
     views: [{ state: "frozen", ySplit: 5 }],
     pageSetup: PRINT_PAGE_SETUP,
@@ -559,7 +554,6 @@ export async function buildSchoolWorkbookBuffer(
     }
   }
 
-  // Sheet 2: Semua Kelas & Siswa
   const sheetClasses = workbook.addWorksheet("Semua Kelas & Siswa", {
     views: [{ state: "frozen", ySplit: 5 }],
     pageSetup: PRINT_PAGE_SETUP,
@@ -609,7 +603,6 @@ export async function buildSchoolWorkbookBuffer(
     });
   }
 
-  // Sheet 3: Log Scan Sekolah
   const sheetLogs = workbook.addWorksheet("Log Scan Sekolah", {
     views: [{ state: "frozen", ySplit: 5 }],
     pageSetup: PRINT_PAGE_SETUP,
@@ -778,7 +771,6 @@ export async function buildFullTeacherRecapWorkbookBuffer(
   ];
   const headerRowIdx = metaLines.length + 3;
 
-  // Sheet 1: Ringkasan Guru
   const s1 = workbook.addWorksheet("Ringkasan Guru", {
     views: [{ state: "frozen", ySplit: headerRowIdx }],
     pageSetup: PRINT_PAGE_SETUP,
@@ -857,7 +849,6 @@ export async function buildFullTeacherRecapWorkbookBuffer(
     styleTotalRow(totRow, s1Cols.length, 4);
   }
 
-  // Sheet 2: Rekap per Kelas & Guru
   const s2 = workbook.addWorksheet("Rekap per Kelas & Guru", {
     views: [{ state: "frozen", ySplit: headerRowIdx }],
     pageSetup: PRINT_PAGE_SETUP,
@@ -940,7 +931,6 @@ export async function buildFullTeacherRecapWorkbookBuffer(
     styleTotalRow(totRow, s2Cols.length, 5);
   }
 
-  // Sheet 3: Rekap per Siswa
   const s3 = workbook.addWorksheet("Rekap per Siswa", {
     views: [{ state: "frozen", ySplit: headerRowIdx }],
     pageSetup: PRINT_PAGE_SETUP,
@@ -993,7 +983,6 @@ export async function buildFullTeacherRecapWorkbookBuffer(
     });
   }
 
-  // Sheet 4: Log Detail Absensi
   const s4 = workbook.addWorksheet("Log Detail Absensi", {
     views: [{ state: "frozen", ySplit: headerRowIdx }],
     pageSetup: PRINT_PAGE_SETUP,

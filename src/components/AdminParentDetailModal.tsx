@@ -139,7 +139,6 @@ export function AdminParentDetailModal({
       }}
     >
       <div className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-[24px] border border-[var(--coui-glass-border)] bg-[var(--md-surface-container)] shadow-2xl">
-        {/* Header */}
         <div className="flex items-start justify-between gap-3 border-b border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-5 py-4">
           <div className="flex min-w-0 items-center gap-3">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)]">
@@ -181,7 +180,6 @@ export function AdminParentDetailModal({
           </button>
         </div>
 
-        {/* Scrollable Content */}
         <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
           {errorMsg && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--jh-danger-line)] bg-[var(--jh-danger-bg)] px-3.5 py-2.5 text-xs font-semibold text-[var(--jh-danger-fg)]">
@@ -200,9 +198,7 @@ export function AdminParentDetailModal({
             </div>
           )}
 
-          {/* Top Grid: Parent + Student */}
           <div className="grid gap-3 md:grid-cols-2">
-            {/* Parent Info */}
             <div className="rounded-2xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] p-4">
               <h4 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[var(--md-on-surface-variant)]">
                 <UserRound className="h-3.5 w-3.5 text-[var(--md-primary)]" />
@@ -256,7 +252,6 @@ export function AdminParentDetailModal({
               </div>
             </div>
 
-            {/* Student Info */}
             <div className="rounded-2xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] p-4">
               <div className="flex items-center justify-between gap-2">
                 <h4 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[var(--md-on-surface-variant)]">
@@ -324,7 +319,6 @@ export function AdminParentDetailModal({
             </div>
           </div>
 
-          {/* Teachers */}
           <div className="rounded-2xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] p-4">
             <h4 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[var(--md-on-surface-variant)]">
               <Users className="h-3.5 w-3.5 text-[var(--md-primary)]" />
@@ -371,7 +365,6 @@ export function AdminParentDetailModal({
             )}
           </div>
 
-          {/* Monthly Attendance Summary & Recent Logs */}
           <div className="rounded-2xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h4 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[var(--md-on-surface-variant)]">
@@ -480,7 +473,6 @@ export function AdminParentDetailModal({
             )}
           </div>
 
-          {/* Leave Requests */}
           <div className="rounded-2xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] p-4">
             <h4 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[var(--md-on-surface-variant)]">
               <ClipboardList className="h-3.5 w-3.5 text-[var(--md-primary)]" />

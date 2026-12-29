@@ -533,7 +533,6 @@ export async function buildSchoolReportSnapshot(
     allRangeSessions.map((s) => s.id)
   );
 
-  // Build maps for fast aggregation
   const sessionDateById = new Map(
     allRangeSessions.map((s) => [s.id, s.session_date])
   );
@@ -585,7 +584,6 @@ export async function buildSchoolReportSnapshot(
     classesByTeacher.set(tc.teacher_id, arr);
   }
 
-  // Daily Traffic Series for 7 / 14 / 30 days
   const trafficBucket = new Map<
     string,
     { h: number; t: number; s: number; i: number; a: number }
@@ -622,7 +620,6 @@ export async function buildSchoolReportSnapshot(
     };
   });
 
-  // Teacher overviews for selected date
   const teacherOverviews = teachers.map((teacher) => {
     const assignedClasses = classesByTeacher.get(teacher.id) ?? [];
     const classSummaries = assignedClasses.map((tc) => {
@@ -669,7 +666,6 @@ export async function buildSchoolReportSnapshot(
     };
   });
 
-  // School classes with full student roster & assigned teachers
   const schoolClassesOverview: SchoolClassOverviewItem[] = schoolClasses.map(
     (sc) => {
       const classStudents = studentsBySchoolClass.get(sc.id) ?? [];
@@ -719,7 +715,6 @@ export async function buildSchoolReportSnapshot(
     else totalManualToday++;
   }
 
-  // Export-friendly flat structures for school-wide PDF and Excel
   const exportTeacherRows = teacherOverviews.map((item) => ({
     name: item.teacher.name,
     username: item.teacher.email_prefix,

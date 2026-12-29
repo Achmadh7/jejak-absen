@@ -19,7 +19,6 @@ fun <T> couiSpring() = spring<T>(
     stiffness = Spring.StiffnessMediumLow
 )
 
-/** Shared Axis slide + fade transition for floating capsule navbar tabs. */
 fun couiTabTransition(forward: Boolean): ContentTransform {
     val dir = if (forward) 1 else -1
     val offset = tween<IntOffset>(durationMillis = 240, easing = CouiEase)
@@ -28,7 +27,6 @@ fun couiTabTransition(forward: Boolean): ContentTransform {
         (slideOutHorizontally(offset) { -dir * (it / 12) } + fadeOut(fade))
 }
 
-/** Fluid parallax slide transition for full-screen pushes (login, settings). */
 fun couiScreenTransition(forward: Boolean): ContentTransform {
     val dir = if (forward) 1 else -1
     val spec = tween<IntOffset>(durationMillis = 320, easing = CouiEase)

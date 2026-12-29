@@ -59,9 +59,7 @@ private fun formatIndonesianDate(date: LocalDate): String {
     return "$dayName, ${date.dayOfMonth} $monthShort ${date.year}"
 }
 
-/**
- * K1: Clean COUI Blue light-mode date picker dialog with Indonesian labels and Hari Ini / Kemarin shortcuts.
- */
+/** Date picker dialog with Hari Ini / Kemarin shortcuts. */
 @Composable
 fun CouiDatePickerDialog(
     initialDateIso: String,
@@ -92,7 +90,6 @@ fun CouiDatePickerDialog(
                 .padding(horizontal = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Quick shortcuts: Hari Ini / Kemarin
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     QuickDateChip(
                         label = stringResource(R.string.date_today),
@@ -112,7 +109,6 @@ fun CouiDatePickerDialog(
                     )
                 }
 
-                // Month navigation
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -134,7 +130,6 @@ fun CouiDatePickerDialog(
                     )
                 }
 
-                // Weekday headers (Sunday first)
                 Row(modifier = Modifier.fillMaxWidth()) {
                     WEEK_LABELS.forEachIndexed { idx, label ->
                         Text(
@@ -148,7 +143,7 @@ fun CouiDatePickerDialog(
                     }
                 }
 
-                // Calendar day grid (6 rows max keeps dialog height steady across months)
+                // 6 rows keep dialog height steady across months.
                 val firstOfMonth = visibleMonth.atDay(1)
                 val leadingEmpty = firstOfMonth.dayOfWeek.value % 7 // Sun=0, Mon=1 ... Sat=6
                 val daysInMonth = visibleMonth.lengthOfMonth()
@@ -225,7 +220,6 @@ fun CouiDatePickerDialog(
                     }
                 }
 
-            // Actions — official COUI DialogButtonBar with auto-stacking capsule buttons
             DialogButtonBar(
                 negative = DialogButtonBarAction(
                     text = stringResource(R.string.action_cancel),

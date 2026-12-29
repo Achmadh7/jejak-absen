@@ -15,10 +15,7 @@ export const STATUS_LABELS: Record<AttendanceStatus, string> = {
   A: "Alpa",
 };
 
-/**
- * Extracts normalized barcode value or student NIS from a scanned string.
- * Supports static "STD:<NIS>" format as well as bare NIS strings.
- */
+/** Extracts normalized barcode value or NIS from "STD:<NIS>" or bare NIS strings. */
 export function parseStudentBarcode(rawInput: string): {
   valid: boolean;
   normalizedBarcode: string;
@@ -53,9 +50,7 @@ export function parseStudentBarcode(rawInput: string): {
   return { valid: false, normalizedBarcode: "", nisCandidate: "" };
 }
 
-/**
- * Parses "HH:MM" time into minutes since midnight. Defaults to 07:15 (435).
- */
+/** Parses "HH:MM" into minutes since midnight; defaults to 07:15 (435). */
 export function parseCutoffMinutes(cutoffTime: string): number {
   const match = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(cutoffTime.trim());
   if (!match) {
@@ -64,9 +59,7 @@ export function parseCutoffMinutes(cutoffTime: string): number {
   return Number(match[1]) * 60 + Number(match[2]);
 }
 
-/**
- * Determines attendance status from barcode scan. All valid scans record Hadir (H).
- */
+/** All valid barcode scans record Hadir (H). */
 export function determineScanStatusFromMinutes(
   _currentMinutes: number,
   _lateCutoffTime: string,
@@ -78,9 +71,7 @@ export function determineScanStatusFromMinutes(
   return "H";
 }
 
-/**
- * Returns minutes since midnight in Asia/Jakarta (WIB) or specified IANA timeZone.
- */
+/** Minutes since midnight in Asia/Jakarta (WIB) or the given IANA zone. */
 export function getMinutesInTimeZone(
   date: Date,
   timeZone = "Asia/Jakarta"
@@ -97,9 +88,7 @@ export function getMinutesInTimeZone(
   return (hour % 24) * 60 + minute;
 }
 
-/**
- * Returns YYYY-MM-DD in Asia/Jakarta (WIB) so Indonesia school days never shift at UTC midnight.
- */
+/** YYYY-MM-DD in Asia/Jakarta (WIB) so school days never shift at UTC midnight. */
 export function getDateStringInTimeZone(
   date: Date = new Date(),
   timeZone = "Asia/Jakarta"
@@ -209,10 +198,8 @@ function splitDelimitedLine(line: string, delimiter: string): string[] {
   return cells;
 }
 
-/**
- * Parses CSV or semicolon-delimited student roster imports.
- * Supported columns: nis, full_name (or nama), grade_level (or kelas/tingkat), parent_name, parent_wa_number, barcode_format.
- */
+/** Parses CSV or semicolon-delimited student imports.
+ * Columns: nis, full_name/nama, grade_level/kelas/tingkat, parent_name, parent_wa_number, barcode_format. */
 export function parseStudentsCsv(
   csvText: string,
   defaultGrade = 1

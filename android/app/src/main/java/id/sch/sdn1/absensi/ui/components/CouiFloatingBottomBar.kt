@@ -18,12 +18,8 @@ data class CouiNavItem<T>(
     val icon: ImageVector
 )
 
-/**
- * Official COUI 17 FloatingNavigationBar wrapper.
- * Uses a high-opacity Light/Dark capsule without sampling the animated LayerBackdrop so the bar
- * never blanks out or disappears during tab transitions (especially with TextureView camera preview),
- * while preserving COUI 17 squircle geometry, shadow, slide-to-select, and built-in haptics.
- */
+/** COUI FloatingNavigationBar using a near-opaque capsule instead of LayerBackdrop blur
+ * so it never blanks out during tab transitions with TextureView. */
 @Composable
 fun <T> CouiFloatingBottomBar(
     items: List<CouiNavItem<T>>,

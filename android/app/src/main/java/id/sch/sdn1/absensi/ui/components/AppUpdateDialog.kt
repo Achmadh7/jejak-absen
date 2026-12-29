@@ -39,9 +39,7 @@ fun shouldPromptUpdate(
     return dismissedCode < remoteVersionCode
 }
 
-/**
- * Uses COUI WindowDialog because it is rendered at the root in MainActivity outside any Scaffold.
- */
+/** Uses WindowDialog because it renders in MainActivity outside any Scaffold. */
 @Composable
 fun AppUpdateDialog(
     update: AppVersionResponse,

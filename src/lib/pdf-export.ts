@@ -685,7 +685,7 @@ export function buildFullTeacherRecapPdfBuffer(
   }
   drawHeaderRule(doc, ruleY, 14);
 
-  // 1. Ringkasan Guru
+  // Ringkasan Guru
   doc.setFontSize(10.5);
   doc.setFont("helvetica", "bold");
   doc.text("1. Ringkasan Aktivitas Guru", 14, ruleY + 7);
@@ -828,7 +828,7 @@ export function buildFullTeacherRecapPdfBuffer(
     },
   });
 
-  // 2. Rekap per Kelas & Bidang
+  // Rekap per Kelas & Bidang
   const afterS1Y = getLastTableY(doc, 60);
   if (afterS1Y > 150) doc.addPage();
   const s2HeadingY = afterS1Y > 150 ? 16 : afterS1Y + 9;
@@ -904,7 +904,7 @@ export function buildFullTeacherRecapPdfBuffer(
     },
   });
 
-  // 3. Rekap per Siswa
+  // Rekap per Siswa
   doc.addPage();
   doc.setFontSize(10.5);
   doc.setFont("helvetica", "bold");
@@ -972,7 +972,7 @@ export function buildFullTeacherRecapPdfBuffer(
     },
   });
 
-  // 4. Log Detail Absensi
+  // Log Detail Absensi
   doc.addPage();
   doc.setFontSize(10.5);
   doc.setFont("helvetica", "bold");

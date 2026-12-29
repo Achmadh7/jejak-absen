@@ -297,14 +297,12 @@ private fun DrawScope.drawNodePass(
     }
 }
 
-/**
- * Tri-axis armillary gyroscope hero rendered with depth-sorted Compose Canvas projection.
- */
+/** Depth-sorted tri-axis gyroscope hero drawn on Canvas. */
 @Composable
 fun LoginHero3D(modifier: Modifier = Modifier) {
     val cache = remember { ArmillaryCache() }
     val transition = rememberInfiniteTransition(label = "login_hero_m3b")
-    // Integer harmonic multipliers keep the 24s loop seamless across every orbit.
+    // Integer harmonic multipliers keep the 24s loop continuous across every orbit.
     val cycle by transition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,

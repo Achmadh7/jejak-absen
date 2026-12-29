@@ -29,9 +29,7 @@ import io.github.suqi8.coui.kmp.theme.ThemeController
 import io.github.suqi8.coui.kmp.theme.darkColorScheme as couiDarkColorScheme
 import io.github.suqi8.coui.kmp.theme.lightColorScheme as couiLightColorScheme
 
-/**
- * ColorOS 17 / COUI 17 inspired Dark Style levels (Enhanced L*0 / Medium L*8 / Gentle L*20).
- */
+/** Dark style levels (Enhanced L*0 / Medium L*8 / Gentle L*20). */
 enum class CouiDarkStyle(val label: String) {
     ENHANCED("Pekat"),
     MEDIUM("Sedang"),
@@ -43,11 +41,8 @@ val LocalCouiDarkStyle = staticCompositionLocalOf { CouiDarkStyle.ENHANCED }
 val LocalCouiBottomBarInset = staticCompositionLocalOf { 0.dp }
 val LocalCouiSnackbarHost = staticCompositionLocalOf<CouiSnackbarHostState?> { null }
 
-/**
- * ColorOS 17 / COUI 17 inspired Light & Dark theme tokens with COUI Blue accent.
- * Uses Compose snapshot state backing so existing JejakColors.* references stay
- * compatible in both composable and non-composable scopes and recompose on theme change.
- */
+/** Light/dark color tokens backed by Compose snapshot state so callers
+ * recompose on theme change without turning every getter composable. */
 object JejakColors {
     private var isDarkState by mutableStateOf(false)
     private var darkStyleState by mutableStateOf(CouiDarkStyle.ENHANCED)
@@ -139,17 +134,14 @@ object JejakColors {
     val WarningText: Color
         get() = if (isDarkState) Color(0xFFFCD34D) else Color(0xFFB45309)
 
-    // Cool neutral gray shimmer tokens aligned with #F5F6F8 / COUI DarkStyle
     val ShimmerBase: Color
         get() = if (isDarkState) Color(0xFF242830) else Color(0xFFE9ECF2)
     val ShimmerHighlight: Color
         get() = if (isDarkState) Color(0xFF2F3540) else Color(0xFFF5F7FA)
 
-    // Segmented control track
     val SegmentedTrack: Color
         get() = if (isDarkState) Color(0xFF262930) else Color(0xFFEAEFF5)
 
-    // Floating capsule ("bun") navbar tokens
     val FloatingBarBg: Color
         get() = if (isDarkState) Color(0xE81C1E22) else Color(0xF5FFFFFF)
     val FloatingBarBorder: Color
@@ -163,9 +155,7 @@ object CouiShapes {
     val Pill = CircleShape
 }
 
-/**
- * Matches COUI 17 CardListGroup / cardListPositionOf corner geometry for grouped list rows.
- */
+/** Corner radii matching COUI CardListGroup row positions. */
 fun cardListItemShape(index: Int, count: Int): RoundedCornerShape {
     if (count <= 1) return RoundedCornerShape(24.dp)
     return when (index) {

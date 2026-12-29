@@ -18,10 +18,7 @@ interface SegmentedClipTabsProps<T extends string> {
   buttonClassName?: string;
 }
 
-/**
- * Dual-layer clip-path tab indicator (Emil Kowalski recipe).
- * Keeps background pill and active text color perfectly synced on GPU compositor.
- */
+/** Dual-layer clip-path tab indicator synced on the GPU compositor. */
 export function SegmentedClipTabs<T extends string>({
   items,
   activeKey,
@@ -86,7 +83,6 @@ export function SegmentedClipTabs<T extends string>({
       aria-label={ariaLabel}
       className={`relative inline-flex items-center gap-0.5 ${trackClasses} ${className}`}
     >
-      {/* Base inactive layer (real interactive buttons) */}
       {items.map((item, idx) => {
         const active = item.key === activeKey;
         return (
@@ -107,7 +103,6 @@ export function SegmentedClipTabs<T extends string>({
         );
       })}
 
-      {/* Active overlay clipped precisely to the selected tab */}
       <div
         aria-hidden="true"
         className={`jh-clip-tabs-active pointer-events-none absolute inset-1 z-20 flex items-center gap-0.5 bg-[var(--md-primary)] text-white shadow-[0_2px_8px_-2px_rgba(42,109,244,0.4)] ${activeLayerRadius}`}

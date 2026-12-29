@@ -1,8 +1,5 @@
-/**
- * Normalizes Indonesian phone numbers to international MSISDN without '+':
- * e.g. "0812-3456-7890" -> "6281234567890", "+62 812 345" -> "62812345".
- * Returns empty string if clearly invalid.
- */
+/** Normalizes Indonesian phone numbers to MSISDN without '+' (empty string if invalid).
+ * Example: "0812-3456-7890" -> "6281234567890". */
 export function normalizeIndonesianPhone(rawPhone: string | null | undefined): string {
   if (!rawPhone) return "";
   let digits = rawPhone.replace(/[^\d]/g, "");

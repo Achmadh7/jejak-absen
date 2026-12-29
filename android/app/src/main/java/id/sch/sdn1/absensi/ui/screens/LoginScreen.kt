@@ -147,13 +147,11 @@ fun LoginScreen(
         showSplashOverlay = false
     }
 
-    // Shared & Login fields
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var showPassword by remember { mutableStateOf(false) }
     var keepLoggedIn by remember { mutableStateOf(true) }
 
-    // Registration fields
     var fullName by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var registrationCode by remember { mutableStateOf("") }
@@ -162,7 +160,6 @@ fun LoginScreen(
     var homeroomGrade by remember { mutableIntStateOf(1) }
     val subjectDrafts = remember { mutableStateListOf(SubjectClassDraft()) }
 
-    // Parent registration fields
     var parentNis by remember { mutableStateOf("") }
     var parentWaNumber by remember { mutableStateOf("") }
 
@@ -401,7 +398,6 @@ fun LoginScreen(
 
             when (step) {
                 0 -> {
-                    // Role Picker Home Screen (Android App Only)
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
@@ -468,7 +464,6 @@ fun LoginScreen(
                 }
 
                 1 -> {
-                    // Sign-in Screen (Teacher / Parent)
                     val isParent = selectedRole == LoginPortalRole.PARENT
                     Column(
                         modifier = Modifier
@@ -624,7 +619,6 @@ fun LoginScreen(
                 }
 
                 else -> {
-                    // R1 · Kartu Grup COUI for Register / Activation
                     val isParent = selectedRole == LoginPortalRole.PARENT
                     Column(
                         modifier = Modifier
@@ -966,7 +960,6 @@ fun LoginScreen(
             }
         }
 
-        // Animation #01 Overlay: Scale + Fade
         if (showSplashOverlay) {
             Box(
                 modifier = Modifier

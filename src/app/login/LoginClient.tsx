@@ -69,7 +69,6 @@ export function LoginClient({ isAndroidApp }: { isAndroidApp: boolean }) {
       }}
     >
       <main className="grid w-full max-w-[1180px] overflow-hidden rounded-[24px] border border-[var(--coui-glass-border)] bg-[var(--md-surface-container)] shadow-[0_20px_48px_-22px_rgba(30,79,191,0.22),0_2px_6px_rgba(17,24,39,0.04)] lg:grid-cols-[1.06fr_1fr]">
-        {/* Brand panel — COUI Blue + Interactive 3D Card Fan (K3) */}
         <section
           className="relative flex flex-col overflow-hidden px-6 py-7 text-white sm:px-11 sm:py-10 lg:px-12"
           style={{
@@ -164,7 +163,6 @@ export function LoginClient({ isAndroidApp }: { isAndroidApp: boolean }) {
           </div>
         </section>
 
-        {/* Form panel */}
         <section className="flex flex-col justify-center px-6 py-9 sm:px-12 lg:px-14 lg:py-12">
           <div className="mx-auto w-full max-w-[430px]">
             <span className="jh-eyebrow">

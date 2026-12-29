@@ -289,7 +289,6 @@ fun ScannerScreen(
     }
 
     val bottomInset = LocalCouiBottomBarInset.current
-    // Konsep Q1: Full-Height Kamera + Panel Input Bawah (COUI 17 24dp preview)
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -297,7 +296,6 @@ fun ScannerScreen(
             .padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 10.dp + bottomInset),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        // Tall Camera Preview Card (~78-82% height)
         Box(
             modifier = Modifier
                 .weight(1f)
@@ -364,7 +362,6 @@ fun ScannerScreen(
                     modifier = Modifier.fillMaxSize()
                 )
 
-                // COUI Blue Corner Reticle
                 ScannerCornerBrackets(
                     color = if (paused) Color(0xFF94A3B8) else Color(0xFF60A5FA),
                     modifier = Modifier.size(width = 230.dp, height = 180.dp)
@@ -376,7 +373,6 @@ fun ScannerScreen(
                 )
             }
 
-            // Floating Top Controls inside Camera Frame
             Row(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
@@ -447,7 +443,6 @@ fun ScannerScreen(
                 }
             }
 
-            // Bottom Overlay inside Camera Frame: latest scan pill or subtle hint
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -523,7 +518,6 @@ fun ScannerScreen(
             )
         )
 
-        // Compact Bottom Manual Input + History Trigger Bar (Konsep Q1)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -695,22 +689,18 @@ private fun ScannerCornerBrackets(
         val arcSize = Size(radius * 2, radius * 2)
         val stroke = Stroke(width = strokeWidth, cap = StrokeCap.Round)
 
-        // Top-left
         drawArc(color, 180f, 90f, false, Offset(0f, 0f), arcSize, style = stroke)
         drawLine(color, Offset(radius, 0f), Offset(cornerLen, 0f), strokeWidth, StrokeCap.Round)
         drawLine(color, Offset(0f, radius), Offset(0f, cornerLen), strokeWidth, StrokeCap.Round)
 
-        // Top-right
         drawArc(color, 270f, 90f, false, Offset(size.width - radius * 2, 0f), arcSize, style = stroke)
         drawLine(color, Offset(size.width - cornerLen, 0f), Offset(size.width - radius, 0f), strokeWidth, StrokeCap.Round)
         drawLine(color, Offset(size.width, radius), Offset(size.width, cornerLen), strokeWidth, StrokeCap.Round)
 
-        // Bottom-left
         drawArc(color, 90f, 90f, false, Offset(0f, size.height - radius * 2), arcSize, style = stroke)
         drawLine(color, Offset(radius, size.height), Offset(cornerLen, size.height), strokeWidth, StrokeCap.Round)
         drawLine(color, Offset(0f, size.height - cornerLen), Offset(0f, size.height - radius), strokeWidth, StrokeCap.Round)
 
-        // Bottom-right
         drawArc(color, 0f, 90f, false, Offset(size.width - radius * 2, size.height - radius * 2), arcSize, style = stroke)
         drawLine(color, Offset(size.width - cornerLen, size.height), Offset(size.width - radius, size.height), strokeWidth, StrokeCap.Round)
         drawLine(color, Offset(size.width, size.height - cornerLen), Offset(size.width, size.height - radius), strokeWidth, StrokeCap.Round)

@@ -168,7 +168,6 @@ fun StudentsScreen(
     }
 
     val bottomInset = LocalCouiBottomBarInset.current
-    // Konsep S1: Daftar Ringkas + Bottom Sheet Detail QR (COUI 17 24dp cards)
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -176,7 +175,6 @@ fun StudentsScreen(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp + bottomInset),
         verticalArrangement = Arrangement.spacedBy(0.dp)
     ) {
-        // Slim Top Action Bar (Search + Add Siswa + More Menu)
         item {
             Row(
                 modifier = Modifier
@@ -279,7 +277,6 @@ fun StudentsScreen(
             }
         }
 
-        // Quiet Metadata Strip
         item {
             Row(
                 modifier = Modifier
@@ -446,7 +443,6 @@ fun StudentsScreen(
         }
     }
 
-    // Bottom Sheet Detail QR & Aksi Siswa (Konsep S1)
     var lastSelectedStudent by remember { mutableStateOf<StudentRecord?>(null) }
     if (selectedStudent != null) {
         lastSelectedStudent = selectedStudent

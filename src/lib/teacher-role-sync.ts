@@ -7,10 +7,7 @@ export interface DerivedTeacherRole {
   homeroomGrade: number | null;
 }
 
-/**
- * Computes canonical teachers.role_type and homeroom metadata from a teacher's
- * current teacher_classes assignments.
- */
+/** Computes canonical teachers.role_type and homeroom metadata from assignments. */
 export function computeTeacherRoleFromClasses(
   classes: ReadonlyArray<
     Pick<TeacherClass, "context_type" | "class_name" | "grade_level">
@@ -36,10 +33,7 @@ export function computeTeacherRoleFromClasses(
   };
 }
 
-/**
- * Groups a teacher's class assignments into HOMEROOM and SUBJECT lists
- * for consistent separated rendering across Web Admin screens.
- */
+/** Splits class assignments into HOMEROOM and SUBJECT lists. */
 export function splitClassesByContext<T extends { context_type: SessionContext }>(
   classes: ReadonlyArray<T>
 ): { homeroom: T[]; subject: T[] } {
@@ -52,10 +46,7 @@ export function splitClassesByContext<T extends { context_type: SessionContext }
   return { homeroom, subject };
 }
 
-/**
- * Recomputes and persists teachers.role_type, homeroom_class_name, and homeroom_grade
- * after any admin assignment change. Uses service-role client.
- */
+/** Recomputes and persists teacher role/homeroom fields using the service-role client. */
 export async function syncTeacherRoleInDb(
   adminClient: SupabaseClient,
   teacherId: string,
@@ -91,11 +82,8 @@ export async function syncTeacherRoleInDb(
   return { ok: true, derived };
 }
 
-/**
- * Safely deletes a teacher_classes row without cascading away students or attendance history.
- * - Blocks deletion with 409 if attendance_sessions still reference this row.
- * - Nulls out nullable students.class_id references before deleting.
- */
+/** Deletes a teacher_classes row; returns 409 if referenced by attendance_sessions.
+ * Nulls students.class_id first so CASCADE does not remove student records. */
 export async function safeDeleteTeacherClass(
   adminClient: SupabaseClient,
   teacherClassId: string
@@ -117,7 +105,6 @@ export async function safeDeleteTeacherClass(
     };
   }
 
-  // Detach nullable students.class_id so CASCADE never removes student master records
   const { error: detachErr } = await adminClient
     .from("students")
     .update({ class_id: null })

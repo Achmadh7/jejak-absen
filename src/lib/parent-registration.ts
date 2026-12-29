@@ -32,10 +32,7 @@ export interface ValidatedLeaveRequest {
   reason: string;
 }
 
-/**
- * Strictly compares two Indonesian phone numbers after normalization.
- * Returns false if either side is empty or invalid so blank records never match.
- */
+/** Compares normalized Indonesian phones; returns false if either side is empty/invalid. */
 export function phonesMatch(
   registeredPhone: string | null | undefined,
   candidatePhone: string | null | undefined

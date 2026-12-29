@@ -96,10 +96,7 @@ interface CouiSelectProps {
   className?: string;
 }
 
-/**
- * COUI 17 style dropdown selector rendered via portal so card/modal
- * overflow boundaries never clip options.
- */
+/** Dropdown rendered via portal so card/modal overflow does not clip options. */
 export function CouiSelect({
   id,
   value,
@@ -331,10 +328,7 @@ interface CouiDatePickerProps {
   className?: string;
 }
 
-/**
- * COUI 17 style calendar popover picker rendered via portal with
- * viewport clamping and auto-flip so it never clips inside cards or modals.
- */
+/** Calendar popover rendered via portal with viewport clamping and auto-flip. */
 export function CouiDatePicker({
   value,
   onChange,
@@ -578,9 +572,7 @@ interface CouiSwitchProps {
   id?: string;
 }
 
-/**
- * COUI 17 pill toggle switch replacing native checkboxes in preference-like rows.
- */
+/** Toggle switch for preference rows. */
 export function CouiSwitch({ checked, onChange, label, id }: CouiSwitchProps) {
   return (
     <label
@@ -616,9 +608,6 @@ interface CouiEmptyStateProps {
   className?: string;
 }
 
-/**
- * COUI 17 borderless EmptyState placeholder (no dashed borders).
- */
 export function CouiEmptyState({
   icon,
   title,
@@ -653,9 +642,6 @@ interface CouiTopTipsProps {
   className?: string;
 }
 
-/**
- * COUI 17 rounded TopTips banner with optional dismiss button.
- */
 export function CouiTopTips({
   tone,
   message,

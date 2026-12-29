@@ -734,7 +734,6 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="jh-admin flex min-h-screen gap-3 overflow-x-clip bg-[var(--md-surface)] p-3 text-[var(--md-on-surface)] md:gap-4">
-      {/* S4 Inset Floating Card Sidebar (Desktop Sticky Rail + Mobile Slide-Over Drawer) */}
       <AdminSidebar
         activeTab={activeTab}
         onSelectTab={handleSelectTab}
@@ -756,10 +755,8 @@ export default function AdminDashboardPage() {
         onLogout={handleLogout}
       />
 
-      {/* Right Workspace */}
       <main className="min-w-0 flex-1 pb-8">
         <div className="mx-auto w-full max-w-[1320px] space-y-5 px-0.5 py-0.5 md:px-1 md:py-1">
-          {/* Sticky Header Bar with frosted glass behind it while scrolling */}
           <header
             className={`sticky top-3 z-30 flex flex-wrap items-center justify-between gap-3 rounded-[24px] border border-[var(--coui-glass-border)] px-4 py-2.5 transition-[background-color,box-shadow,backdrop-filter] duration-200 sm:px-5 ${
               isScrolled
@@ -802,7 +799,6 @@ export default function AdminDashboardPage() {
             </div>
           </header>
 
-          {/* Scrolling eyebrow + subtitle */}
           <div className="space-y-1 px-1">
             <span className="jh-eyebrow">
               {activeTab === "overview" && `Semester Ganjil · ${dateStr}`}
@@ -852,12 +848,10 @@ export default function AdminDashboardPage() {
                 tabDirection >= 0 ? "jh-tab-panel-right" : "jh-tab-panel-left"
               }
             >
-            {/* SECTION 1: OVERVIEW & TRAFFIC CHART */}
             {activeTab === "overview" && loading && !overview ? (
               <AdminOverviewSkeleton />
             ) : activeTab === "overview" && (
               <div className="mt-5 space-y-5">
-              {/* 5 KPI Cards */}
               <section className="grid grid-cols-2 gap-3 sm:grid-cols-6 sm:gap-3.5 md:grid-cols-2 lg:grid-cols-6 xl:grid-cols-5">
                 <article className="md3-card min-w-0 p-3.5 sm:col-span-2 sm:p-4 md:col-span-1 lg:col-span-2 xl:col-span-1">
                   <div className="flex items-start justify-between gap-2">
@@ -946,7 +940,6 @@ export default function AdminDashboardPage() {
                 </article>
               </section>
 
-              {/* Attendance Traffic SVG Chart + Per-Class Bars */}
               <AttendanceTrafficChart
                 trafficSeries={overview?.trafficSeries ?? []}
                 schoolClassesOverview={overview?.schoolClassesOverview ?? []}
@@ -955,7 +948,6 @@ export default function AdminDashboardPage() {
                 onSelectClass={handleSelectClassFromChart}
               />
 
-              {/* Compact Teacher Activity Overview Table */}
               <section className="md3-card overflow-hidden p-4 sm:p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
                   <div>
@@ -1070,10 +1062,8 @@ export default function AdminDashboardPage() {
             </div>
           )}
 
-          {/* SECTION 2: ALL TEACHERS (M4 HORIZONTAL RIBBON + PILL GROUP + FULL-WIDTH DETAIL) */}
           {activeTab === "teachers" && (
             <section className="mt-5 space-y-4">
-              {/* Top Toolbar + Horizontal Teacher Selector Ribbon */}
               <div className="md3-card p-4 sm:p-5 space-y-4">
                 <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                   <div className="overflow-x-auto pb-0.5">
@@ -1189,7 +1179,6 @@ export default function AdminDashboardPage() {
                 ) : null}
               </div>
 
-              {/* Full-Width Attendance Detail Panel */}
               {(overview?.teachers.length ?? 0) === 0 && !loading ? (
                 <CouiEmptyState
                   icon={<Users className="h-5 w-5" aria-hidden="true" />}
@@ -1249,7 +1238,6 @@ export default function AdminDashboardPage() {
                         </button>
                       </div>
 
-                      {/* Class Context Tabs (Terpisah untuk Wali Kelas & Kelas Bidang) */}
                       {(() => {
                         const grouped = splitClassesByContext(
                           selectedTeacherItem.classes.map((c) => ({
@@ -1337,7 +1325,6 @@ export default function AdminDashboardPage() {
                         <AdminTeacherDetailSkeleton />
                       ) : (
                         <>
-                          {/* Summary Strip */}
                           <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-5">
                             <div className="rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] p-2.5 text-center">
                               <p className="text-[11px] text-[var(--md-on-surface-variant)]">
@@ -1381,7 +1368,6 @@ export default function AdminDashboardPage() {
                             </div>
                           </div>
 
-                          {/* Full-Width Student Log Table */}
                           <div className="mt-4 overflow-x-auto rounded-2xl border border-[var(--md-outline-variant)]">
                             <table className="w-full min-w-[680px] table-fixed text-left text-[13px]">
                               <colgroup>
@@ -1475,10 +1461,8 @@ export default function AdminDashboardPage() {
             </section>
           )}
 
-          {/* SECTION 3: ALL CLASSES & STUDENT ROSTERS */}
           {activeTab === "classes" && (
             <section className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[340px_minmax(0,1fr)]">
-              {/* School Classes Selector */}
               <div className="md3-card min-w-0 p-4">
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="flex items-center gap-2 text-sm font-bold">
@@ -1534,7 +1518,6 @@ export default function AdminDashboardPage() {
                 </div>
               </div>
 
-              {/* Active Class Detail + Student Table */}
               <div className="md3-card min-w-0 p-4 sm:p-5">
                 {loading && !overview ? (
                   <AdminTableSkeleton rows={6} cols={5} />
@@ -1581,7 +1564,6 @@ export default function AdminDashboardPage() {
                       </div>
                     </div>
 
-                    {/* Assigned Teachers (Wali & Guru Bidang) */}
                     <div className="mt-4">
                       <p className="text-xs font-bold text-[var(--md-on-surface-variant)]">
                         Guru Pengampu Kelas Ini:
@@ -1626,7 +1608,6 @@ export default function AdminDashboardPage() {
                       </div>
                     </div>
 
-                    {/* Today's Class Summary Strip */}
                     <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
                       <div className="rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] p-2 text-center">
                         <p className="text-[10px] text-[var(--md-on-surface-variant)]">
@@ -1670,7 +1651,6 @@ export default function AdminDashboardPage() {
                       </div>
                     </div>
 
-                    {/* Student Roster Table */}
                     <div className="mt-4 overflow-x-auto rounded-2xl border border-[var(--md-outline-variant)]">
                       <table className="w-full min-w-[720px] text-left text-xs">
                         <thead className="bg-[var(--md-surface)] text-[11px] uppercase text-[var(--md-on-surface-variant)]">
@@ -1847,7 +1827,6 @@ export default function AdminDashboardPage() {
             </section>
           )}
 
-          {/* SECTION 4: GROUPED EXPORT MENU (Konsep E1: Baris Tugas Bertumpuk) */}
           {activeTab === "export" &&
             (() => {
               const hasTeachers = (overview?.teachers ?? []).length > 0;
@@ -1883,7 +1862,6 @@ export default function AdminDashboardPage() {
 
               return (
                 <section className="mt-5 md3-card divide-y divide-[var(--md-outline-variant)]">
-                  {/* Row 1: Rekap Sekolah Harian */}
                   <div className="flex flex-col gap-4 p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
                     <div className="min-w-0 space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2">
@@ -1927,7 +1905,6 @@ export default function AdminDashboardPage() {
                     </div>
                   </div>
 
-                  {/* Row 2: Rekap Bulanan per Guru */}
                   <div className="space-y-2.5 p-4 sm:p-5">
                     <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
                       <div className="min-w-0 flex-1 space-y-3">
@@ -2059,7 +2036,6 @@ export default function AdminDashboardPage() {
                     )}
                   </div>
 
-                  {/* Row 3: Full Rekap Guru — Rentang Tanggal & Semua Guru */}
                   <div className="space-y-4 p-4 sm:p-5">
                     <div className="min-w-0 space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2">
@@ -2192,7 +2168,6 @@ export default function AdminDashboardPage() {
                     </div>
                   </div>
 
-                  {/* Row 4: Full Rekap 1 Guru Terpilih (Semua Kelas Wali & Bidang) */}
                   <div className="flex flex-col gap-4 p-4 sm:p-5 lg:flex-row lg:items-end lg:justify-between">
                     <div className="min-w-0 flex-1 space-y-2.5">
                       <div>
@@ -2273,12 +2248,10 @@ export default function AdminDashboardPage() {
                 </section>
               );
             })()}
-          {/* SECTION 4B: PARENT & CHILD DIRECTORY (READ-ONLY + DETAIL MODAL) */}
           {activeTab === "parents" && parentLoading && parentAccounts.length === 0 ? (
             <AdminParentDirectorySkeleton rows={5} />
           ) : activeTab === "parents" && (
             <section className="mt-5 space-y-5">
-              {/* Summary Strip: restrained palette, table remains primary focal point */}
               <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
                 <div className="md3-card px-5 py-4">
                   <p className="text-xs font-medium text-[var(--md-on-surface-variant)]">
@@ -2327,7 +2300,6 @@ export default function AdminDashboardPage() {
               </div>
 
               <div className="md3-card p-4 sm:p-5 space-y-4">
-                {/* Toolbar: Segmented toggle + Class filter + Search */}
                 <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                   <SegmentedClipTabs<"linked" | "unlinked">
                     ariaLabel="Status aktivasi wali murid"
@@ -2701,7 +2673,6 @@ export default function AdminDashboardPage() {
             </section>
           )}
 
-          {/* SECTION 5: TEACHER & PARENT ACCOUNTS MANAGEMENT */}
           {activeTab === "accounts" && (
             <section className="mt-5 md3-card p-4 sm:p-5 space-y-4">
               <SegmentedClipTabs<"teachers" | "parents">

@@ -168,7 +168,6 @@ fun MainTeacherApp(
         CouiScaffold(
             containerColor = JejakColors.Surface,
             topBar = {
-            // Clean two-row COUI Blue header (teacher identity + live WIB clock, then class selector + date)
             Surface(
                 color = JejakColors.SurfaceContainer,
                 shadowElevation = 0.dp
@@ -180,7 +179,6 @@ fun MainTeacherApp(
                             .padding(horizontal = 14.dp, vertical = 10.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        // Row 1: Teacher avatar, name + role badge on left; live WIB clock pill on right
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -256,7 +254,6 @@ fun MainTeacherApp(
                             }
                         }
 
-                        // Row 2: Active class selector pill + short WIB date
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
