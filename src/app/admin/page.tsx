@@ -944,18 +944,18 @@ export default function AdminDashboardPage() {
                       Klik nama guru untuk memeriksa daftar siswa yang sudah discan dari aplikasi Android guru tersebut.
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("teachers")}
-                    className="rounded-[9px] border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3 py-1.5 text-[11.5px] font-semibold hover:border-[var(--md-primary)]"
-                  >
-                    Lihat Direktori Guru
-                  </button>
-                </div>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("teachers")}
+                      className="jh-press min-h-[36px] rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-4 text-xs font-semibold hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
+                    >
+                      Lihat Direktori Guru
+                    </button>
+                  </div>
 
-                <div className="overflow-x-auto rounded-xl border border-[var(--md-outline-variant)]">
-                  <table className="w-full min-w-[760px] text-left text-xs">
-                    <thead className="bg-[var(--md-surface)] text-[10px] uppercase tracking-[0.1em] text-[var(--md-on-surface-variant)]">
+                  <div className="overflow-x-auto rounded-2xl border border-[var(--md-outline-variant)]">
+                    <table className="w-full min-w-[760px] text-left text-xs">
+                      <thead className="bg-[var(--md-surface)] text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--md-on-surface-variant)]">
                       <tr>
                         <th className="p-3">Nama Guru</th>
                         <th className="p-3">Peran</th>
@@ -1026,7 +1026,7 @@ export default function AdminDashboardPage() {
                               <button
                                 type="button"
                                 onClick={() => handleSelectTeacher(item, true)}
-                                className="rounded-lg border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-2.5 py-1 text-[11px] font-bold hover:border-[var(--md-primary)]"
+                                className="jh-press min-h-[34px] rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 text-[11.5px] font-semibold hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
                               >
                                 Buka Absen
                               </button>
@@ -1081,7 +1081,7 @@ export default function AdminDashboardPage() {
                     />
                   </div>
 
-                  <label className="flex min-h-[40px] w-full items-center gap-2 rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 focus-within:border-[#2A6DF4] focus-within:outline-2 focus-within:outline-[#2A6DF4]/20 lg:w-72">
+                  <label className="flex min-h-[42px] w-full items-center gap-2 rounded-[14px] border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 focus-within:border-[var(--md-primary)] focus-within:outline-2 focus-within:outline-[var(--md-primary)]/20 lg:w-72">
                     <span className="sr-only">Cari nama guru atau kelas</span>
                     <Search
                       aria-hidden="true"
@@ -1116,9 +1116,9 @@ export default function AdminDashboardPage() {
                           key={item.teacher.id}
                           type="button"
                           onClick={() => handleSelectTeacher(item, false)}
-                          className={`jh-press w-[224px] shrink-0 rounded-xl border p-3 text-left focus-visible:outline-2 focus-visible:outline-[#2A6DF4] ${
+                          className={`jh-press w-[224px] shrink-0 rounded-2xl border p-3 text-left focus-visible:outline-2 focus-visible:outline-[var(--md-primary)] ${
                             isSelected
-                              ? "border-[#2A6DF4] bg-[#EAF1FF]"
+                              ? "border-[var(--md-primary)] bg-[var(--md-primary-container)]"
                               : "border-[var(--md-outline-variant)] bg-[var(--md-surface)] hover:border-[var(--md-primary)]/60 hover:bg-[var(--md-surface-container)]"
                           }`}
                         >
@@ -1135,8 +1135,8 @@ export default function AdminDashboardPage() {
                               }
                               className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
                                 isSelected
-                                  ? "bg-[#2A6DF4] text-white"
-                                  : "bg-[#EEF1F6] text-[var(--md-secondary)]"
+                                  ? "bg-[var(--md-primary)] text-white"
+                                  : "bg-[var(--md-secondary-container)] text-[var(--md-secondary)]"
                               }`}
                             >
                               {item.totals.recordedCount}/
@@ -1154,8 +1154,8 @@ export default function AdminDashboardPage() {
                             <div
                               className={`h-full rounded-full ${
                                 item.totals.recordedCount === 0
-                                  ? "bg-[#94A3B8]"
-                                  : "bg-[#2A6DF4]"
+                                  ? "bg-[var(--md-outline)]"
+                                  : "bg-[var(--md-primary)]"
                               }`}
                               style={{ width: `${pct}%` }}
                             />
@@ -1220,7 +1220,7 @@ export default function AdminDashboardPage() {
                               selectedTeacherItem.teacher.id
                             )
                           }
-                          className="jh-press inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 text-xs font-semibold text-[var(--md-on-surface)] hover:border-[#2A6DF4] hover:text-[#2A6DF4]"
+                          className="jh-press inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-4 text-xs font-semibold text-[var(--md-on-surface)] hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
                         >
                           <GraduationCap className="h-4 w-4" aria-hidden="true" />
                           Atur Kelas &amp; Peran
@@ -1537,7 +1537,7 @@ export default function AdminDashboardPage() {
                         <button
                           type="button"
                           onClick={() => openStudentModal("create", null)}
-                          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[var(--md-primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--md-on-primary)] transition hover:opacity-90"
+                          className="jh-press inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[var(--md-primary)] px-4 text-xs font-semibold text-[var(--md-on-primary)] transition hover:opacity-90"
                         >
                           <Plus className="h-3.5 w-3.5" />
                           Tambah Siswa
@@ -1547,7 +1547,7 @@ export default function AdminDashboardPage() {
                           onClick={() =>
                             setShowInactiveStudents((prev) => !prev)
                           }
-                          className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition ${
+                          className={`jh-press inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-4 text-xs font-semibold transition ${
                             showInactiveStudents
                               ? "border-[var(--md-primary)] bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)]"
                               : "border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[var(--md-on-surface)] hover:border-[var(--md-primary)]"
@@ -1592,7 +1592,7 @@ export default function AdminDashboardPage() {
                                   </strong>
                                   <span>{t.teacherName}</span>
                                   {(roleCounts.get(t.teacherId) ?? 0) > 1 && (
-                                    <span className="rounded bg-[#EAF1FF] px-1.5 py-0.5 text-[10px] font-semibold text-[#1E54C7]">
+                                    <span className="rounded-full bg-[var(--md-primary-container)] px-2 py-0.5 text-[10px] font-semibold text-[var(--md-on-primary-container)]">
                                       rangkap
                                     </span>
                                   )}
@@ -1714,7 +1714,7 @@ export default function AdminDashboardPage() {
                                         onClick={() =>
                                           setDetailParent(linkedParent)
                                         }
-                                        className="mt-1 inline-flex items-center gap-1 rounded-md border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-[#2A6DF4] transition hover:bg-sky-100"
+                                        className="mt-1 inline-flex items-center gap-1 rounded-full border border-[var(--coui-glass-border)] bg-[var(--md-primary-container)] px-2 py-0.5 text-[10px] font-semibold text-[var(--md-on-primary-container)] transition hover:brightness-95"
                                       >
                                         <UsersRound className="h-2.5 w-2.5" />
                                         Akun: {linkedParent.username}
@@ -1794,7 +1794,7 @@ export default function AdminDashboardPage() {
                                 <div className="min-w-0">
                                   <p className="font-semibold">
                                     {stu.full_name}{" "}
-                                    <span className="ml-1 rounded-full border border-[#EBC7CC] bg-[#F7E3E5] px-2 py-0.5 text-[10px] font-bold text-[#8E2A3A]">
+                                    <span className="ml-1 rounded-full border border-[var(--jh-danger-line)] bg-[var(--jh-danger-bg)] px-2 py-0.5 text-[10px] font-bold text-[var(--jh-danger-fg)]">
                                       Keluar
                                     </span>
                                   </p>
@@ -1855,12 +1855,12 @@ export default function AdminDashboardPage() {
                 teacherExcelUrl && teacherPdfUrl
               );
               const primaryActionClass =
-                "inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-full bg-[var(--md-primary)] px-4 text-xs font-semibold text-[var(--md-on-primary)] whitespace-nowrap transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-primary)] focus-visible:ring-offset-2 sm:flex-none";
+                "jh-press inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-full bg-[var(--md-primary)] px-4 text-xs font-semibold text-[var(--md-on-primary)] whitespace-nowrap transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-primary)] focus-visible:ring-offset-2 sm:min-w-[168px] sm:flex-none";
               const secondaryActionClass =
-                "inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-4 text-xs font-semibold text-[var(--md-on-surface)] whitespace-nowrap transition hover:border-[var(--md-primary)] hover:text-[var(--md-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-primary)] focus-visible:ring-offset-2 sm:flex-none";
+                "jh-press inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-4 text-xs font-semibold text-[var(--md-on-surface)] whitespace-nowrap transition hover:border-[var(--md-primary)] hover:text-[var(--md-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-primary)] focus-visible:ring-offset-2 sm:min-w-[168px] sm:flex-none";
 
               return (
-                <section className="mt-5 md3-card divide-y divide-[var(--md-outline-variant)] overflow-hidden">
+                <section className="mt-5 md3-card divide-y divide-[var(--md-outline-variant)]">
                   {/* Row 1: Rekap Sekolah Harian */}
                   <div className="flex flex-col gap-4 p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
                     <div className="min-w-0 space-y-1.5">
@@ -1868,7 +1868,7 @@ export default function AdminDashboardPage() {
                         <h3 className="text-sm font-bold text-[var(--md-on-surface)]">
                           Rekap Sekolah Harian
                         </h3>
-                        <span className="whitespace-nowrap rounded-md border border-[#D6E4FF] bg-[#EAF1FF] px-2 py-0.5 text-[11px] font-semibold text-[#1E54C7]">
+                        <span className="whitespace-nowrap rounded-full bg-[var(--md-primary-container)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--md-on-primary-container)]">
                           {exportDateLabel}
                         </span>
                       </div>
@@ -1913,12 +1913,12 @@ export default function AdminDashboardPage() {
                           <h3 className="text-sm font-bold text-[var(--md-on-surface)]">
                             Rekap Bulanan per Guru
                           </h3>
-                          <span className="whitespace-nowrap rounded-md border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-2 py-0.5 text-[11px] font-semibold text-[var(--md-on-surface-variant)]">
+                          <span className="whitespace-nowrap rounded-full bg-[var(--md-secondary-container)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--md-on-surface-variant)]">
                             {exportMonthLabel}
                           </span>
                         </div>
 
-                        <div className="grid max-w-xl grid-cols-1 gap-2.5 sm:grid-cols-2">
+                        <div className="grid max-w-xl grid-cols-1 gap-3 sm:grid-cols-2">
                           <div>
                             <label
                               htmlFor="export-teacher-select"
@@ -2037,51 +2037,25 @@ export default function AdminDashboardPage() {
                     )}
                   </div>
 
-                  {/* Row 3: Full Rekap Guru (Rentang Tanggal Bebas) */}
+                  {/* Row 3: Full Rekap Guru — Rentang Tanggal & Semua Guru */}
                   <div className="space-y-4 p-4 sm:p-5">
-                    <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-                      <div className="min-w-0 space-y-1.5">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="text-sm font-bold text-[var(--md-on-surface)]">
-                            Full Rekap Guru (Rentang Tanggal)
-                          </h3>
-                          {!recapRangeError && (
-                            <span className="whitespace-nowrap rounded-md border border-[#D6E4FF] bg-[#EAF1FF] px-2 py-0.5 text-[11px] font-semibold text-[#1E54C7] tabular-nums">
-                              {recapDayCount} hari
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-xs leading-relaxed text-[var(--md-on-surface-variant)]">
-                          Menggabungkan ringkasan guru, semua kelas Wali &amp; Bidang, rekap per siswa, dan log detail (Excel 4 sheet / PDF multi-bagian).
-                        </p>
+                    <div className="min-w-0 space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-sm font-bold text-[var(--md-on-surface)]">
+                          Full Rekap Guru (Rentang Tanggal)
+                        </h3>
+                        {!recapRangeError && (
+                          <span className="whitespace-nowrap rounded-full bg-[var(--md-primary-container)] px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-[var(--md-on-primary-container)]">
+                            {recapDayCount} hari
+                          </span>
+                        )}
                       </div>
-
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => applyRecapPreset(6)}
-                          className="min-h-[32px] rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3 text-[11px] font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
-                        >
-                          7 Hari
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => applyRecapPreset(29)}
-                          className="min-h-[32px] rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3 text-[11px] font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
-                        >
-                          30 Hari
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => applyRecapPreset("month")}
-                          className="min-h-[32px] rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3 text-[11px] font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
-                        >
-                          Bulan Ini
-                        </button>
-                      </div>
+                      <p className="text-xs leading-relaxed text-[var(--md-on-surface-variant)]">
+                        Menggabungkan ringkasan guru, semua kelas Wali &amp; Bidang, rekap per siswa, dan log detail (Excel 4 sheet / PDF multi-bagian).
+                      </p>
                     </div>
 
-                    <div className="grid max-w-xl grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,220px)_minmax(0,220px)_auto]">
                       <div>
                         <span className="mb-1 block text-[11px] font-semibold text-[var(--md-on-surface-variant)]">
                           Dari Tanggal
@@ -2089,7 +2063,9 @@ export default function AdminDashboardPage() {
                         <CouiDatePicker
                           value={recapStartDate}
                           onChange={setRecapStartDate}
+                          align="left"
                           ariaLabel="Pilih tanggal mulai full rekap guru"
+                          className="w-full"
                         />
                       </div>
                       <div>
@@ -2099,8 +2075,33 @@ export default function AdminDashboardPage() {
                         <CouiDatePicker
                           value={recapEndDate}
                           onChange={setRecapEndDate}
+                          align="left"
                           ariaLabel="Pilih tanggal selesai full rekap guru"
+                          className="w-full"
                         />
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5 sm:col-span-2 lg:col-span-1 lg:pb-0.5">
+                        <button
+                          type="button"
+                          onClick={() => applyRecapPreset(6)}
+                          className="jh-press min-h-[38px] rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 text-[11.5px] font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
+                        >
+                          7 Hari
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => applyRecapPreset(29)}
+                          className="jh-press min-h-[38px] rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 text-[11.5px] font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
+                        >
+                          30 Hari
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => applyRecapPreset("month")}
+                          className="jh-press min-h-[38px] rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 text-[11.5px] font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
+                        >
+                          Bulan Ini
+                        </button>
                       </div>
                     </div>
 
@@ -2108,142 +2109,139 @@ export default function AdminDashboardPage() {
                       <CouiTopTips tone="danger" message={recapRangeError} />
                     )}
 
-                    <div className="space-y-3 rounded-[20px] bg-[var(--md-surface)] p-3.5 sm:p-4">
-                      {/* Sub-row A: Full Rekap Semua Guru */}
-                      <div className="flex flex-col gap-3 border-b border-[var(--md-outline-variant)] pb-3 lg:flex-row lg:items-center lg:justify-between">
-                        <div className="min-w-0">
-                          <p className="text-xs font-bold text-[var(--md-on-surface)]">
-                            Semua Guru (Seluruh Kelas &amp; Bidang)
-                          </p>
-                          <p className="mt-0.5 text-[11.5px] text-[var(--md-on-surface-variant)]">
-                            Satu file lengkap untuk{" "}
-                            <strong className="font-semibold tabular-nums text-[var(--md-on-surface)]">
-                              {overview?.schoolTotals.totalTeachers ?? 0}
-                            </strong>{" "}
-                            guru aktif dari {recapStartDate} s.d. {recapEndDate}.
-                          </p>
-                        </div>
-                        <div
-                          role="group"
-                          aria-label="Ekspor full rekap semua guru"
-                          className="flex shrink-0 flex-wrap items-center gap-2"
-                        >
-                          {fullAllTeachersExcelUrl && fullAllTeachersPdfUrl ? (
-                            <>
-                              <a
-                                href={fullAllTeachersExcelUrl}
-                                className={primaryActionClass}
-                              >
-                                <FileSpreadsheet className="h-4 w-4 shrink-0" />
-                                <span>Excel (.xlsx)</span>
-                              </a>
-                              <a
-                                href={fullAllTeachersPdfUrl}
-                                className={secondaryActionClass}
-                              >
-                                <FileText className="h-4 w-4 shrink-0" />
-                                <span>PDF (.pdf)</span>
-                              </a>
-                            </>
-                          ) : (
-                            <>
-                              <button
-                                type="button"
-                                disabled
-                                className={`${primaryActionClass} cursor-not-allowed opacity-50 hover:opacity-50`}
-                              >
-                                <FileSpreadsheet className="h-4 w-4 shrink-0" />
-                                <span>Excel (.xlsx)</span>
-                              </button>
-                              <button
-                                type="button"
-                                disabled
-                                className={`${secondaryActionClass} cursor-not-allowed opacity-50 hover:border-[var(--md-outline-variant)] hover:text-[var(--md-on-surface)]`}
-                              >
-                                <FileText className="h-4 w-4 shrink-0" />
-                                <span>PDF (.pdf)</span>
-                              </button>
-                            </>
-                          )}
-                        </div>
+                    <div className="flex flex-col gap-3 pt-1 lg:flex-row lg:items-center lg:justify-between">
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-[var(--md-on-surface)]">
+                          Semua Guru (Seluruh Kelas &amp; Bidang)
+                        </p>
+                        <p className="mt-0.5 text-xs text-[var(--md-on-surface-variant)]">
+                          Satu file lengkap untuk{" "}
+                          <strong className="font-semibold tabular-nums text-[var(--md-on-surface)]">
+                            {overview?.schoolTotals.totalTeachers ?? 0}
+                          </strong>{" "}
+                          guru aktif dari {recapStartDate} s.d. {recapEndDate}.
+                        </p>
                       </div>
-
-                      {/* Sub-row B: Full Rekap 1 Guru Terpilih */}
-                      <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-                        <div className="min-w-0 flex-1 space-y-2">
-                          <div>
-                            <p className="text-xs font-bold text-[var(--md-on-surface)]">
-                              1 Guru Terpilih (Semua Kelas Wali &amp; Bidang)
-                            </p>
-                            <p className="mt-0.5 text-[11.5px] text-[var(--md-on-surface-variant)]">
-                              Otomatis menggabungkan seluruh sesi Wali Kelas dan Guru Bidang yang diampu guru tersebut.
-                            </p>
-                          </div>
-                          <div className="max-w-xs">
-                            <label
-                              htmlFor="export-full-teacher-select"
-                              className="sr-only"
+                      <div
+                        role="group"
+                        aria-label="Ekspor full rekap semua guru"
+                        className="flex shrink-0 flex-wrap items-center gap-2"
+                      >
+                        {fullAllTeachersExcelUrl && fullAllTeachersPdfUrl ? (
+                          <>
+                            <a
+                              href={fullAllTeachersExcelUrl}
+                              className={primaryActionClass}
                             >
-                              Pilih guru untuk full rekap
-                            </label>
-                            <CouiSelect
-                              id="export-full-teacher-select"
-                              ariaLabel="Pilih guru untuk full rekap"
-                              value={hasTeachers ? effectiveRecapTeacherId : ""}
-                              disabled={!hasTeachers}
-                              placeholder="Belum ada guru terdaftar"
-                              onChange={setRecapTeacherId}
-                              options={(overview?.teachers ?? []).map((item) => ({
-                                value: item.teacher.id,
-                                label: `${item.teacher.name} (${item.classes.length} kelas)`,
-                              }))}
-                            />
-                          </div>
-                        </div>
-                        <div
-                          role="group"
-                          aria-label="Ekspor full rekap satu guru"
-                          className="flex shrink-0 flex-wrap items-center gap-2"
-                        >
-                          {fullOneTeacherExcelUrl && fullOneTeacherPdfUrl ? (
-                            <>
-                              <a
-                                href={fullOneTeacherExcelUrl}
-                                className={primaryActionClass}
-                              >
-                                <FileSpreadsheet className="h-4 w-4 shrink-0" />
-                                <span>Excel (.xlsx)</span>
-                              </a>
-                              <a
-                                href={fullOneTeacherPdfUrl}
-                                className={secondaryActionClass}
-                              >
-                                <FileText className="h-4 w-4 shrink-0" />
-                                <span>PDF (.pdf)</span>
-                              </a>
-                            </>
-                          ) : (
-                            <>
-                              <button
-                                type="button"
-                                disabled
-                                className={`${primaryActionClass} cursor-not-allowed opacity-50 hover:opacity-50`}
-                              >
-                                <FileSpreadsheet className="h-4 w-4 shrink-0" />
-                                <span>Excel (.xlsx)</span>
-                              </button>
-                              <button
-                                type="button"
-                                disabled
-                                className={`${secondaryActionClass} cursor-not-allowed opacity-50 hover:border-[var(--md-outline-variant)] hover:text-[var(--md-on-surface)]`}
-                              >
-                                <FileText className="h-4 w-4 shrink-0" />
-                                <span>PDF (.pdf)</span>
-                              </button>
-                            </>
-                          )}
-                        </div>
+                              <FileSpreadsheet className="h-4 w-4 shrink-0" />
+                              <span>Unduh Excel (.xlsx)</span>
+                            </a>
+                            <a
+                              href={fullAllTeachersPdfUrl}
+                              className={secondaryActionClass}
+                            >
+                              <FileText className="h-4 w-4 shrink-0" />
+                              <span>Unduh PDF (.pdf)</span>
+                            </a>
+                          </>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              disabled
+                              className={`${primaryActionClass} cursor-not-allowed opacity-50 hover:opacity-50`}
+                            >
+                              <FileSpreadsheet className="h-4 w-4 shrink-0" />
+                              <span>Unduh Excel (.xlsx)</span>
+                            </button>
+                            <button
+                              type="button"
+                              disabled
+                              className={`${secondaryActionClass} cursor-not-allowed opacity-50 hover:border-[var(--md-outline-variant)] hover:text-[var(--md-on-surface)]`}
+                            >
+                              <FileText className="h-4 w-4 shrink-0" />
+                              <span>Unduh PDF (.pdf)</span>
+                            </button>
+                          </>
+                        )}
                       </div>
+                    </div>
+                  </div>
+
+                  {/* Row 4: Full Rekap 1 Guru Terpilih (Semua Kelas Wali & Bidang) */}
+                  <div className="flex flex-col gap-4 p-4 sm:p-5 lg:flex-row lg:items-end lg:justify-between">
+                    <div className="min-w-0 flex-1 space-y-2.5">
+                      <div>
+                        <p className="text-sm font-bold text-[var(--md-on-surface)]">
+                          Full Rekap 1 Guru Terpilih
+                        </p>
+                        <p className="mt-0.5 text-xs text-[var(--md-on-surface-variant)]">
+                          Menggabungkan seluruh sesi Wali Kelas dan Guru Bidang dari guru terpilih pada rentang {recapStartDate} s.d. {recapEndDate}.
+                        </p>
+                      </div>
+                      <div className="max-w-sm">
+                        <label
+                          htmlFor="export-full-teacher-select"
+                          className="mb-1 block text-[11px] font-semibold text-[var(--md-on-surface-variant)]"
+                        >
+                          Guru
+                        </label>
+                        <CouiSelect
+                          id="export-full-teacher-select"
+                          ariaLabel="Pilih guru untuk full rekap"
+                          value={hasTeachers ? effectiveRecapTeacherId : ""}
+                          disabled={!hasTeachers}
+                          placeholder="Belum ada guru terdaftar"
+                          onChange={setRecapTeacherId}
+                          options={(overview?.teachers ?? []).map((item) => ({
+                            value: item.teacher.id,
+                            label: `${item.teacher.name} (${item.classes.length} kelas)`,
+                          }))}
+                        />
+                      </div>
+                    </div>
+                    <div
+                      role="group"
+                      aria-label="Ekspor full rekap satu guru"
+                      className="flex shrink-0 flex-wrap items-center gap-2"
+                    >
+                      {fullOneTeacherExcelUrl && fullOneTeacherPdfUrl ? (
+                        <>
+                          <a
+                            href={fullOneTeacherExcelUrl}
+                            className={primaryActionClass}
+                          >
+                            <FileSpreadsheet className="h-4 w-4 shrink-0" />
+                            <span>Unduh Excel (.xlsx)</span>
+                          </a>
+                          <a
+                            href={fullOneTeacherPdfUrl}
+                            className={secondaryActionClass}
+                          >
+                            <FileText className="h-4 w-4 shrink-0" />
+                            <span>Unduh PDF (.pdf)</span>
+                          </a>
+                        </>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            disabled
+                            className={`${primaryActionClass} cursor-not-allowed opacity-50 hover:opacity-50`}
+                          >
+                            <FileSpreadsheet className="h-4 w-4 shrink-0" />
+                            <span>Unduh Excel (.xlsx)</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled
+                            className={`${secondaryActionClass} cursor-not-allowed opacity-50 hover:border-[var(--md-outline-variant)] hover:text-[var(--md-on-surface)]`}
+                          >
+                            <FileText className="h-4 w-4 shrink-0" />
+                            <span>Unduh PDF (.pdf)</span>
+                          </button>
+                        </>
+                      )}
                     </div>
                   </div>
                 </section>
@@ -2260,7 +2258,7 @@ export default function AdminDashboardPage() {
                   <p className="text-xs font-medium text-[var(--md-on-surface-variant)]">
                     Total akun wali
                   </p>
-                  <p className="mt-1.5 text-[28px] font-bold leading-none tabular-nums text-[#2A6DF4]">
+                  <p className="mt-1.5 text-[28px] font-bold leading-none tabular-nums text-[var(--md-primary)]">
                     {parentAccounts.length}
                   </p>
                   <p className="mt-1.5 text-[11px] text-[var(--md-on-surface-variant)]">
@@ -2323,23 +2321,20 @@ export default function AdminDashboardPage() {
                   />
 
                   <div className="flex w-full flex-col gap-2.5 sm:flex-row sm:items-center lg:w-auto">
-                    <select
-                      aria-label="Filter kelas wali murid"
+                    <CouiSelect
+                      ariaLabel="Filter kelas wali murid"
                       value={parentClassFilter}
-                      onChange={(e) => setParentClassFilter(e.target.value)}
-                      className="min-h-[40px] rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 text-xs font-semibold text-[var(--md-on-surface)] focus-visible:outline-2 focus-visible:outline-[#2A6DF4]"
-                    >
-                      <option value="ALL">Semua Kelas</option>
-                      {(overview?.schoolClassesOverview ?? []).map((cls) => (
-                        <option
-                          key={cls.schoolClass.id}
-                          value={cls.schoolClass.class_name}
-                        >
-                          Kelas {cls.schoolClass.class_name}
-                        </option>
-                      ))}
-                    </select>
-                    <label className="flex min-h-[40px] flex-1 items-center gap-2 rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 focus-within:border-[#2A6DF4] focus-within:outline-2 focus-within:outline-[#2A6DF4]/20 sm:w-72">
+                      onChange={setParentClassFilter}
+                      className="w-full sm:w-44"
+                      options={[
+                        { value: "ALL", label: "Semua Kelas" },
+                        ...(overview?.schoolClassesOverview ?? []).map((cls) => ({
+                          value: cls.schoolClass.class_name,
+                          label: `Kelas ${cls.schoolClass.class_name}`,
+                        })),
+                      ]}
+                    />
+                    <label className="flex min-h-[42px] flex-1 items-center gap-2 rounded-[14px] border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 focus-within:border-[var(--md-primary)] focus-within:outline-2 focus-within:outline-[var(--md-primary)]/20 sm:w-72">
                       <span className="sr-only">Cari wali murid atau anak</span>
                       <Search
                         aria-hidden="true"
@@ -2358,9 +2353,7 @@ export default function AdminDashboardPage() {
                 </div>
 
                 {parentError && (
-                  <div className="rounded-xl border border-[#EBC7CC] bg-[#F7E3E5] px-4 py-3 text-xs font-semibold text-[#8E2A3A]">
-                    {parentError}
-                  </div>
+                  <CouiTopTips tone="danger" message={parentError} />
                 )}
 
                 {parentLoading && parentAccounts.length === 0 ? (
@@ -2437,7 +2430,7 @@ export default function AdminDashboardPage() {
                                         setParentClassFilter("ALL");
                                         setParentDirectoryQuery("");
                                       }}
-                                      className="mt-4 inline-flex min-h-[36px] items-center rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-4 text-xs font-semibold text-[var(--md-on-surface)] hover:border-[#2A6DF4] hover:text-[#2A6DF4]"
+                                      className="jh-press mt-4 inline-flex min-h-[38px] items-center rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-4 text-xs font-semibold text-[var(--md-on-surface)] hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
                                     >
                                       Reset Filter
                                     </button>
@@ -2513,7 +2506,7 @@ export default function AdminDashboardPage() {
                                   <button
                                     type="button"
                                     onClick={() => setDetailParent(p)}
-                                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 text-xs font-semibold text-[var(--md-on-surface)] transition hover:border-[#2A6DF4] hover:text-[#2A6DF4] focus-visible:outline-2 focus-visible:outline-[#2A6DF4]"
+                                    className="jh-press inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-4 text-xs font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)] hover:text-[var(--md-primary)] focus-visible:outline-2 focus-visible:outline-[var(--md-primary)]"
                                   >
                                     <Eye
                                       aria-hidden="true"
@@ -2599,7 +2592,7 @@ export default function AdminDashboardPage() {
                                         setParentClassFilter("ALL");
                                         setParentDirectoryQuery("");
                                       }}
-                                      className="mt-4 inline-flex min-h-[36px] items-center rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-4 text-xs font-semibold text-[var(--md-on-surface)] hover:border-[#2A6DF4] hover:text-[#2A6DF4]"
+                                      className="jh-press mt-4 inline-flex min-h-[38px] items-center rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-4 text-xs font-semibold text-[var(--md-on-surface)] hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
                                     >
                                       Reset Filter
                                     </button>
@@ -2672,7 +2665,7 @@ export default function AdminDashboardPage() {
                       setAccountSubTab("parents");
                       handleSelectTab("accounts");
                     }}
-                    className="font-semibold text-[#2A6DF4] hover:underline focus-visible:outline-2 focus-visible:outline-[#2A6DF4]"
+                    className="font-semibold text-[var(--md-primary)] hover:underline focus-visible:outline-2 focus-visible:outline-[var(--md-primary)]"
                   >
                     Akun → Akun Wali Murid
                   </button>
@@ -2725,7 +2718,7 @@ export default function AdminDashboardPage() {
                         Akun yang diaktivasi Wali Murid melalui aplikasi Android (1 akun = 1 anak). Gunakan <strong>Kelola Akun</strong> untuk mengubah username, mereset kata sandi, atau menghapus tautan NIS jika perlu aktivasi ulang.
                       </p>
                     </div>
-                    <div className="flex min-h-[40px] w-full items-center gap-2 rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 py-2 sm:w-72">
+                    <div className="flex min-h-[42px] w-full items-center gap-2 rounded-[14px] border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 focus-within:border-[var(--md-primary)] focus-within:outline-2 focus-within:outline-[var(--md-primary)]/20 sm:w-72">
                       <Search className="h-4 w-4 shrink-0 text-[var(--md-on-surface-variant)]" />
                       <input
                         value={accountQuery}
@@ -2737,9 +2730,7 @@ export default function AdminDashboardPage() {
                   </div>
 
                   {parentError && (
-                    <div className="rounded-xl border border-[#EBC7CC] bg-[#F7E3E5] px-3 py-2 text-xs font-semibold text-[#8E2A3A]">
-                      {parentError}
-                    </div>
+                    <CouiTopTips tone="danger" message={parentError} />
                   )}
 
                   {parentLoading ? (
@@ -2828,7 +2819,7 @@ export default function AdminDashboardPage() {
                                   <button
                                     type="button"
                                     onClick={() => setEditingAccountParent(p)}
-                                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-3 text-xs font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
+                                    className="jh-press inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-3.5 text-xs font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
                                   >
                                     <KeyRound className="h-3 w-3 text-[var(--md-primary)]" />
                                     Kelola Akun
@@ -2998,7 +2989,7 @@ export default function AdminDashboardPage() {
                                 onClick={() =>
                                   setManagingClassesTeacherId(item.teacher.id)
                                 }
-                                className="jh-press inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-3 text-xs font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
+                                className="jh-press inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-3.5 text-xs font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
                               >
                                 <GraduationCap className="h-3.5 w-3.5 text-[var(--md-primary)]" aria-hidden="true" />
                                 Atur Kelas
@@ -3006,7 +2997,7 @@ export default function AdminDashboardPage() {
                               <button
                                 type="button"
                                 onClick={() => setEditingAccountTeacher(item.teacher)}
-                                className="jh-press inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-3 text-xs font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
+                                className="jh-press inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-3.5 text-xs font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
                               >
                                 <KeyRound className="h-3 w-3 text-[var(--md-primary)]" aria-hidden="true" />
                                 Kelola Akun

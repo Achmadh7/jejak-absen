@@ -424,7 +424,7 @@ export function AdminParentDetailModal({
                   </div>
                   <div className="col-span-2 rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] p-2.5 text-center sm:col-span-1">
                     <p className="text-[10px] text-[var(--md-on-surface-variant)]">Persentase</p>
-                    <p className="text-lg font-extrabold tabular-nums text-[#2A6DF4]">
+                    <p className="text-lg font-extrabold tabular-nums text-[var(--md-primary)]">
                       {detail?.monthlySummary.presentPercentage ?? 0}%
                     </p>
                   </div>

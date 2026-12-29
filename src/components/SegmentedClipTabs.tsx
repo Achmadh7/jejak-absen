@@ -100,7 +100,7 @@ export function SegmentedClipTabs<T extends string>({
             aria-selected={active}
             aria-label={item.ariaLabel}
             onClick={() => onChange(item.key)}
-            className={`jh-press jh-tab-hover relative z-10 inline-flex shrink-0 items-center justify-center gap-1.5 text-xs font-semibold whitespace-nowrap text-[var(--md-on-surface-variant)] focus-visible:outline-2 focus-visible:outline-[#2A6DF4] ${btnPadding} ${buttonClassName}`}
+            className={`jh-press jh-tab-hover relative z-10 inline-flex shrink-0 items-center justify-center gap-1.5 text-xs font-semibold whitespace-nowrap text-[var(--md-on-surface-variant)] focus-visible:outline-2 focus-visible:outline-[var(--md-primary)] ${btnPadding} ${buttonClassName}`}
           >
             {item.label}
           </button>

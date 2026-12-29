@@ -243,7 +243,7 @@ function SidebarContent({
               collapsed ? "justify-center" : "gap-2.5"
             }`}
           >
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#2A6DF4] text-xs font-bold text-white">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[var(--md-primary)] text-xs font-bold text-white">
               {initial}
             </span>
             {!collapsed && (

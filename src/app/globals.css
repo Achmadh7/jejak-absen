@@ -11,8 +11,8 @@
   --coui-card-radius: 24px;
   --coui-control-radius: 14px;
   --coui-pill-radius: 9999px;
-  --coui-glass-bar: rgba(255, 255, 255, 0.78);
-  --coui-glass-border: rgba(17, 24, 39, 0.06);
+  --coui-glass-bar: rgba(255, 255, 255, 0.90);
+  --coui-glass-border: rgba(17, 24, 39, 0.08);
   --coui-scrim: rgba(15, 23, 42, 0.38);
   --coui-card-shadow: 0 2px 12px -4px rgba(17, 24, 39, 0.06);
   --coui-skel-a: #e9ecf2;
@@ -81,6 +81,7 @@ body {
   color: var(--md-on-surface);
   font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
   -webkit-tap-highlight-color: transparent;
+  scroll-padding-top: 96px;
 }
 
 .font-mono-code {

@@ -1,17 +1,66 @@
 "use client";
 
 import {
+  AlertCircle,
   Calendar,
   Check,
   CheckCircle2,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  AlertCircle,
   Info,
   X,
 } from "lucide-react";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+
+interface PopupPosition {
+  top: number;
+  left: number;
+  width: number;
+  maxHeight: number;
+  openUp: boolean;
+}
+
+function computeFixedPopupPosition(
+  anchor: HTMLElement,
+  opts: {
+    preferredWidth: number;
+    minWidth?: number;
+    maxHeight: number;
+    align: "left" | "right";
+    gap?: number;
+  }
+): PopupPosition {
+  const rect = anchor.getBoundingClientRect();
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const edge = 12;
+  const gap = opts.gap ?? 8;
+
+  const width = Math.min(
+    Math.max(opts.preferredWidth, opts.minWidth ?? 0),
+    Math.max(200, vw - edge * 2)
+  );
+
+  let left = opts.align === "right" ? rect.right - width : rect.left;
+  if (left + width > vw - edge) {
+    left = vw - edge - width;
+  }
+  if (left < edge) {
+    left = edge;
+  }
+
+  const spaceBelow = vh - rect.bottom - gap - edge;
+  const spaceAbove = rect.top - gap - edge;
+  const openUp = spaceBelow < Math.min(opts.maxHeight, 240) && spaceAbove > spaceBelow;
+  const availableHeight = Math.max(160, Math.min(opts.maxHeight, openUp ? spaceAbove : spaceBelow));
+  const top = openUp
+    ? Math.max(edge, rect.top - gap - availableHeight)
+    : Math.min(vh - edge - availableHeight, rect.bottom + gap);
+
+  return { top, left, width, maxHeight: availableHeight, openUp };
+}
 
 export interface CouiSelectOption {
   value: string;
@@ -31,8 +80,8 @@ interface CouiSelectProps {
 }
 
 /**
- * COUI 17 style dropdown selector (OverlayDropdownPreference / OverlayListPopup)
- * replacing native OS <select> menus.
+ * COUI 17 style dropdown selector rendered via portal so card/modal
+ * overflow boundaries never clip options.
  */
 export function CouiSelect({
   id,
@@ -45,25 +94,55 @@ export function CouiSelect({
   className = "",
 }: CouiSelectProps) {
   const [open, setOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement | null>(null);
+  const [pos, setPos] = useState<PopupPosition | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const popupRef = useRef<HTMLDivElement | null>(null);
+
+  const syncPosition = useCallback(() => {
+    const el = triggerRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    setPos(
+      computeFixedPopupPosition(el, {
+        preferredWidth: rect.width,
+        minWidth: 196,
+        maxHeight: 268,
+        align: "left",
+      })
+    );
+  }, []);
 
   useEffect(() => {
     if (!open) return;
     function onPointerDown(e: MouseEvent) {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (
+        !triggerRef.current?.contains(target) &&
+        !popupRef.current?.contains(target)
+      ) {
         setOpen(false);
       }
     }
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
+    }
+    function onReposition() {
+      syncPosition();
     }
     document.addEventListener("mousedown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
+    window.addEventListener("scroll", onReposition, true);
+    window.addEventListener("resize", onReposition);
     return () => {
       document.removeEventListener("mousedown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("scroll", onReposition, true);
+      window.removeEventListener("resize", onReposition);
     };
-  }, [open]);
+  }, [open, syncPosition]);
 
   const selected = options.find((opt) => opt.value === value);
 
@@ -81,16 +160,27 @@ export function CouiSelect({
     return out;
   }, [options]);
 
+  function handleToggle() {
+    if (disabled) return;
+    if (open) {
+      setOpen(false);
+      return;
+    }
+    syncPosition();
+    setOpen(true);
+  }
+
   return (
-    <div ref={rootRef} className={`relative ${className}`}>
+    <div className={`relative ${className}`}>
       <button
+        ref={triggerRef}
         id={id}
         type="button"
         disabled={disabled}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={ariaLabel}
-        onClick={() => setOpen((v) => !v)}
+        onClick={handleToggle}
         className="jh-press flex min-h-[42px] w-full items-center justify-between gap-2 rounded-[14px] border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-3.5 text-left text-xs font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)]/60 focus-visible:outline-2 focus-visible:outline-[var(--md-primary)] disabled:cursor-not-allowed disabled:bg-[var(--md-surface)] disabled:font-normal disabled:text-[var(--md-outline)]"
       >
         <span className="truncate">{selected?.label ?? placeholder}</span>
@@ -102,57 +192,79 @@ export function CouiSelect({
         />
       </button>
 
-      {open && !disabled && (
-        <div
-          role="listbox"
-          className="coui-scroll absolute left-0 right-0 z-50 mt-2 max-h-64 min-w-[180px] overflow-y-auto rounded-[24px] border border-[var(--coui-glass-border)] bg-[var(--coui-glass-bar)] p-1.5 shadow-[0_14px_34px_-12px_rgba(17,24,39,0.22)] backdrop-blur-xl"
-        >
-          {options.length === 0 ? (
-            <p className="px-3 py-2.5 text-xs text-[var(--md-on-surface-variant)]">
-              Tidak ada pilihan
-            </p>
-          ) : (
-            grouped.map((section, sIdx) => (
-              <div key={section.group ?? `g-${sIdx}`} className={sIdx > 0 ? "mt-1 border-t border-[var(--coui-glass-border)] pt-1" : ""}>
-                {section.group && (
-                  <p className="px-3 pb-1 pt-1.5 text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--md-on-surface-variant)]">
-                    {section.group}
-                  </p>
-                )}
-                {section.items.map((opt) => {
-                  const isActive = opt.value === value;
-                  return (
-                    <button
-                      key={`${section.group ?? ""}:${opt.value}`}
-                      type="button"
-                      role="option"
-                      aria-selected={isActive}
-                      onClick={() => {
-                        onChange(opt.value);
-                        setOpen(false);
-                      }}
-                      className={`flex w-full items-center justify-between gap-2 rounded-2xl px-3 py-2.5 text-left text-xs transition ${
-                        isActive
-                          ? "bg-[var(--md-primary-container)] font-bold text-[var(--md-on-primary-container)]"
-                          : "font-medium text-[var(--md-on-surface)] hover:bg-[var(--md-surface)]"
-                      }`}
-                    >
-                      <span className="truncate">{opt.label}</span>
-                      {isActive && (
-                        <Check
-                          className="h-3.5 w-3.5 shrink-0 text-[var(--md-primary)]"
-                          strokeWidth={2.5}
-                          aria-hidden="true"
-                        />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            ))
-          )}
-        </div>
-      )}
+      {open &&
+        !disabled &&
+        pos &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            ref={popupRef}
+            role="listbox"
+            style={{
+              position: "fixed",
+              top: pos.top,
+              left: pos.left,
+              width: pos.width,
+              maxHeight: pos.maxHeight,
+              zIndex: 80,
+            }}
+            className="coui-scroll overflow-y-auto rounded-[20px] border border-[var(--coui-glass-border)] bg-[var(--md-surface-container)] p-1.5 shadow-[0_16px_38px_-12px_rgba(17,24,39,0.22)]"
+          >
+            {options.length === 0 ? (
+              <p className="px-3 py-2.5 text-xs text-[var(--md-on-surface-variant)]">
+                Tidak ada pilihan
+              </p>
+            ) : (
+              grouped.map((section, sIdx) => (
+                <div
+                  key={section.group ?? `g-${sIdx}`}
+                  className={
+                    sIdx > 0
+                      ? "mt-1 border-t border-[var(--md-outline-variant)] pt-1"
+                      : ""
+                  }
+                >
+                  {section.group && (
+                    <p className="px-3 pb-1 pt-1.5 text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--md-on-surface-variant)]">
+                      {section.group}
+                    </p>
+                  )}
+                  {section.items.map((opt) => {
+                    const isActive = opt.value === value;
+                    return (
+                      <button
+                        key={`${section.group ?? ""}:${opt.value}`}
+                        type="button"
+                        role="option"
+                        aria-selected={isActive}
+                        onClick={() => {
+                          onChange(opt.value);
+                          setOpen(false);
+                          triggerRef.current?.focus();
+                        }}
+                        className={`flex w-full items-center justify-between gap-2 rounded-[14px] px-3 py-2.5 text-left text-xs transition ${
+                          isActive
+                            ? "bg-[var(--md-primary-container)] font-bold text-[var(--md-on-primary-container)]"
+                            : "font-medium text-[var(--md-on-surface)] hover:bg-[var(--md-surface)]"
+                        }`}
+                      >
+                        <span className="truncate">{opt.label}</span>
+                        {isActive && (
+                          <Check
+                            className="h-3.5 w-3.5 shrink-0 text-[var(--md-primary)]"
+                            strokeWidth={2.5}
+                            aria-hidden="true"
+                          />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              ))
+            )}
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
@@ -172,13 +284,6 @@ const MONTH_FULL_ID = [
   "November",
   "Desember",
 ];
-
-function toIsoDate(d: Date): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
-}
 
 function parseIsoDate(iso: string): Date | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
@@ -209,7 +314,8 @@ interface CouiDatePickerProps {
 }
 
 /**
- * COUI 17 style calendar popover picker (CalendarPicker) replacing native <input type="date">.
+ * COUI 17 style calendar popover picker rendered via portal with
+ * viewport clamping and auto-flip so it never clips inside cards or modals.
  */
 export function CouiDatePicker({
   value,
@@ -217,47 +323,77 @@ export function CouiDatePicker({
   placeholder = "Pilih tanggal",
   ariaLabel = "Pilih tanggal",
   allowClear = false,
-  align = "right",
+  align = "left",
   compact = false,
   className = "",
 }: CouiDatePickerProps) {
   const [open, setOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement | null>(null);
+  const [pos, setPos] = useState<PopupPosition | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const popupRef = useRef<HTMLDivElement | null>(null);
+
   const todayIso = useMemo(() => getTodayJakartaIso(), []);
   const todayDate = useMemo(() => parseIsoDate(todayIso) ?? new Date(), [todayIso]);
-  const yesterdayIso = useMemo(() => {
-    const d = new Date(todayDate);
-    d.setDate(d.getDate() - 1);
-    return toIsoDate(d);
-  }, [todayDate]);
 
   const parsedValue = useMemo(() => parseIsoDate(value), [value]);
   const [viewYear, setViewYear] = useState(() => (parsedValue ?? todayDate).getFullYear());
   const [viewMonth, setViewMonth] = useState(() => (parsedValue ?? todayDate).getMonth());
 
+  const syncPosition = useCallback(() => {
+    const el = triggerRef.current;
+    if (!el) return;
+    setPos(
+      computeFixedPopupPosition(el, {
+        preferredWidth: 292,
+        minWidth: 280,
+        maxHeight: 316,
+        align,
+      })
+    );
+  }, [align]);
+
   useEffect(() => {
     if (!open) return;
     function onPointerDown(e: MouseEvent) {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (
+        !triggerRef.current?.contains(target) &&
+        !popupRef.current?.contains(target)
+      ) {
         setOpen(false);
       }
     }
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
+    }
+    function onReposition() {
+      syncPosition();
     }
     document.addEventListener("mousedown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
+    window.addEventListener("scroll", onReposition, true);
+    window.addEventListener("resize", onReposition);
     return () => {
       document.removeEventListener("mousedown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("scroll", onReposition, true);
+      window.removeEventListener("resize", onReposition);
     };
-  }, [open]);
+  }, [open, syncPosition]);
 
   function openPicker() {
+    if (open) {
+      setOpen(false);
+      return;
+    }
     const base = parsedValue ?? todayDate;
     setViewYear(base.getFullYear());
     setViewMonth(base.getMonth());
-    setOpen((v) => !v);
+    syncPosition();
+    setOpen(true);
   }
 
   function shiftMonth(delta: number) {
@@ -272,20 +408,21 @@ export function CouiDatePicker({
   const totalCells = Math.ceil((leadingEmpty + daysInMonth) / 7) * 7;
 
   return (
-    <div ref={rootRef} className={`relative inline-flex ${className}`}>
+    <div className={`relative ${compact ? "inline-flex" : "flex w-full"} ${className}`}>
       <button
+        ref={triggerRef}
         type="button"
         onClick={openPicker}
         aria-label={ariaLabel}
         aria-expanded={open}
         aria-haspopup="dialog"
-        className={`jh-press inline-flex w-full items-center gap-1.5 border border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-xs font-semibold tabular-nums text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)]/60 focus-visible:outline-2 focus-visible:outline-[var(--md-primary)] ${
+        className={`jh-press inline-flex w-full items-center gap-2 border border-[var(--md-outline-variant)] text-xs font-semibold tabular-nums text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)]/60 focus-visible:outline-2 focus-visible:outline-[var(--md-primary)] ${
           compact
-            ? "min-h-[40px] rounded-full px-3.5"
+            ? "min-h-[40px] rounded-full bg-[var(--md-surface)] px-3.5"
             : "min-h-[42px] justify-between rounded-[14px] bg-[var(--md-surface-container)] px-3.5"
         }`}
       >
-        <span className="inline-flex items-center gap-1.5 truncate">
+        <span className="inline-flex min-w-0 items-center gap-2 truncate">
           <Calendar className="h-3.5 w-3.5 shrink-0 text-[var(--md-primary)]" aria-hidden="true" />
           <span className={value ? "" : "font-normal text-[var(--md-outline)]"}>
             {value || placeholder}
@@ -306,116 +443,111 @@ export function CouiDatePicker({
                 onChange("");
               }
             }}
-            className="grid h-5 w-5 place-items-center rounded-full text-[var(--md-on-surface-variant)] hover:bg-[var(--md-secondary-container)]"
+            className="grid h-5 w-5 shrink-0 place-items-center rounded-full text-[var(--md-on-surface-variant)] hover:bg-[var(--md-secondary-container)]"
           >
             <X className="h-3 w-3" />
           </span>
+        ) : !compact ? (
+          <ChevronDown
+            className={`h-4 w-4 shrink-0 text-[var(--md-on-surface-variant)] transition-transform duration-150 ${
+              open ? "rotate-180" : ""
+            }`}
+            aria-hidden="true"
+          />
         ) : null}
       </button>
 
-      {open && (
-        <div
-          role="dialog"
-          aria-label="Kalender pilih tanggal"
-          className={`absolute top-full z-50 mt-2 w-[290px] rounded-[24px] border border-[var(--coui-glass-border)] bg-[var(--md-surface-container)] p-4 shadow-[0_18px_40px_-14px_rgba(17,24,39,0.24)] ${
-            align === "right" ? "right-0" : "left-0"
-          }`}
-        >
-          <div className="mb-3 flex flex-wrap items-center gap-1.5">
-            {[
-              { iso: todayIso, label: "Hari Ini" },
-              { iso: yesterdayIso, label: "Kemarin" },
-            ].map((chip) => {
-              const active = value === chip.iso;
-              return (
-                <button
-                  key={chip.iso}
-                  type="button"
-                  onClick={() => {
-                    onChange(chip.iso);
-                    setOpen(false);
-                  }}
-                  className={`rounded-full px-3 py-1 text-[11px] font-semibold transition ${
-                    active
-                      ? "bg-[var(--md-primary)] text-white"
-                      : "bg-[var(--md-secondary-container)] text-[var(--md-on-surface)] hover:bg-[var(--md-primary-container)] hover:text-[var(--md-on-primary-container)]"
-                  }`}
-                >
-                  {chip.label}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="mb-2 flex items-center justify-between">
-            <button
-              type="button"
-              onClick={() => shiftMonth(-1)}
-              aria-label="Bulan sebelumnya"
-              className="grid h-8 w-8 place-items-center rounded-full bg-[var(--md-surface)] text-[var(--md-on-surface)] hover:bg-[var(--md-secondary-container)]"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-            <span className="text-xs font-bold text-[var(--md-on-surface)]">
-              {MONTH_FULL_ID[viewMonth]} {viewYear}
-            </span>
-            <button
-              type="button"
-              onClick={() => shiftMonth(1)}
-              aria-label="Bulan berikutnya"
-              className="grid h-8 w-8 place-items-center rounded-full bg-[var(--md-surface)] text-[var(--md-on-surface)] hover:bg-[var(--md-secondary-container)]"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
-          </div>
-
-          <div className="grid grid-cols-7 gap-0.5 text-center">
-            {WEEK_LABELS.map((w, idx) => (
-              <span
-                key={w}
-                className={`py-1 text-[10.5px] font-bold ${
-                  idx === 0 ? "text-[var(--md-error)]" : "text-[var(--md-on-surface-variant)]"
-                }`}
+      {open &&
+        pos &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            ref={popupRef}
+            role="dialog"
+            aria-label="Kalender pilih tanggal"
+            style={{
+              position: "fixed",
+              top: pos.top,
+              left: pos.left,
+              width: pos.width,
+              maxHeight: pos.maxHeight,
+              zIndex: 80,
+            }}
+            className="coui-scroll overflow-y-auto rounded-[24px] border border-[var(--coui-glass-border)] bg-[var(--md-surface-container)] p-4 shadow-[0_18px_40px_-14px_rgba(17,24,39,0.24)]"
+          >
+            <div className="mb-2 flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => shiftMonth(-1)}
+                aria-label="Bulan sebelumnya"
+                className="grid h-8 w-8 place-items-center rounded-full bg-[var(--md-surface)] text-[var(--md-on-surface)] hover:bg-[var(--md-secondary-container)]"
               >
-                {w}
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <span className="text-xs font-bold text-[var(--md-on-surface)]">
+                {MONTH_FULL_ID[viewMonth]} {viewYear}
               </span>
-            ))}
-            {Array.from({ length: totalCells }).map((_, cellIdx) => {
-              const dayNum = cellIdx - leadingEmpty + 1;
-              if (dayNum < 1 || dayNum > daysInMonth) {
-                return <span key={`e-${cellIdx}`} className="h-9" />;
-              }
-              const cellIso = `${viewYear}-${String(viewMonth + 1).padStart(2, "0")}-${String(
-                dayNum
-              ).padStart(2, "0")}`;
-              const isSelected = cellIso === value;
-              const isToday = cellIso === todayIso;
-              const isSunday = cellIdx % 7 === 0;
-              return (
-                <button
-                  key={cellIso}
-                  type="button"
-                  onClick={() => {
-                    onChange(cellIso);
-                    setOpen(false);
-                  }}
-                  className={`mx-auto grid h-8 w-8 place-items-center rounded-full text-xs tabular-nums transition ${
-                    isSelected
-                      ? "bg-[var(--md-primary)] font-bold text-white"
-                      : isToday
-                        ? "border border-[var(--md-primary)] font-bold text-[var(--md-on-primary-container)]"
-                        : isSunday
-                          ? "font-medium text-[var(--md-error)] hover:bg-[var(--md-surface)]"
-                          : "font-medium text-[var(--md-on-surface)] hover:bg-[var(--md-surface)]"
+              <button
+                type="button"
+                onClick={() => shiftMonth(1)}
+                aria-label="Bulan berikutnya"
+                className="grid h-8 w-8 place-items-center rounded-full bg-[var(--md-surface)] text-[var(--md-on-surface)] hover:bg-[var(--md-secondary-container)]"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-7 gap-0.5 text-center">
+              {WEEK_LABELS.map((w, idx) => (
+                <span
+                  key={w}
+                  className={`py-1 text-[10.5px] font-bold ${
+                    idx === 0
+                      ? "text-[var(--md-error)]"
+                      : "text-[var(--md-on-surface-variant)]"
                   }`}
                 >
-                  {dayNum}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
+                  {w}
+                </span>
+              ))}
+              {Array.from({ length: totalCells }).map((_, cellIdx) => {
+                const dayNum = cellIdx - leadingEmpty + 1;
+                if (dayNum < 1 || dayNum > daysInMonth) {
+                  return <span key={`e-${cellIdx}`} className="h-9" />;
+                }
+                const cellIso = `${viewYear}-${String(viewMonth + 1).padStart(2, "0")}-${String(
+                  dayNum
+                ).padStart(2, "0")}`;
+                const isSelected = cellIso === value;
+                const isToday = cellIso === todayIso;
+                const isSunday = cellIdx % 7 === 0;
+                return (
+                  <button
+                    key={cellIso}
+                    type="button"
+                    onClick={() => {
+                      onChange(cellIso);
+                      setOpen(false);
+                      triggerRef.current?.focus();
+                    }}
+                    className={`mx-auto grid h-8 w-8 place-items-center rounded-full text-xs tabular-nums transition ${
+                      isSelected
+                        ? "bg-[var(--md-primary)] font-bold text-white"
+                        : isToday
+                          ? "border border-[var(--md-primary)] font-bold text-[var(--md-on-primary-container)]"
+                          : isSunday
+                            ? "font-medium text-[var(--md-error)] hover:bg-[var(--md-surface)]"
+                            : "font-medium text-[var(--md-on-surface)] hover:bg-[var(--md-surface)]"
+                    }`}
+                  >
+                    {dayNum}
+                  </button>
+                );
+              })}
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
@@ -443,7 +575,7 @@ export function CouiSwitch({ checked, onChange, label, id }: CouiSwitchProps) {
         aria-checked={checked}
         onClick={() => onChange(!checked)}
         className={`relative inline-flex h-[26px] w-[46px] shrink-0 items-center rounded-full p-0.5 transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-[var(--md-primary)] ${
-          checked ? "bg-[var(--md-primary)]" : "bg-[#CBD5E1]"
+          checked ? "bg-[var(--md-primary)]" : "bg-[var(--jh-line-strong)]"
         }`}
       >
         <span

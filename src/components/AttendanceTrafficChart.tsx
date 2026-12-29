@@ -344,7 +344,7 @@ export function AttendanceTrafficChart({
               Rasio siswa hadir per rombel pada tanggal aktif.
             </p>
           </div>
-          <span className="shrink-0 rounded-md bg-[var(--md-surface)] px-2.5 py-1 text-[11px] font-semibold text-[var(--md-on-surface-variant)]">
+          <span className="shrink-0 rounded-full bg-[var(--md-secondary-container)] px-2.5 py-1 text-[11px] font-semibold text-[var(--md-on-surface-variant)]">
             {schoolClassesOverview.length} Kelas
           </span>
         </div>
