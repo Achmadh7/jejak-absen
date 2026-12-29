@@ -5,7 +5,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -14,6 +13,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
@@ -22,6 +22,13 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import id.sch.sdn1.absensi.R
+import io.github.suqi8.coui.kmp.basic.SnackbarHostState as CouiSnackbarHostState
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import io.github.suqi8.coui.kmp.theme.ColorSchemeMode
+import io.github.suqi8.coui.kmp.theme.DarkStyle
+import io.github.suqi8.coui.kmp.theme.ThemeController
+import io.github.suqi8.coui.kmp.theme.darkColorScheme as couiDarkColorScheme
+import io.github.suqi8.coui.kmp.theme.lightColorScheme as couiLightColorScheme
 
 /**
  * ColorOS 17 / COUI 17 inspired Dark Style levels (Enhanced L*0 / Medium L*8 / Gentle L*20).
@@ -35,7 +42,7 @@ enum class CouiDarkStyle(val label: String) {
 val LocalCouiIsDark = staticCompositionLocalOf { false }
 val LocalCouiDarkStyle = staticCompositionLocalOf { CouiDarkStyle.ENHANCED }
 val LocalCouiBottomBarInset = staticCompositionLocalOf { 0.dp }
-val LocalCouiSnackbarHost = staticCompositionLocalOf<SnackbarHostState?> { null }
+val LocalCouiSnackbarHost = staticCompositionLocalOf<CouiSnackbarHostState?> { null }
 
 /**
  * ColorOS 17 / COUI 17 inspired Light & Dark theme tokens with COUI Blue accent.
@@ -272,15 +279,31 @@ fun JejakHadirTheme(
     }
     val scheme = if (darkTheme) buildDarkColorScheme(darkStyle) else buildLightColorScheme()
 
+    val couiController = remember(darkTheme, darkStyle) {
+        ThemeController(
+            colorSchemeMode = if (darkTheme) ColorSchemeMode.Dark else ColorSchemeMode.Light,
+            lightColors = couiLightColorScheme(primary = Color(0xFF2A6DF4)),
+            darkColors = couiDarkColorScheme(primary = Color(0xFF528BFF)),
+            keyColor = if (darkTheme) Color(0xFF528BFF) else Color(0xFF2A6DF4),
+            darkStyle = when (darkStyle) {
+                CouiDarkStyle.ENHANCED -> DarkStyle.Enhanced
+                CouiDarkStyle.MEDIUM -> DarkStyle.Medium
+                CouiDarkStyle.GENTLE -> DarkStyle.Gentle
+            }
+        )
+    }
+
     CompositionLocalProvider(
         LocalCouiIsDark provides darkTheme,
         LocalCouiDarkStyle provides darkStyle
     ) {
-        MaterialTheme(
-            colorScheme = scheme,
-            typography = InterTypography,
-            shapes = CouiShapesScheme,
-            content = content
-        )
+        COUITheme(controller = couiController) {
+            MaterialTheme(
+                colorScheme = scheme,
+                typography = InterTypography,
+                shapes = CouiShapesScheme,
+                content = content
+            )
+        }
     }
 }

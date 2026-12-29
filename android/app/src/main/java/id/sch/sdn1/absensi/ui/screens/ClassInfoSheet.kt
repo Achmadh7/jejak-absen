@@ -56,6 +56,9 @@ import id.sch.sdn1.absensi.data.repository.RepoResult
 import id.sch.sdn1.absensi.ui.components.CouiDatePickerDialog
 import id.sch.sdn1.absensi.ui.theme.JejakColors
 import id.sch.sdn1.absensi.util.TimeUtils
+import io.github.suqi8.coui.kmp.basic.Chip
+import io.github.suqi8.coui.kmp.basic.TopTips
+import io.github.suqi8.coui.kmp.basic.TopTipsDefaults
 import kotlinx.coroutines.launch
 
 private val TEACHER_CATEGORIES = listOf(
@@ -115,7 +118,7 @@ fun ClassInfoSheetContent(
             .fillMaxWidth()
             .heightIn(max = 640.dp)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp)
+            .padding(horizontal = 24.dp)
             .padding(bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -133,22 +136,17 @@ fun ClassInfoSheetContent(
             )
         }
 
-        if (!errorMsg.isNullOrBlank()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(JejakColors.ErrorContainer)
-                    .padding(12.dp)
-            ) {
-                Text(
-                    text = errorMsg!!,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = JejakColors.OnErrorContainer
-                )
-            }
-        }
+        TopTips(
+            text = errorMsg.orEmpty(),
+            visible = !errorMsg.isNullOrBlank(),
+            onClose = { errorMsg = null },
+            colors = TopTipsDefaults.topTipsColors(
+                containerColor = JejakColors.ErrorContainer,
+                titleColor = JejakColors.OnErrorContainer,
+                contentColor = JejakColors.OnErrorContainer,
+                closeIconColor = JejakColors.OnErrorContainer
+            )
+        )
 
         Row(
             modifier = Modifier
@@ -157,27 +155,14 @@ fun ClassInfoSheetContent(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             TEACHER_CATEGORIES.forEach { (key, label) ->
-                val active = category == key
-                Surface(
+                Chip(
+                    selected = category == key,
                     onClick = {
                         category = key
                         if (key != "TUGAS") dueDate = null
                     },
-                    shape = RoundedCornerShape(10.dp),
-                    color = if (active) JejakColors.PrimaryContainer else JejakColors.Surface,
-                    border = BorderStroke(
-                        1.dp,
-                        if (active) JejakColors.Primary else JejakColors.OutlineVariant
-                    )
-                ) {
-                    Text(
-                        text = label,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (active) JejakColors.OnPrimaryContainer else JejakColors.OnSurfaceVariantStrong,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
-                    )
-                }
+                    label = label
+                )
             }
         }
 
@@ -416,14 +401,13 @@ fun ClassInfoSheetContent(
         }
     }
 
-    if (showDueDatePicker) {
-        CouiDatePickerDialog(
-            initialDateIso = dueDate ?: TimeUtils.todayDateStr(),
-            onDismiss = { showDueDatePicker = false },
-            onConfirm = { picked ->
-                dueDate = picked
-                showDueDatePicker = false
-            }
-        )
-    }
+    CouiDatePickerDialog(
+        show = showDueDatePicker,
+        initialDateIso = dueDate ?: TimeUtils.todayDateStr(),
+        onDismiss = { showDueDatePicker = false },
+        onConfirm = { picked ->
+            dueDate = picked
+            showDueDatePicker = false
+        }
+    )
 }

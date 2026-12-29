@@ -196,10 +196,8 @@ fun StudentsSkeleton(brush: Brush = rememberShimmerBrush()) {
 fun HistorySkeleton(brush: Brush = rememberShimmerBrush()) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(18.dp)),
-            shape = RoundedCornerShape(18.dp),
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
             color = JejakColors.SurfaceContainer
         ) {
             Row(

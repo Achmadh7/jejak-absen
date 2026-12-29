@@ -1,7 +1,6 @@
 package id.sch.sdn1.absensi.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -16,14 +15,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -31,35 +28,26 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Class
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Print
-import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.ViewWeek
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -76,15 +64,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import id.sch.sdn1.absensi.R
@@ -99,6 +84,15 @@ import id.sch.sdn1.absensi.ui.theme.InterFontFamily
 import id.sch.sdn1.absensi.ui.theme.JejakColors
 import id.sch.sdn1.absensi.ui.theme.LocalCouiBottomBarInset
 import id.sch.sdn1.absensi.ui.theme.cardListItemShape
+import io.github.suqi8.coui.kmp.basic.Chip
+import io.github.suqi8.coui.kmp.basic.EmptyState
+import io.github.suqi8.coui.kmp.basic.SegmentButton
+import io.github.suqi8.coui.kmp.basic.TopTips
+import io.github.suqi8.coui.kmp.basic.TopTipsDefaults
+import io.github.suqi8.coui.kmp.layout.DialogButtonBar
+import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
+import io.github.suqi8.coui.kmp.overlay.OverlayBottomSheet
+import io.github.suqi8.coui.kmp.overlay.OverlayDialog
 import id.sch.sdn1.absensi.util.BarcodeGenerator
 import id.sch.sdn1.absensi.util.CardPrintHelper
 import id.sch.sdn1.absensi.util.WhatsAppHelper
@@ -332,51 +326,34 @@ fun StudentsScreen(
             }
         }
 
-        if (!statusMsg.isNullOrBlank()) {
-            item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 10.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(JejakColors.PrimaryContainer)
-                        .border(0.5.dp, JejakColors.PrimaryBorderTint, RoundedCornerShape(16.dp))
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = statusMsg!!,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = JejakColors.OnPrimaryContainer,
-                        modifier = Modifier.weight(1f)
-                    )
-                    TextButton(onClick = { statusMsg = null }) {
-                        Text("Tutup", fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
+        item {
+            TopTips(
+                text = statusMsg.orEmpty(),
+                visible = !statusMsg.isNullOrBlank(),
+                onClose = { statusMsg = null },
+                colors = TopTipsDefaults.topTipsColors(
+                    containerColor = JejakColors.OkContainer,
+                    titleColor = JejakColors.Ok,
+                    contentColor = JejakColors.Ok,
+                    closeIconColor = JejakColors.Ok
+                ),
+                modifier = Modifier.padding(bottom = 10.dp)
+            )
         }
 
-        if (!errorMsg.isNullOrBlank()) {
-            item {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 10.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(JejakColors.ErrorContainer)
-                        .padding(14.dp)
-                ) {
-                    Text(
-                        text = errorMsg!!,
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = JejakColors.OnErrorContainer
-                    )
-                }
-            }
+        item {
+            TopTips(
+                text = errorMsg.orEmpty(),
+                visible = !errorMsg.isNullOrBlank(),
+                onClose = { errorMsg = null },
+                colors = TopTipsDefaults.topTipsColors(
+                    containerColor = JejakColors.ErrorContainer,
+                    titleColor = JejakColors.OnErrorContainer,
+                    contentColor = JejakColors.OnErrorContainer,
+                    closeIconColor = JejakColors.OnErrorContainer
+                ),
+                modifier = Modifier.padding(bottom = 10.dp)
+            )
         }
 
         if ((loading || !hasLoaded) && students.isEmpty() && classId.isNotEmpty()) {
@@ -385,24 +362,19 @@ fun StudentsScreen(
             }
         } else if (students.isEmpty()) {
             item {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(24.dp),
-                    color = JejakColors.SurfaceContainer
-                ) {
-                    Text(
-                        text = if (search.isNotBlank()) {
-                            "Tidak ada siswa yang cocok dengan \"$search\"."
-                        } else if (selectedClass == null) {
-                            "Belum ada kelas. Ketuk menu ⋮ lalu pilih Tambah Kelas Bidang."
-                        } else {
-                            "Belum ada siswa terdaftar di kelas ${selectedClass.className}."
-                        },
-                        fontSize = 12.5.sp,
-                        color = JejakColors.OnSurfaceVariant,
-                        modifier = Modifier.padding(16.dp)
-                    )
-                }
+                EmptyState(
+                    title = if (search.isNotBlank()) "Siswa tidak ditemukan" else "Belum ada siswa",
+                    subtitle = if (search.isNotBlank()) {
+                        "Tidak ada siswa yang cocok dengan \"$search\"."
+                    } else if (selectedClass == null) {
+                        "Belum ada kelas. Ketuk menu ⋮ lalu pilih Tambah Kelas Bidang."
+                    } else {
+                        "Belum ada siswa terdaftar di kelas ${selectedClass.className}."
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 12.dp)
+                )
             }
         } else {
             itemsIndexed(students, key = { _, it -> it.id }) { idx, stu ->
@@ -475,13 +447,18 @@ fun StudentsScreen(
     }
 
     // Bottom Sheet Detail QR & Aksi Siswa (Konsep S1)
-    selectedStudent?.let { stu ->
-        val barcodeBitmap by produceState<android.graphics.Bitmap?>(
-            initialValue = null,
-            stu.barcodeValue,
-            stu.barcodeFormat
-        ) {
-            value = withContext(Dispatchers.Default) {
+    var lastSelectedStudent by remember { mutableStateOf<StudentRecord?>(null) }
+    if (selectedStudent != null) {
+        lastSelectedStudent = selectedStudent
+    }
+    val sheetStudent = selectedStudent ?: lastSelectedStudent
+    val barcodeBitmap by produceState<android.graphics.Bitmap?>(
+        initialValue = null,
+        sheetStudent?.barcodeValue,
+        sheetStudent?.barcodeFormat
+    ) {
+        value = sheetStudent?.let { stu ->
+            withContext(Dispatchers.Default) {
                 BarcodeGenerator.generateBitmap(
                     stu.barcodeValue,
                     stu.barcodeFormat,
@@ -490,15 +467,18 @@ fun StudentsScreen(
                 )
             }
         }
+    }
 
-        ModalBottomSheet(
-            onDismissRequest = { selectedStudent = null },
-            containerColor = JejakColors.SurfaceContainer
-        ) {
+    OverlayBottomSheet(
+        show = selectedStudent != null,
+        showDragHandle = true,
+        onDismissRequest = { selectedStudent = null }
+    ) {
+        sheetStudent?.let { stu ->
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp)
+                    .padding(horizontal = 24.dp)
                     .padding(bottom = 28.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
@@ -615,9 +595,10 @@ fun StudentsScreen(
         }
     }
 
-    if (addStudentOpen && writableHomeroom != null) {
+    writableHomeroom?.let { hrClass ->
         AddStudentDialog(
-            targetClass = writableHomeroom,
+            show = addStudentOpen,
+            targetClass = hrClass,
             saving = savingStudent,
             errorMsg = addStudentError,
             onClearError = { addStudentError = null },
@@ -647,108 +628,66 @@ fun StudentsScreen(
         )
     }
 
-    if (addClassOpen) {
-        AddClassDialog(
-            onDismiss = { addClassOpen = false },
-            onSave = { className, grade, subject, contextType ->
-                scope.launch {
-                    when (val res = repository.createClass(className, grade, subject, contextType)) {
-                        is RepoResult.Success -> {
-                            addClassOpen = false
-                            statusMsg = "Kelas ${res.data.className} berhasil ditambahkan."
-                            onClassesChanged()
-                        }
-                        is RepoResult.Error -> {
-                            errorMsg = res.message
-                            addClassOpen = false
-                        }
+    AddClassDialog(
+        show = addClassOpen,
+        onDismiss = { addClassOpen = false },
+        onSave = { className, grade, subject, contextType ->
+            scope.launch {
+                when (val res = repository.createClass(className, grade, subject, contextType)) {
+                    is RepoResult.Success -> {
+                        addClassOpen = false
+                        statusMsg = "Kelas ${res.data.className} berhasil ditambahkan."
+                        onClassesChanged()
                     }
-                }
-            }
-        )
-    }
-
-    confirmDeactivate?.let { stu ->
-        Dialog(
-            onDismissRequest = { confirmDeactivate = null },
-            properties = DialogProperties(usePlatformDefaultWidth = false)
-        ) {
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp),
-                shape = RoundedCornerShape(24.dp),
-                color = JejakColors.SurfaceContainer,
-                border = BorderStroke(0.5.dp, JejakColors.CardHairline)
-            ) {
-                Column(
-                    modifier = Modifier.padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.students_deactivate_title),
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = JejakColors.OnSurface
-                    )
-                    Text(
-                        text = "${stu.fullName} akan dikeluarkan dari daftar aktif kelas ini, sementara riwayat absensi lama tetap tersimpan.",
-                        fontSize = 13.sp,
-                        color = JejakColors.OnSurfaceVariantStrong
-                    )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        OutlinedButton(
-                            onClick = { confirmDeactivate = null },
-                            shape = CircleShape,
-                            border = BorderStroke(0.5.dp, JejakColors.CardHairline),
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(46.dp)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.action_cancel),
-                                fontWeight = FontWeight.Bold,
-                                color = JejakColors.OnSurfaceVariantStrong
-                            )
-                        }
-                        Button(
-                            onClick = {
-                                confirmDeactivate = null
-                                scope.launch {
-                                    when (val res = repository.deactivateStudent(stu.id)) {
-                                        is RepoResult.Success -> {
-                                            statusMsg = "${stu.fullName} dinonaktifkan dari kelas ini."
-                                            refreshTick++
-                                        }
-                                        is RepoResult.Error -> errorMsg = res.message
-                                    }
-                                }
-                            },
-                            shape = CircleShape,
-                            colors = ButtonDefaults.buttonColors(containerColor = JejakColors.Error),
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(46.dp)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.action_deactivate_confirm),
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
+                    is RepoResult.Error -> {
+                        errorMsg = res.message
+                        addClassOpen = false
                     }
                 }
             }
         }
+    )
+
+    OverlayDialog(
+        show = confirmDeactivate != null,
+        title = stringResource(R.string.students_deactivate_title),
+        summary = confirmDeactivate?.let {
+            "${it.fullName} akan dikeluarkan dari daftar aktif kelas ini, sementara riwayat absensi lama tetap tersimpan."
+        },
+        onDismissRequest = { confirmDeactivate = null }
+    ) {
+        val stu = confirmDeactivate
+        DialogButtonBar(
+            modifier = Modifier.padding(horizontal = 24.dp),
+            negative = DialogButtonBarAction(
+                text = stringResource(R.string.action_cancel),
+                onClick = { confirmDeactivate = null }
+            ),
+            positive = null,
+            neutral = DialogButtonBarAction(
+                text = stringResource(R.string.action_deactivate_confirm),
+                onClick = {
+                    if (stu != null) {
+                        confirmDeactivate = null
+                        scope.launch {
+                            when (val res = repository.deactivateStudent(stu.id)) {
+                                is RepoResult.Success -> {
+                                    statusMsg = "${stu.fullName} dinonaktifkan dari kelas ini."
+                                    refreshTick++
+                                }
+                                is RepoResult.Error -> errorMsg = res.message
+                            }
+                        }
+                    }
+                }
+            )
+        )
     }
 }
 
 @Composable
 private fun AddStudentDialog(
+    show: Boolean,
     targetClass: TeacherClass,
     saving: Boolean,
     errorMsg: String?,
@@ -756,12 +695,12 @@ private fun AddStudentDialog(
     onDismiss: () -> Unit,
     onSave: (CreateStudentRequest) -> Unit
 ) {
-    var nis by remember { mutableStateOf("") }
-    var fullName by remember { mutableStateOf("") }
-    var barcodeFormat by remember { mutableStateOf("QR_CODE") }
-    var parentOpen by remember { mutableStateOf(false) }
-    var parentName by remember { mutableStateOf("") }
-    var parentWa by remember { mutableStateOf("") }
+    var nis by remember(show) { mutableStateOf("") }
+    var fullName by remember(show) { mutableStateOf("") }
+    var barcodeFormat by remember(show) { mutableStateOf("QR_CODE") }
+    var parentOpen by remember(show) { mutableStateOf(false) }
+    var parentName by remember(show) { mutableStateOf("") }
+    var parentWa by remember(show) { mutableStateOf("") }
 
     val trimmedNis = nis.trim()
     val codePreview = if (trimmedNis.isNotEmpty()) "STD:$trimmedNis" else "STD:NIS"
@@ -770,585 +709,318 @@ private fun AddStudentDialog(
     val canSave = trimmedNis.isNotEmpty() && fullName.isNotBlank() && !waInvalid && !saving
 
     val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedContainerColor = JejakColors.SurfaceContainer,
-        unfocusedContainerColor = JejakColors.SurfaceContainer,
-        disabledContainerColor = JejakColors.Surface,
+        focusedContainerColor = JejakColors.Surface,
+        unfocusedContainerColor = JejakColors.Surface,
         focusedBorderColor = JejakColors.Primary,
         unfocusedBorderColor = JejakColors.OutlineStrong,
         errorBorderColor = JejakColors.Error,
-        errorContainerColor = Color(0xFFFFF7F7),
         focusedTextColor = JejakColors.OnSurface,
-        unfocusedTextColor = JejakColors.OnSurface,
-        focusedPlaceholderColor = JejakColors.OnSurfaceVariant,
-        unfocusedPlaceholderColor = JejakColors.OnSurfaceVariant
+        unfocusedTextColor = JejakColors.OnSurface
     )
 
-    Dialog(
-        onDismissRequest = { if (!saving) onDismiss() },
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+    OverlayDialog(
+        show = show,
+        title = "Tambah Siswa",
+        summary = "Kelas ${targetClass.className} · Kode barcode dibuat otomatis dari NIS.",
+        onDismissRequest = { if (!saving) onDismiss() }
     ) {
-        Surface(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .imePadding(),
-            shape = RoundedCornerShape(24.dp),
-            color = JejakColors.SurfaceContainer,
-            tonalElevation = 0.dp,
-            shadowElevation = 14.dp,
-            border = BorderStroke(1.dp, JejakColors.OutlineVariant)
+                .padding(horizontal = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Column {
-                // Header
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 18.dp, end = 8.dp, top = 14.dp, bottom = 12.dp),
-                    verticalAlignment = Alignment.Top,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 420.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                TopTips(
+                    text = errorMsg.orEmpty(),
+                    visible = !errorMsg.isNullOrBlank(),
+                    onClose = onClearError,
+                    colors = TopTipsDefaults.topTipsColors(
+                        containerColor = JejakColors.ErrorContainer,
+                        titleColor = JejakColors.OnErrorContainer,
+                        contentColor = JejakColors.OnErrorContainer,
+                        closeIconColor = JejakColors.OnErrorContainer
+                    )
+                )
+
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "KELAS ${targetClass.className.uppercase()} · WALI KELAS",
-                            fontSize = 10.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.6.sp,
-                            color = JejakColors.OnPrimaryContainer
-                        )
-                        Text(
-                            text = "Tambah Siswa",
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.ExtraBold,
+                            text = "NIS Siswa *",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
                             color = JejakColors.OnSurface
                         )
-                        Text(
-                            text = "Kode barcode statis dibuat otomatis dari NIS.",
-                            fontSize = 12.sp,
-                            color = JejakColors.OnSurfaceVariant
-                        )
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(JejakColors.PrimaryContainer)
+                                .padding(horizontal = 8.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = codePreview,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = JejakColors.OnPrimaryContainer,
+                                style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
+                            )
+                        }
                     }
-                    IconButton(
-                        onClick = onDismiss,
+                    OutlinedTextField(
+                        value = nis,
+                        onValueChange = {
+                            nis = it
+                            if (errorMsg != null) onClearError()
+                        },
+                        modifier = Modifier.fillMaxWidth(),
                         enabled = !saving,
-                        modifier = Modifier.size(44.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Close,
-                            contentDescription = "Tutup dialog",
-                            tint = JejakColors.OnSurfaceVariantStrong
-                        )
-                    }
+                        singleLine = true,
+                        isError = !errorMsg.isNullOrBlank(),
+                        placeholder = { Text("Mis. 20260412", fontSize = 13.5.sp) },
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Number,
+                            imeAction = ImeAction.Next
+                        ),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = fieldColors
+                    )
                 }
 
-                HorizontalDivider(color = JejakColors.OutlineVariant)
+                OutlinedTextField(
+                    value = fullName,
+                    onValueChange = { fullName = it },
+                    label = { Text("Nama Lengkap *") },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !saving,
+                    singleLine = true,
+                    placeholder = { Text("Nama lengkap siswa", fontSize = 13.5.sp) },
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = fieldColors
+                )
 
-                // Scrollable Form Body
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 18.dp, vertical = 14.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    if (!errorMsg.isNullOrBlank()) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(JejakColors.ErrorContainer)
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.Top,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.ErrorOutline,
-                                contentDescription = null,
-                                tint = JejakColors.OnErrorContainer,
-                                modifier = Modifier
-                                    .padding(top = 1.dp)
-                                    .size(16.dp)
-                            )
-                            Text(
-                                text = errorMsg,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = JejakColors.OnErrorContainer
-                            )
-                        }
-                    }
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "Format Barcode Kartu",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = JejakColors.OnSurface
+                    )
+                    SegmentButton(
+                        items = listOf("QR Code", "Code 128"),
+                        selectedIndex = if (barcodeFormat == "QR_CODE") 0 else 1,
+                        onSelectedIndexChange = { idx ->
+                            if (!saving) {
+                                barcodeFormat = if (idx == 0) "QR_CODE" else "CODE_128"
+                            }
+                        },
+                        responsiveWidthEnabled = false,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
 
-                    // NIS Siswa + Live STD:NIS Readout
-                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Column {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 44.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(JejakColors.Surface)
+                            .clickable(enabled = !saving) { parentOpen = !parentOpen }
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(
-                                    text = "NIS Siswa",
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = JejakColors.OnSurface
-                                )
-                                Text(
-                                    text = "*",
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = JejakColors.Error
-                                )
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(JejakColors.PrimaryContainer)
-                                    .padding(horizontal = 8.dp, vertical = 2.dp)
-                            ) {
-                                Text(
-                                    text = codePreview,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = JejakColors.OnPrimaryContainer,
-                                    style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
-                                )
-                            }
-                        }
-                        OutlinedTextField(
-                            value = nis,
-                            onValueChange = {
-                                nis = it
-                                if (errorMsg != null) onClearError()
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            enabled = !saving,
-                            singleLine = true,
-                            isError = !errorMsg.isNullOrBlank(),
-                            placeholder = { Text("Mis. 20260412", fontSize = 13.5.sp) },
-                            keyboardOptions = KeyboardOptions(
-                                keyboardType = KeyboardType.Number,
-                                imeAction = ImeAction.Next
-                            ),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = fieldColors
-                        )
-                    }
-
-                    // Nama Lengkap
-                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
-                                text = "Nama Lengkap",
-                                fontSize = 12.sp,
+                                text = "Kontak Orang Tua",
+                                fontSize = 12.5.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = JejakColors.OnSurface
                             )
                             Text(
-                                text = "*",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = JejakColors.Error
-                            )
-                        }
-                        OutlinedTextField(
-                            value = fullName,
-                            onValueChange = { fullName = it },
-                            modifier = Modifier.fillMaxWidth(),
-                            enabled = !saving,
-                            singleLine = true,
-                            placeholder = { Text("Nama lengkap siswa", fontSize = 13.5.sp) },
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = fieldColors
-                        )
-                    }
-
-                    // Format Barcode Kartu (Segmented Toggle)
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "Format Barcode Kartu",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = JejakColors.OnSurface
-                            )
-                            Text(
-                                text = if (barcodeFormat == "QR_CODE") "Disarankan" else "1D Batang",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold,
+                                text = "(opsional)",
+                                fontSize = 11.5.sp,
                                 color = JejakColors.OnSurfaceVariantStrong
                             )
                         }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(JejakColors.Surface)
-                                .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(12.dp))
-                                .padding(4.dp),
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            BarcodeFormatSegment(
-                                label = "QR Code",
-                                icon = Icons.Rounded.QrCode2,
-                                selected = barcodeFormat == "QR_CODE",
-                                enabled = !saving,
-                                modifier = Modifier.weight(1f),
-                                onClick = { barcodeFormat = "QR_CODE" }
-                            )
-                            BarcodeFormatSegment(
-                                label = "Code 128",
-                                icon = Icons.Rounded.ViewWeek,
-                                selected = barcodeFormat == "CODE_128",
-                                enabled = !saving,
-                                modifier = Modifier.weight(1f),
-                                onClick = { barcodeFormat = "CODE_128" }
-                            )
-                        }
-                    }
-
-                    // Collapsible Optional Parent Contact
-                    Column {
-                        HorizontalDivider(color = JejakColors.OutlineVariant)
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 44.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(JejakColors.Surface)
-                                .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(12.dp))
-                                .clickable(enabled = !saving) { parentOpen = !parentOpen }
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "Kontak Orang Tua",
-                                    fontSize = 12.5.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = JejakColors.OnSurface
-                                )
-                                Text(
-                                    text = "(opsional)",
-                                    fontSize = 11.5.sp,
-                                    color = JejakColors.OnSurfaceVariantStrong
-                                )
-                            }
-                            Icon(
-                                imageVector = if (parentOpen) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                                contentDescription = if (parentOpen) "Tutup kontak orang tua" else "Buka kontak orang tua",
-                                tint = JejakColors.OnSurfaceVariantStrong,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-
-                        AnimatedVisibility(visible = parentOpen) {
-                            Column(
-                                modifier = Modifier.padding(top = 10.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                    Text(
-                                        text = "Nama Orang Tua / Wali",
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = JejakColors.OnSurface
-                                    )
-                                    OutlinedTextField(
-                                        value = parentName,
-                                        onValueChange = { parentName = it },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        enabled = !saving,
-                                        singleLine = true,
-                                        placeholder = { Text("Nama ibu atau bapak", fontSize = 13.5.sp) },
-                                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                                        shape = RoundedCornerShape(12.dp),
-                                        colors = fieldColors
-                                    )
-                                }
-                                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(
-                                            text = "No. WhatsApp",
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = JejakColors.OnSurface
-                                        )
-                                        if (normalizedWa.isNotEmpty()) {
-                                            Text(
-                                                text = "+$normalizedWa",
-                                                fontSize = 11.sp,
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = JejakColors.OnSurfaceVariantStrong,
-                                                style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
-                                            )
-                                        }
-                                    }
-                                    OutlinedTextField(
-                                        value = parentWa,
-                                        onValueChange = { parentWa = it },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        enabled = !saving,
-                                        singleLine = true,
-                                        isError = waInvalid,
-                                        placeholder = { Text("08xxxxxxxxxx", fontSize = 13.5.sp) },
-                                        keyboardOptions = KeyboardOptions(
-                                            keyboardType = KeyboardType.Phone,
-                                            imeAction = ImeAction.Done
-                                        ),
-                                        shape = RoundedCornerShape(12.dp),
-                                        colors = fieldColors
-                                    )
-                                    if (waInvalid) {
-                                        Text(
-                                            text = "Masukkan minimal 8 digit nomor WhatsApp.",
-                                            fontSize = 11.5.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = JejakColors.OnErrorContainer
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                HorizontalDivider(color = JejakColors.OutlineVariant)
-
-                // Footer 50/50 Actions
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 18.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    OutlinedButton(
-                        onClick = onDismiss,
-                        enabled = !saving,
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, JejakColors.OutlineStrong),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(46.dp)
-                    ) {
-                        Text(
-                            text = "Batal",
-                            fontSize = 13.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (saving) JejakColors.DisabledFg else JejakColors.OnSurface
+                        Icon(
+                            imageVector = if (parentOpen) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                            contentDescription = if (parentOpen) "Tutup kontak orang tua" else "Buka kontak orang tua",
+                            tint = JejakColors.OnSurfaceVariantStrong,
+                            modifier = Modifier.size(18.dp)
                         )
                     }
-                    Button(
-                        onClick = {
-                            onSave(
-                                CreateStudentRequest(
-                                    classId = targetClass.id,
-                                    nis = trimmedNis,
-                                    fullName = fullName.trim(),
-                                    gradeLevel = targetClass.gradeLevel,
-                                    barcodeFormat = barcodeFormat,
-                                    parentName = parentName.trim(),
-                                    parentWaNumber = parentWa.trim()
+
+                    AnimatedVisibility(visible = parentOpen) {
+                        Column(
+                            modifier = Modifier.padding(top = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            OutlinedTextField(
+                                value = parentName,
+                                onValueChange = { parentName = it },
+                                label = { Text("Nama Orang Tua / Wali") },
+                                modifier = Modifier.fillMaxWidth(),
+                                enabled = !saving,
+                                singleLine = true,
+                                placeholder = { Text("Nama ibu atau bapak", fontSize = 13.5.sp) },
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                                shape = RoundedCornerShape(14.dp),
+                                colors = fieldColors
+                            )
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                OutlinedTextField(
+                                    value = parentWa,
+                                    onValueChange = { parentWa = it },
+                                    label = { Text("No. WhatsApp") },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    enabled = !saving,
+                                    singleLine = true,
+                                    isError = waInvalid,
+                                    placeholder = { Text("08xxxxxxxxxx", fontSize = 13.5.sp) },
+                                    keyboardOptions = KeyboardOptions(
+                                        keyboardType = KeyboardType.Phone,
+                                        imeAction = ImeAction.Done
+                                    ),
+                                    shape = RoundedCornerShape(14.dp),
+                                    colors = fieldColors
                                 )
-                            )
-                        },
-                        enabled = canSave,
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = JejakColors.Primary,
-                            contentColor = JejakColors.OnPrimary,
-                            disabledContainerColor = if (saving) JejakColors.OnPrimaryContainer else JejakColors.DisabledBg,
-                            disabledContentColor = if (saving) JejakColors.OnPrimary else JejakColors.DisabledFg
-                        ),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(46.dp)
-                    ) {
-                        if (saving) {
-                            CircularProgressIndicator(
-                                color = JejakColors.OnPrimary,
-                                strokeWidth = 2.dp,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(7.dp))
-                            Text(
-                                text = "Menyimpan...",
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        } else {
-                            Text(
-                                text = "Simpan Siswa",
-                                fontSize = 13.5.sp,
-                                fontWeight = FontWeight.Bold
-                            )
+                                if (normalizedWa.isNotEmpty()) {
+                                    Text(
+                                        text = "Format: +$normalizedWa",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = JejakColors.OnPrimaryContainer,
+                                        style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
+                                    )
+                                }
+                                if (waInvalid) {
+                                    Text(
+                                        text = "Masukkan minimal 8 digit nomor WhatsApp.",
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = JejakColors.Error
+                                    )
+                                }
+                            }
                         }
                     }
                 }
             }
+
+            DialogButtonBar(
+                negative = DialogButtonBarAction(
+                    text = stringResource(R.string.action_cancel),
+                    enabled = !saving,
+                    onClick = onDismiss
+                ),
+                positive = DialogButtonBarAction(
+                    text = if (saving) {
+                        stringResource(R.string.action_saving)
+                    } else {
+                        "Simpan Siswa"
+                    },
+                    enabled = canSave,
+                    recommended = true,
+                    onClick = {
+                        onSave(
+                            CreateStudentRequest(
+                                classId = targetClass.id,
+                                nis = trimmedNis,
+                                fullName = fullName.trim(),
+                                gradeLevel = targetClass.gradeLevel,
+                                barcodeFormat = barcodeFormat,
+                                parentName = parentName.trim(),
+                                parentWaNumber = parentWa.trim()
+                            )
+                        )
+                    }
+                )
+            )
         }
     }
 }
 
 @Composable
-private fun BarcodeFormatSegment(
-    label: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    selected: Boolean,
-    enabled: Boolean,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    Row(
-        modifier = modifier
-            .heightIn(min = 40.dp)
-            .clip(RoundedCornerShape(9.dp))
-            .background(if (selected) JejakColors.SurfaceContainer else Color.Transparent)
-            .then(
-                if (selected) Modifier.border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(9.dp))
-                else Modifier
-            )
-            .clickable(enabled = enabled, role = Role.RadioButton, onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = if (selected) JejakColors.OnPrimaryContainer else JejakColors.OnSurfaceVariantStrong,
-            modifier = Modifier.size(17.dp)
-        )
-        Spacer(modifier = Modifier.width(6.dp))
-        Text(
-            text = label,
-            fontSize = 12.5.sp,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-            color = if (selected) JejakColors.OnPrimaryContainer else JejakColors.OnSurfaceVariantStrong,
-            maxLines = 1
-        )
-    }
-}
-
-@Composable
 private fun AddClassDialog(
+    show: Boolean,
     onDismiss: () -> Unit,
     onSave: (className: String, grade: Int, subject: String?, contextType: String) -> Unit
 ) {
-    var className by remember { mutableStateOf("") }
-    var gradeLevel by remember { mutableIntStateOf(1) }
-    var subjectName by remember { mutableStateOf("") }
+    var className by remember(show) { mutableStateOf("") }
+    var gradeLevel by remember(show) { mutableIntStateOf(1) }
+    var subjectName by remember(show) { mutableStateOf("") }
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+    OverlayDialog(
+        show = show,
+        title = stringResource(R.string.students_add_class_title),
+        summary = "Penetapan Wali Kelas hanya dilakukan oleh Admin sekolah.",
+        onDismissRequest = onDismiss
     ) {
-        Surface(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp),
-            shape = RoundedCornerShape(24.dp),
-            color = JejakColors.SurfaceContainer,
-            border = BorderStroke(0.5.dp, JejakColors.CardHairline)
+                .padding(horizontal = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Column(
-                modifier = Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.students_add_class_title),
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 18.sp,
-                    color = JejakColors.OnSurface
-                )
-                Text(
-                    text = "Penetapan Wali Kelas hanya dilakukan oleh Admin sekolah.",
-                    fontSize = 12.sp,
-                    color = JejakColors.OnSurfaceVariant
-                )
-                OutlinedTextField(
-                    value = className,
-                    onValueChange = { className = it },
-                    label = { Text("Nama Kelas (mis. 4A)") },
-                    singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    (1..6).forEach { g ->
-                        FilterChip(
-                            selected = gradeLevel == g,
-                            onClick = { gradeLevel = g },
-                            label = { Text("$g") }
-                        )
-                    }
-                }
-                OutlinedTextField(
-                    value = subjectName,
-                    onValueChange = { subjectName = it },
-                    label = { Text("Mata Pelajaran") },
-                    singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    OutlinedButton(
-                        onClick = onDismiss,
-                        shape = CircleShape,
-                        border = BorderStroke(0.5.dp, JejakColors.CardHairline),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(46.dp)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.action_cancel),
-                            fontWeight = FontWeight.Bold,
-                            color = JejakColors.OnSurfaceVariantStrong
-                        )
-                    }
-                    Button(
-                        onClick = {
-                            onSave(
-                                className.trim(),
-                                gradeLevel,
-                                subjectName.trim(),
-                                "SUBJECT"
-                            )
-                        },
-                        enabled = className.isNotBlank() && subjectName.isNotBlank(),
-                        shape = CircleShape,
-                        colors = ButtonDefaults.buttonColors(containerColor = JejakColors.Primary),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(46.dp)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.action_add),
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
+            OutlinedTextField(
+                value = className,
+                onValueChange = { className = it },
+                label = { Text("Nama Kelas (mis. 4A)") },
+                singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth()
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                (1..6).forEach { g ->
+                    Chip(
+                        selected = gradeLevel == g,
+                        onClick = { gradeLevel = g },
+                        label = "$g"
+                    )
                 }
             }
+            OutlinedTextField(
+                value = subjectName,
+                onValueChange = { subjectName = it },
+                label = { Text("Mata Pelajaran") },
+                singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth()
+            )
+            DialogButtonBar(
+                negative = DialogButtonBarAction(
+                    text = stringResource(R.string.action_cancel),
+                    onClick = onDismiss
+                ),
+                positive = DialogButtonBarAction(
+                    text = stringResource(R.string.action_add),
+                    enabled = className.isNotBlank() && subjectName.isNotBlank(),
+                    recommended = true,
+                    onClick = {
+                        onSave(
+                            className.trim(),
+                            gradeLevel,
+                            subjectName.trim(),
+                            "SUBJECT"
+                        )
+                    }
+                )
+            )
         }
     }
 }

@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /* ============================================================
-   JEJAK ABSEN — COUI 17 Light & Dark Blue Tokens (ref: suqi8/coui)
+   JEJAK ABSEN — COUI 17 Light Blue Tokens (ref: suqi8/coui)
    ============================================================ */
 :root {
   color-scheme: light;
@@ -73,119 +73,6 @@
   --jh-danger-bg: #F7E3E5;
   --jh-danger-fg: #8E2A3A;
   --jh-danger-line: #EBC7CC;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --coui-glass-bar: rgba(28, 30, 34, 0.78);
-    --coui-glass-border: rgba(255, 255, 255, 0.08);
-    --coui-scrim: rgba(0, 0, 0, 0.56);
-    --coui-card-shadow: 0 2px 14px -4px rgba(0, 0, 0, 0.45);
-    --coui-skel-a: #242830;
-    --coui-skel-b: #2f3540;
-    --coui-dot-grid: #1f242d;
-
-    --md-primary: #528BFF;
-    --md-on-primary: #FFFFFF;
-    --md-primary-container: rgba(82, 139, 255, 0.22);
-    --md-on-primary-container: #93C5FD;
-    --md-secondary: #CBD5E1;
-    --md-on-secondary: #0F172A;
-    --md-secondary-container: #262930;
-    --md-on-secondary-container: #F3F4F6;
-    --md-surface: #000000;
-    --md-surface-container: #1C1E22;
-    --md-surface-container-high: #262930;
-    --md-on-surface: #F3F4F6;
-    --md-on-surface-variant: #9CA3AF;
-    --md-outline: #4B5563;
-    --md-outline-variant: #2C3038;
-    --md-error: #F87171;
-    --md-on-error: #450A0A;
-    --md-error-container: rgba(239, 68, 68, 0.20);
-    --md-on-error-container: #FCA5A5;
-    --jh-line-strong: #374151;
-
-    --jh-ok-bg: rgba(16, 185, 129, 0.16);
-    --jh-ok-fg: #6EE7B7;
-    --jh-ok-line: rgba(16, 185, 129, 0.30);
-    --jh-warn-bg: rgba(245, 158, 11, 0.16);
-    --jh-warn-fg: #FCD34D;
-    --jh-warn-line: rgba(245, 158, 11, 0.30);
-    --jh-info-bg: rgba(56, 189, 248, 0.16);
-    --jh-info-fg: #7DD3FC;
-    --jh-info-line: rgba(56, 189, 248, 0.30);
-    --jh-violet-bg: rgba(167, 139, 250, 0.16);
-    --jh-violet-fg: #C4B5FD;
-    --jh-violet-line: rgba(167, 139, 250, 0.30);
-    --jh-danger-bg: rgba(244, 63, 94, 0.16);
-    --jh-danger-fg: #FDA4AF;
-    --jh-danger-line: rgba(244, 63, 94, 0.30);
-  }
-}
-
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --coui-glass-bar: rgba(28, 30, 34, 0.78);
-  --coui-glass-border: rgba(255, 255, 255, 0.08);
-  --coui-scrim: rgba(0, 0, 0, 0.56);
-  --coui-card-shadow: 0 2px 14px -4px rgba(0, 0, 0, 0.45);
-  --coui-skel-a: #242830;
-  --coui-skel-b: #2f3540;
-  --coui-dot-grid: #1f242d;
-
-  --md-primary: #528BFF;
-  --md-on-primary: #FFFFFF;
-  --md-primary-container: rgba(82, 139, 255, 0.22);
-  --md-on-primary-container: #93C5FD;
-  --md-secondary: #CBD5E1;
-  --md-on-secondary: #0F172A;
-  --md-secondary-container: #262930;
-  --md-on-secondary-container: #F3F4F6;
-  --md-surface: #000000;
-  --md-surface-container: #1C1E22;
-  --md-surface-container-high: #262930;
-  --md-on-surface: #F3F4F6;
-  --md-on-surface-variant: #9CA3AF;
-  --md-outline: #4B5563;
-  --md-outline-variant: #2C3038;
-  --md-error: #F87171;
-  --md-on-error: #450A0A;
-  --md-error-container: rgba(239, 68, 68, 0.20);
-  --md-on-error-container: #FCA5A5;
-  --jh-line-strong: #374151;
-
-  --jh-ok-bg: rgba(16, 185, 129, 0.16);
-  --jh-ok-fg: #6EE7B7;
-  --jh-ok-line: rgba(16, 185, 129, 0.30);
-  --jh-warn-bg: rgba(245, 158, 11, 0.16);
-  --jh-warn-fg: #FCD34D;
-  --jh-warn-line: rgba(245, 158, 11, 0.30);
-  --jh-info-bg: rgba(56, 189, 248, 0.16);
-  --jh-info-fg: #7DD3FC;
-  --jh-info-line: rgba(56, 189, 248, 0.30);
-  --jh-violet-bg: rgba(167, 139, 250, 0.16);
-  --jh-violet-fg: #C4B5FD;
-  --jh-violet-line: rgba(167, 139, 250, 0.30);
-  --jh-danger-bg: rgba(244, 63, 94, 0.16);
-  --jh-danger-fg: #FDA4AF;
-  --jh-danger-line: rgba(244, 63, 94, 0.30);
-}
-
-/* ColorOS 17 Dark Style lifts (Enhanced L*0 / Medium L*8 / Gentle L*20) */
-:root[data-theme="dark"][data-dark-style="medium"] {
-  --md-surface: #14161A;
-  --md-surface-container: #22252B;
-  --md-surface-container-high: #2C3038;
-  --coui-glass-bar: rgba(34, 37, 43, 0.78);
-}
-
-:root[data-theme="dark"][data-dark-style="gentle"] {
-  --md-surface: #282B32;
-  --md-surface-container: #333740;
-  --md-surface-container-high: #3D424C;
-  --coui-glass-bar: rgba(51, 55, 64, 0.78);
 }
 
 html,
@@ -545,4 +432,34 @@ select:disabled {
   font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
   font-weight: 700;
   letter-spacing: -0.02em;
+}
+
+/* Thin COUI 17 scrollbar styling for scrollable Web popups & workspaces */
+.coui-scroll,
+aside,
+main {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(100, 116, 139, 0.28) transparent;
+}
+.coui-scroll::-webkit-scrollbar,
+aside::-webkit-scrollbar,
+main::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.coui-scroll::-webkit-scrollbar-thumb,
+aside::-webkit-scrollbar-thumb,
+main::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background-color: rgba(100, 116, 139, 0.28);
+}
+.coui-scroll::-webkit-scrollbar-thumb:hover,
+aside::-webkit-scrollbar-thumb:hover,
+main::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(100, 116, 139, 0.45);
+}
+.coui-scroll::-webkit-scrollbar-track,
+aside::-webkit-scrollbar-track,
+main::-webkit-scrollbar-track {
+  background: transparent;
 }

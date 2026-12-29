@@ -40,7 +40,7 @@ export function LiveClock() {
     <div
       aria-label="Jam waktu saat ini (WIB)"
       aria-live="off"
-      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 text-xs font-semibold tabular-nums text-[var(--md-on-surface)]"
+      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-4 text-xs font-semibold tabular-nums text-[var(--md-on-surface)]"
     >
       <Clock
         aria-hidden="true"

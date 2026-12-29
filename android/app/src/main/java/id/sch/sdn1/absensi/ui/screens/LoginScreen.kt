@@ -43,8 +43,6 @@ import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -78,6 +76,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.sch.sdn1.absensi.data.model.ParentLinkedStudent
@@ -93,13 +92,14 @@ import id.sch.sdn1.absensi.ui.components.LoginHero3D
 import id.sch.sdn1.absensi.ui.theme.InterFontFamily
 import id.sch.sdn1.absensi.ui.theme.JejakColors
 import id.sch.sdn1.absensi.ui.theme.couiScreenTransition
+import io.github.suqi8.coui.kmp.basic.Checkbox as CouiCheckbox
+import io.github.suqi8.coui.kmp.basic.SegmentButton
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private val InputFillColor: Color get() = JejakColors.SegmentedTrack
 private val FormCanvasColor: Color get() = JejakColors.Surface
 private val SubtleLineColor: Color get() = JejakColors.OutlineVariant
-private val SegTrackColor: Color get() = JejakColors.SegmentedTrack
 private val LabelTextColor: Color get() = JejakColors.OnSurfaceVariantStrong
 private val SectionTitleColor: Color get() = JejakColors.OnSurfaceVariant
 
@@ -580,15 +580,10 @@ fun LoginScreen(
                                         .padding(end = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Checkbox(
-                                        checked = keepLoggedIn,
-                                        onCheckedChange = null,
-                                        colors = CheckboxDefaults.colors(
-                                            checkedColor = JejakColors.Primary,
-                                            uncheckedColor = JejakColors.OnSurfaceVariant,
-                                            checkmarkColor = Color.White
-                                        ),
-                                        modifier = Modifier.size(36.dp)
+                                    CouiCheckbox(
+                                        state = if (keepLoggedIn) ToggleableState.On else ToggleableState.Off,
+                                        onClick = { keepLoggedIn = !keepLoggedIn },
+                                        modifier = Modifier.padding(end = 8.dp)
                                     )
                                     Text(
                                         text = "Tetap login",
@@ -1281,35 +1276,14 @@ private fun CouiSegmentedRow(
     selectedKey: String,
     onSelect: (String) -> Unit
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(11.dp))
-            .background(SegTrackColor)
-            .padding(3.dp),
-        horizontalArrangement = Arrangement.spacedBy(3.dp)
-    ) {
-        options.forEach { (key, label) ->
-            val active = selectedKey == key
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(34.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(if (active) Color.White else Color.Transparent)
-                    .clickable { onSelect(key) },
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = label,
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = if (active) JejakColors.OnPrimaryContainer else SectionTitleColor,
-                    maxLines = 1
-                )
-            }
-        }
-    }
+    val selectedIdx = options.indexOfFirst { it.first == selectedKey }.coerceAtLeast(0)
+    SegmentButton(
+        items = options.map { it.second },
+        selectedIndex = selectedIdx,
+        onSelectedIndexChange = { idx -> options.getOrNull(idx)?.let { onSelect(it.first) } },
+        responsiveWidthEnabled = false,
+        modifier = Modifier.fillMaxWidth()
+    )
 }
 
 @Composable

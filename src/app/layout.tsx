@@ -29,7 +29,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="id" className={inter.variable} suppressHydrationWarning>
+    <html lang="id" className={inter.variable}>
       <body className="min-h-screen antialiased">
         <LegadoThemeProvider>{children}</LegadoThemeProvider>
         <SpeedInsights />

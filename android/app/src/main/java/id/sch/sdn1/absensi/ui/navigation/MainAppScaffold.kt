@@ -36,9 +36,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -57,6 +54,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -66,6 +64,10 @@ import id.sch.sdn1.absensi.data.repository.AttendanceRepository
 import id.sch.sdn1.absensi.ui.AppSessionUiState
 import id.sch.sdn1.absensi.ui.components.CouiFloatingBottomBar
 import id.sch.sdn1.absensi.ui.components.CouiNavItem
+import id.sch.sdn1.absensi.ui.components.LocalPageBackdrop
+import id.sch.sdn1.absensi.ui.components.rememberMaterialBackdropProvider
+import id.sch.sdn1.absensi.ui.components.rememberPageBackdrop
+import id.sch.sdn1.absensi.ui.components.rememberPopupMaterialBlur
 import id.sch.sdn1.absensi.ui.screens.DashboardScreen
 import id.sch.sdn1.absensi.ui.screens.ScannerScreen
 import id.sch.sdn1.absensi.ui.screens.SettingsScreen
@@ -74,6 +76,14 @@ import id.sch.sdn1.absensi.ui.theme.JejakColors
 import id.sch.sdn1.absensi.ui.theme.LocalCouiBottomBarInset
 import id.sch.sdn1.absensi.ui.theme.LocalCouiSnackbarHost
 import id.sch.sdn1.absensi.ui.theme.couiTabTransition
+import io.github.suqi8.coui.kmp.basic.FloatingNavigationBarScrim
+import io.github.suqi8.coui.kmp.basic.Scaffold as CouiScaffold
+import io.github.suqi8.coui.kmp.basic.SnackbarHost as CouiSnackbarHost
+import io.github.suqi8.coui.kmp.basic.SnackbarHostState as CouiSnackbarHostState
+import io.github.suqi8.coui.kmp.blur.layerBackdrop
+import io.github.suqi8.coui.kmp.effect.LocalMaterialBackdrop
+import io.github.suqi8.coui.kmp.effect.LocalPanelMaterialBlur
+import io.github.suqi8.coui.kmp.effect.LocalPopupMaterialBlur
 import kotlinx.coroutines.delay
 import java.time.ZonedDateTime
 import java.time.ZoneId
@@ -125,9 +135,12 @@ fun MainTeacherApp(
 ) {
     val teacher = sessionState.teacher ?: return
     var activeTab by remember { mutableStateOf(TeacherTab.DASHBOARD) }
-    val snackbarHostState = remember { SnackbarHostState() }
+    val snackbarHostState = remember { CouiSnackbarHostState() }
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val floatingBarInset = 92.dp + navBottom
+    val floatingBarInset = 88.dp + navBottom
+    val backdrop = rememberPageBackdrop()
+    val materialBackdrop = rememberMaterialBackdropProvider(backdrop)
+    val popupBlur = rememberPopupMaterialBlur(backdrop)
 
     val lifecycleOwner = LocalLifecycleOwner.current
     var nowWib by remember { mutableStateOf(ZonedDateTime.now(WIB_ZONE)) }
@@ -146,9 +159,16 @@ fun MainTeacherApp(
         activeTab = TeacherTab.DASHBOARD
     }
 
-    Scaffold(
-        containerColor = JejakColors.Surface,
-        topBar = {
+    CompositionLocalProvider(
+        LocalPageBackdrop provides backdrop,
+        LocalPopupMaterialBlur provides popupBlur,
+        LocalPanelMaterialBlur provides popupBlur,
+        LocalCouiBottomBarInset provides floatingBarInset,
+        LocalCouiSnackbarHost provides snackbarHostState
+    ) {
+        CouiScaffold(
+            containerColor = JejakColors.Surface,
+            topBar = {
             // Clean two-row COUI Blue header (teacher identity + live WIB clock, then class selector + date)
             Surface(
                 color = JejakColors.SurfaceContainer,
@@ -343,15 +363,32 @@ fun MainTeacherApp(
                     HorizontalDivider(thickness = 0.5.dp, color = JejakColors.CardHairline)
                 }
             }
+        },
+        bottomBar = {
+            CompositionLocalProvider(
+                LocalPageBackdrop provides backdrop,
+                LocalMaterialBackdrop provides materialBackdrop
+            ) {
+                CouiFloatingBottomBar(
+                    items = TeacherTab.entries.map { CouiNavItem(it, stringResource(it.labelRes), it.icon) },
+                    selectedKey = activeTab,
+                    onSelect = { if (it != activeTab) activeTab = it }
+                )
+            }
+        },
+        snackbarHost = {
+            CouiSnackbarHost(
+                state = snackbarHostState,
+                modifier = Modifier.padding(bottom = floatingBarInset)
+            )
         }
     ) { innerPadding: PaddingValues ->
-        CompositionLocalProvider(
-            LocalCouiBottomBarInset provides floatingBarInset,
-            LocalCouiSnackbarHost provides snackbarHostState
-        ) {
+        val safeBottomInset = max(innerPadding.calculateBottomPadding(), floatingBarInset)
+        CompositionLocalProvider(LocalCouiBottomBarInset provides safeBottomInset) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
+                    .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier)
                     .padding(top = innerPadding.calculateTopPadding())
             ) {
                 AnimatedContent(
@@ -385,23 +422,12 @@ fun MainTeacherApp(
                     }
                 }
 
-                SnackbarHost(
-                    hostState = snackbarHostState,
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(horizontal = 16.dp)
-                        .padding(bottom = floatingBarInset + 8.dp)
-                )
-
-                CouiFloatingBottomBar(
-                    items = TeacherTab.entries.map { CouiNavItem(it, stringResource(it.labelRes), it.icon) },
-                    selectedKey = activeTab,
-                    onSelect = { if (it != activeTab) activeTab = it },
-                    activeBubbleColor = JejakColors.PrimaryContainer,
-                    activeContentColor = JejakColors.Primary,
+                FloatingNavigationBarScrim(
+                    color = JejakColors.Surface,
                     modifier = Modifier.align(Alignment.BottomCenter)
                 )
             }
         }
+    }
     }
 }

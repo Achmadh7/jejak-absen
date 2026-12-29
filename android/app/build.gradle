@@ -91,6 +91,14 @@ dependencies {
     implementation 'androidx.compose.material:material-icons-extended'
     debugImplementation 'androidx.compose.ui:ui-tooling'
 
+    // COUI 17 (ColorOS 17) Compose Multiplatform UI Library
+    def couiVersion = '2.3.0'
+    implementation "io.github.suqi8.coui.kmp:coui-ui-android:$couiVersion"
+    implementation "io.github.suqi8.coui.kmp:coui-preference-android:$couiVersion"
+    implementation "io.github.suqi8.coui.kmp:coui-blur-android:$couiVersion"
+    implementation "io.github.suqi8.coui.kmp:coui-icons-android:$couiVersion"
+    implementation "io.github.suqi8.coui.kmp:coui-squircle-android:$couiVersion"
+
     // Networking & Serialization
     implementation 'com.squareup.okhttp3:okhttp:4.12.0'
     implementation 'com.squareup.retrofit2:retrofit:2.11.0'

@@ -130,18 +130,18 @@ function ChangePasswordInner({
               {errorMsg}
             </div>
           )}
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
             <button
               type="button"
               onClick={onClose}
-              className="jh-btn jh-btn-ghost text-xs"
+              className="jh-btn jh-btn-ghost w-full text-xs sm:w-auto"
             >
               Nanti Saja
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="jh-btn jh-btn-primary text-xs"
+              className="jh-btn jh-btn-primary w-full text-xs sm:w-auto"
             >
               {loading ? "Menyimpan..." : "Simpan Kata Sandi"}
             </button>

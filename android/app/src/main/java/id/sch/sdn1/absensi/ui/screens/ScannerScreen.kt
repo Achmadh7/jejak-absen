@@ -44,7 +44,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -87,6 +86,9 @@ import id.sch.sdn1.absensi.data.repository.AttendanceRepository
 import id.sch.sdn1.absensi.data.repository.RepoResult
 import id.sch.sdn1.absensi.ui.theme.JejakColors
 import id.sch.sdn1.absensi.ui.theme.LocalCouiBottomBarInset
+import io.github.suqi8.coui.kmp.basic.TopTips
+import io.github.suqi8.coui.kmp.basic.TopTipsDefaults
+import io.github.suqi8.coui.kmp.overlay.OverlayBottomSheet
 import id.sch.sdn1.absensi.util.AttendanceLabels
 import id.sch.sdn1.absensi.util.TimeUtils
 import kotlinx.coroutines.delay
@@ -509,22 +511,17 @@ fun ScannerScreen(
             }
         }
 
-        if (!scanError.isNullOrBlank()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(JejakColors.ErrorContainer)
-                    .padding(horizontal = 12.dp, vertical = 9.dp)
-            ) {
-                Text(
-                    text = scanError!!,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = JejakColors.OnErrorContainer
-                )
-            }
-        }
+        TopTips(
+            text = scanError.orEmpty(),
+            visible = !scanError.isNullOrBlank(),
+            onClose = { scanError = null },
+            colors = TopTipsDefaults.topTipsColors(
+                containerColor = JejakColors.ErrorContainer,
+                titleColor = JejakColors.OnErrorContainer,
+                contentColor = JejakColors.OnErrorContainer,
+                closeIconColor = JejakColors.OnErrorContainer
+            )
+        )
 
         // Compact Bottom Manual Input + History Trigger Bar (Konsep Q1)
         Row(
@@ -620,25 +617,20 @@ fun ScannerScreen(
         }
     }
 
-    if (historySheetOpen) {
-        ModalBottomSheet(
-            onDismissRequest = { historySheetOpen = false },
-            containerColor = JejakColors.SurfaceContainer
+    OverlayBottomSheet(
+        show = historySheetOpen,
+        title = "Hasil Scan Terbaru (${recentScans.size})",
+        showDragHandle = true,
+        onDismissRequest = { historySheetOpen = false }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .padding(bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Text(
-                    text = "Hasil Scan Terbaru (${recentScans.size})",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = JejakColors.OnSurface
-                )
-                if (recentScans.isEmpty()) {
+            if (recentScans.isEmpty()) {
                     Text(
                         text = "Belum ada scan pada sesi ini. Arahkan kamera ke QR Code atau Code 128 pada kartu siswa.",
                         fontSize = 12.5.sp,
@@ -690,7 +682,6 @@ fun ScannerScreen(
             }
         }
     }
-}
 
 @Composable
 private fun ScannerCornerBrackets(

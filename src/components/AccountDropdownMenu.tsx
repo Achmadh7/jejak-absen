@@ -63,7 +63,7 @@ export function AccountDropdownMenu({
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="menu"
-        className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-[#2A6DF4] ${pillClasses}`}
+        className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-[var(--md-primary)] ${pillClasses}`}
       >
         <ShieldCheck
           className={`h-3.5 w-3.5 shrink-0 ${
@@ -103,7 +103,7 @@ export function AccountDropdownMenu({
                 setOpen(false);
                 onOpenChangePassword();
               }}
-              className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold text-[var(--md-on-surface)] transition hover:bg-[var(--md-surface)]"
+              className="flex w-full items-center gap-2 rounded-2xl px-3 py-2 text-left text-xs font-semibold text-[var(--md-on-surface)] transition hover:bg-[var(--md-surface)]"
             >
               <KeyRound className="h-3.5 w-3.5 text-[var(--md-primary)]" />
               <span>Ubah Kata Sandi</span>
@@ -115,7 +115,7 @@ export function AccountDropdownMenu({
                 setOpen(false);
                 onLogout();
               }}
-              className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold text-[var(--jh-danger-fg)] transition hover:bg-[var(--jh-danger-bg)]"
+              className="flex w-full items-center gap-2 rounded-2xl px-3 py-2 text-left text-xs font-semibold text-[var(--jh-danger-fg)] transition hover:bg-[var(--jh-danger-bg)]"
             >
               <LogOut className="h-3.5 w-3.5" />
               <span>Keluar</span>

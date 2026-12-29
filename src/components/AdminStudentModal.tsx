@@ -2,6 +2,7 @@
 
 import { ArrowRightLeft, Pencil, Plus, UserMinus, X } from "lucide-react";
 import React, { useEffect, useState } from "react";
+import { CouiEmptyState, CouiSelect } from "@/components/CouiPrimitives";
 import type {
   BarcodeFormat,
   SchoolClassOverviewItem,
@@ -228,16 +229,15 @@ export function AdminStudentModal({
                   <label className="mb-1 block text-[11px] font-bold text-[var(--md-on-surface-variant)]">
                     Format Barcode
                   </label>
-                  <select
+                  <CouiSelect
+                    ariaLabel="Format Barcode"
                     value={barcodeFormat}
-                    onChange={(e) =>
-                      setBarcodeFormat(e.target.value as BarcodeFormat)
-                    }
-                    className="min-h-[42px] w-full rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3 text-xs font-semibold outline-none"
-                  >
-                    <option value="QR_CODE">QR Code</option>
-                    <option value="CODE_128">Code 128</option>
-                  </select>
+                    onChange={(val) => setBarcodeFormat(val as BarcodeFormat)}
+                    options={[
+                      { value: "QR_CODE", label: "QR Code" },
+                      { value: "CODE_128", label: "Code 128" },
+                    ]}
+                  />
                 </div>
               </div>
 
@@ -302,29 +302,26 @@ export function AdminStudentModal({
                   Pilih Kelas Tujuan
                 </label>
                 {transferChoices.length === 0 ? (
-                  <p className="rounded-xl border border-dashed border-[var(--md-outline-variant)] p-3 text-xs text-[var(--md-on-surface-variant)]">
-                    Belum ada kelas lain di sekolah untuk tujuan perpindahan.
-                  </p>
+                  <CouiEmptyState
+                    title="Belum ada kelas tujuan"
+                    description="Tambahkan kelas lain di sekolah terlebih dahulu untuk memindahkan siswa."
+                    className="bg-[var(--md-surface)] px-4 py-5 shadow-none"
+                  />
                 ) : (
-                  <select
-                    required
+                  <CouiSelect
+                    ariaLabel="Pilih Kelas Tujuan"
                     value={targetClassId}
-                    onChange={(e) => setTargetClassId(e.target.value)}
-                    className="min-h-[42px] w-full rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3 text-xs font-semibold outline-none"
-                  >
-                    {transferChoices.map((item) => {
+                    onChange={setTargetClassId}
+                    options={transferChoices.map((item) => {
                       const homeroom = item.assignedTeachers.find(
                         (t) => t.contextType === "HOMEROOM"
                       )?.teacherName;
-                      return (
-                        <option key={item.schoolClass.id} value={item.schoolClass.id}>
-                          Kelas {item.schoolClass.class_name} (Tingkat{" "}
-                          {item.schoolClass.grade_level}
-                          {homeroom ? ` · Wali: ${homeroom}` : ""})
-                        </option>
-                      );
+                      return {
+                        value: item.schoolClass.id,
+                        label: `Kelas ${item.schoolClass.class_name} (Tingkat ${item.schoolClass.grade_level}${homeroom ? ` · Wali: ${homeroom}` : ""})`,
+                      };
                     })}
-                  </select>
+                  />
                 )}
               </div>
             </>
@@ -351,11 +348,11 @@ export function AdminStudentModal({
             </div>
           )}
 
-          <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
+          <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:items-center sm:justify-end">
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[38px] rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-4 text-xs font-semibold"
+              className="min-h-[40px] w-full rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-4 text-xs font-semibold sm:w-auto"
             >
               Batal
             </button>
@@ -364,7 +361,7 @@ export function AdminStudentModal({
               disabled={
                 submitting || (mode === "transfer" && transferChoices.length === 0)
               }
-              className={`min-h-[38px] rounded-full px-4 text-xs font-semibold transition disabled:opacity-50 ${
+              className={`min-h-[40px] w-full rounded-full px-5 text-xs font-semibold transition disabled:opacity-50 sm:w-auto ${
                 mode === "deactivate"
                   ? "bg-[var(--md-error)] text-white hover:opacity-90"
                   : "bg-[var(--md-primary)] text-[var(--md-on-primary)] hover:opacity-90"

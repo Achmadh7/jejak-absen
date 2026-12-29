@@ -210,18 +210,18 @@ export function AdminTeacherAccountModal({
               </div>
             )}
 
-            <div className="flex items-center justify-end gap-2 pt-1">
+            <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:items-center sm:justify-end">
               <button
                 type="button"
                 onClick={onClose}
-                className="min-h-[38px] rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-4 text-xs font-semibold"
+                className="min-h-[40px] w-full rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-4 text-xs font-semibold sm:w-auto"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="min-h-[38px] rounded-full bg-[var(--md-primary)] px-4 text-xs font-semibold text-[var(--md-on-primary)] transition hover:opacity-90 disabled:opacity-50"
+                className="min-h-[40px] w-full rounded-full bg-[var(--md-primary)] px-5 text-xs font-semibold text-[var(--md-on-primary)] transition hover:opacity-90 disabled:opacity-50 sm:w-auto"
               >
                 {submitting ? "Menyimpan..." : "Simpan Perubahan"}
               </button>

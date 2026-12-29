@@ -1,6 +1,5 @@
 package id.sch.sdn1.absensi.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -17,11 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,10 +32,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import id.sch.sdn1.absensi.R
 import id.sch.sdn1.absensi.ui.theme.JejakColors
+import io.github.suqi8.coui.kmp.layout.DialogButtonBar
+import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
+import io.github.suqi8.coui.kmp.overlay.OverlayDialog
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
@@ -70,7 +66,8 @@ private fun formatIndonesianDate(date: LocalDate): String {
 fun CouiDatePickerDialog(
     initialDateIso: String,
     onDismiss: () -> Unit,
-    onConfirm: (String) -> Unit
+    onConfirm: (String) -> Unit,
+    show: Boolean = true
 ) {
     val wibZone = remember { ZoneId.of("Asia/Jakarta") }
     val today = remember { LocalDate.now(wibZone) }
@@ -80,46 +77,23 @@ fun CouiDatePickerDialog(
             .getOrDefault(today)
     }
 
-    var selectedDate by remember(parsedInitial) { mutableStateOf(parsedInitial) }
-    var visibleMonth by remember(parsedInitial) { mutableStateOf(YearMonth.from(parsedInitial)) }
+    var selectedDate by remember(parsedInitial, show) { mutableStateOf(parsedInitial) }
+    var visibleMonth by remember(parsedInitial, show) { mutableStateOf(YearMonth.from(parsedInitial)) }
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+    OverlayDialog(
+        show = show,
+        title = formatIndonesianDate(selectedDate),
+        summary = "Pilih tanggal",
+        onDismissRequest = onDismiss
     ) {
-        Surface(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 22.dp),
-            shape = RoundedCornerShape(24.dp),
-            color = JejakColors.SurfaceContainer,
-            tonalElevation = 0.dp,
-            shadowElevation = 14.dp,
-            border = BorderStroke(0.5.dp, JejakColors.CardHairline)
+                .padding(horizontal = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Column(
-                modifier = Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                // Header
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = "PILIH TANGGAL",
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 0.8.sp,
-                        color = JejakColors.OnSurfaceVariant
-                    )
-                    Text(
-                        text = formatIndonesianDate(selectedDate),
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = JejakColors.OnSurface
-                    )
-                }
-
-                // Quick shortcuts: Hari Ini / Kemarin
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Quick shortcuts: Hari Ini / Kemarin
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     QuickDateChip(
                         label = stringResource(R.string.date_today),
                         selected = selectedDate == today,
@@ -251,47 +225,18 @@ fun CouiDatePickerDialog(
                     }
                 }
 
-                // Actions
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    OutlinedButton(
-                        onClick = onDismiss,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(46.dp),
-                        shape = CircleShape,
-                        border = BorderStroke(0.5.dp, JejakColors.CardHairline)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.action_cancel),
-                            fontSize = 13.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = JejakColors.OnSurface
-                        )
-                    }
-                    Button(
-                        onClick = { onConfirm(selectedDate.format(DateTimeFormatter.ISO_LOCAL_DATE)) },
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(46.dp),
-                        shape = CircleShape,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = JejakColors.Primary,
-                            contentColor = JejakColors.OnPrimary
-                        )
-                    ) {
-                        Text(
-                            text = stringResource(R.string.action_select),
-                            fontSize = 13.5.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-            }
+            // Actions — official COUI DialogButtonBar with auto-stacking capsule buttons
+            DialogButtonBar(
+                negative = DialogButtonBarAction(
+                    text = stringResource(R.string.action_cancel),
+                    onClick = onDismiss
+                ),
+                positive = DialogButtonBarAction(
+                    text = stringResource(R.string.action_select),
+                    recommended = true,
+                    onClick = { onConfirm(selectedDate.format(DateTimeFormatter.ISO_LOCAL_DATE)) }
+                )
+            )
         }
     }
 }

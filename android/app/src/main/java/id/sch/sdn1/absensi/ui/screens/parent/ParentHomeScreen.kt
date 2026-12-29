@@ -60,9 +60,9 @@ import id.sch.sdn1.absensi.ui.theme.LocalCouiBottomBarInset
 import id.sch.sdn1.absensi.ui.theme.cardListItemShape
 import id.sch.sdn1.absensi.util.AttendanceLabels
 import id.sch.sdn1.absensi.util.TimeUtils
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
+import io.github.suqi8.coui.kmp.basic.EmptyState
+import io.github.suqi8.coui.kmp.basic.TopTips
+import io.github.suqi8.coui.kmp.basic.TopTipsDefaults
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -190,9 +190,8 @@ fun ParentHomeScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f)
-                            .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(16.dp))
                             .clickable { showDatePicker = true },
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(18.dp),
                         color = JejakColors.SurfaceContainer
                     ) {
                         Row(
@@ -252,9 +251,8 @@ fun ParentHomeScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f)
-                            .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(16.dp))
                             .clickable { onOpenLeaveTab() },
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(18.dp),
                         color = JejakColors.SurfaceContainer
                     ) {
                         Column(
@@ -281,23 +279,18 @@ fun ParentHomeScreen(
             }
         }
 
-        if (!errorMsg.isNullOrBlank()) {
-            item {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(JejakColors.ErrorContainer)
-                        .padding(12.dp)
-                ) {
-                    Text(
-                        text = errorMsg!!,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = JejakColors.OnErrorContainer
-                    )
-                }
-            }
+        item {
+            TopTips(
+                text = errorMsg.orEmpty(),
+                visible = !errorMsg.isNullOrBlank(),
+                onClose = { errorMsg = null },
+                colors = TopTipsDefaults.topTipsColors(
+                    containerColor = JejakColors.ErrorContainer,
+                    titleColor = JejakColors.OnErrorContainer,
+                    contentColor = JejakColors.OnErrorContainer,
+                    closeIconColor = JejakColors.OnErrorContainer
+                )
+            )
         }
 
         item {
@@ -334,28 +327,13 @@ fun ParentHomeScreen(
             }
         } else if (attendance.isEmpty()) {
             item {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(24.dp),
-                    color = JejakColors.SurfaceContainer
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Text(
-                            text = "Belum ada catatan kehadiran",
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = JejakColors.OnSurface
-                        )
-                        Text(
-                            text = "Status muncul otomatis setelah guru melakukan scan atau pencatatan pada tanggal $dateStr.",
-                            fontSize = 11.5.sp,
-                            color = JejakColors.OnSurfaceVariant
-                        )
-                    }
-                }
+                EmptyState(
+                    title = "Belum ada catatan kehadiran",
+                    subtitle = "Status muncul otomatis setelah guru melakukan scan atau pencatatan pada tanggal $dateStr.",
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp)
+                )
             }
         } else {
             itemsIndexed(attendance, key = { _, it -> it.id }) { idx, item ->
@@ -422,13 +400,8 @@ fun ParentHomeScreen(
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .border(
-                            1.dp,
-                            if (info.isPinned) JejakColors.PrimaryBorderTint else JejakColors.CardHairline,
-                            RoundedCornerShape(16.dp)
-                        )
                         .clickable { onOpenInfoTab() },
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(24.dp),
                     color = if (info.isPinned) JejakColors.PrimaryContainer else JejakColors.SurfaceContainer
                 ) {
                     Column(
@@ -488,16 +461,15 @@ fun ParentHomeScreen(
         }
     }
 
-    if (showDatePicker) {
-        CouiDatePickerDialog(
-            initialDateIso = dateStr,
-            onDismiss = { showDatePicker = false },
-            onConfirm = { picked ->
-                dateStr = picked
-                showDatePicker = false
-            }
-        )
-    }
+    CouiDatePickerDialog(
+        show = showDatePicker,
+        initialDateIso = dateStr,
+        onDismiss = { showDatePicker = false },
+        onConfirm = { picked ->
+            dateStr = picked
+            showDatePicker = false
+        }
+    )
 }
 
 @Composable

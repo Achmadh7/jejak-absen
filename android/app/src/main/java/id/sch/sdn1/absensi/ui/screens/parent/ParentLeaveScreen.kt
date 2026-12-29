@@ -17,12 +17,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.EventNote
-import androidx.compose.material.icons.rounded.MedicalServices
 import androidx.compose.material.icons.rounded.Send
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -48,7 +45,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.sch.sdn1.absensi.data.model.LeaveRequestRecord
@@ -61,6 +57,10 @@ import id.sch.sdn1.absensi.ui.theme.JejakColors
 import id.sch.sdn1.absensi.ui.theme.LocalCouiBottomBarInset
 import id.sch.sdn1.absensi.util.AttendanceLabels
 import id.sch.sdn1.absensi.util.TimeUtils
+import io.github.suqi8.coui.kmp.basic.EmptyState
+import io.github.suqi8.coui.kmp.basic.SegmentButton
+import io.github.suqi8.coui.kmp.basic.TopTips
+import io.github.suqi8.coui.kmp.basic.TopTipsDefaults
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
@@ -153,56 +153,19 @@ fun ParentLeaveScreen(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(CircleShape)
-                            .background(JejakColors.SegmentedTrack)
-                            .padding(4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        listOf(
-                            Triple("S", "Sakit", Icons.Rounded.MedicalServices),
-                            Triple("I", "Izin", Icons.Rounded.EventNote)
-                        ).forEach { (code, label, icon) ->
-                            val selected = status == code
-                            val activeColor = if (code == "S") JejakColors.Sick else JejakColors.Permit
-                            Surface(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(38.dp)
-                                    .clip(CircleShape)
-                                    .clickable {
-                                        if (status != code) {
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        }
-                                        status = code
-                                    },
-                                shape = CircleShape,
-                                color = if (selected) JejakColors.SurfaceContainer else Color.Transparent,
-                                shadowElevation = if (selected) 1.dp else 0.dp
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Center
-                                ) {
-                                    Icon(
-                                        imageVector = icon,
-                                        contentDescription = null,
-                                        tint = if (selected) activeColor else JejakColors.OnSurfaceVariantStrong,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        text = label,
-                                        fontSize = 12.5.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (selected) activeColor else JejakColors.OnSurfaceVariantStrong
-                                    )
-                                }
+                    SegmentButton(
+                        items = listOf("Sakit", "Izin"),
+                        selectedIndex = if (status == "S") 0 else 1,
+                        onSelectedIndexChange = { idx ->
+                            val next = if (idx == 0) "S" else "I"
+                            if (status != next) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             }
-                        }
-                    }
+                            status = next
+                        },
+                        responsiveWidthEnabled = false,
+                        modifier = Modifier.fillMaxWidth()
+                    )
 
                     Row(
                         modifier = Modifier
@@ -252,29 +215,29 @@ fun ParentLeaveScreen(
                         )
                     )
 
-                    if (!notice.isNullOrBlank()) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(JejakColors.OkContainer)
-                                .padding(10.dp)
-                        ) {
-                            Text(notice!!, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = JejakColors.Ok)
-                        }
-                    }
+                    TopTips(
+                        text = notice.orEmpty(),
+                        visible = !notice.isNullOrBlank(),
+                        onClose = { notice = null },
+                        colors = TopTipsDefaults.topTipsColors(
+                            containerColor = JejakColors.OkContainer,
+                            titleColor = JejakColors.Ok,
+                            contentColor = JejakColors.Ok,
+                            closeIconColor = JejakColors.Ok
+                        )
+                    )
 
-                    if (!errorMsg.isNullOrBlank()) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(JejakColors.ErrorContainer)
-                                .padding(10.dp)
-                        ) {
-                            Text(errorMsg!!, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = JejakColors.OnErrorContainer)
-                        }
-                    }
+                    TopTips(
+                        text = errorMsg.orEmpty(),
+                        visible = !errorMsg.isNullOrBlank(),
+                        onClose = { errorMsg = null },
+                        colors = TopTipsDefaults.topTipsColors(
+                            containerColor = JejakColors.ErrorContainer,
+                            titleColor = JejakColors.OnErrorContainer,
+                            contentColor = JejakColors.OnErrorContainer,
+                            closeIconColor = JejakColors.OnErrorContainer
+                        )
+                    )
 
                     Button(
                         onClick = { submit() },
@@ -317,46 +280,21 @@ fun ParentLeaveScreen(
             }
         } else if (requests.isEmpty()) {
             item {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(24.dp),
-                    color = JejakColors.SurfaceContainer
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 22.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(JejakColors.Surface),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.CalendarMonth,
-                                contentDescription = null,
-                                tint = JejakColors.OnSurfaceVariant,
-                                modifier = Modifier.size(19.dp)
-                            )
-                        }
-                        Text(
-                            text = "Belum ada riwayat",
-                            fontSize = 12.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = JejakColors.OnSurfaceVariantStrong
-                        )
-                        Text(
-                            text = "Status persetujuan wali kelas akan tampil di sini.",
-                            fontSize = 11.5.sp,
-                            color = JejakColors.OnSurfaceVariant,
-                            textAlign = TextAlign.Center
+                EmptyState(
+                    title = "Belum ada riwayat",
+                    subtitle = "Status persetujuan wali kelas akan tampil di sini.",
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp),
+                    illustration = {
+                        Icon(
+                            imageVector = Icons.Rounded.CalendarMonth,
+                            contentDescription = null,
+                            tint = JejakColors.OnSurfaceVariant,
+                            modifier = Modifier.size(36.dp)
                         )
                     }
-                }
+                )
             }
         } else {
             items(requests, key = { it.id }) { req ->
@@ -414,14 +352,13 @@ fun ParentLeaveScreen(
         }
     }
 
-    if (showDatePicker) {
-        CouiDatePickerDialog(
-            initialDateIso = requestDate,
-            onDismiss = { showDatePicker = false },
-            onConfirm = { picked ->
-                requestDate = picked
-                showDatePicker = false
-            }
-        )
-    }
+    CouiDatePickerDialog(
+        show = showDatePicker,
+        initialDateIso = requestDate,
+        onDismiss = { showDatePicker = false },
+        onConfirm = { picked ->
+            requestDate = picked
+            showDatePicker = false
+        }
+    )
 }

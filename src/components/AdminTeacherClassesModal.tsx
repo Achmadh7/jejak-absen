@@ -2,6 +2,7 @@
 
 import { GraduationCap, Plus, Trash2, X } from "lucide-react";
 import React, { useEffect, useState } from "react";
+import { CouiSelect } from "@/components/CouiPrimitives";
 import { formatTeacherClassLabel } from "@/lib/attendance-rules";
 import { splitClassesByContext } from "@/lib/teacher-role-sync";
 import type {
@@ -287,21 +288,19 @@ export function AdminTeacherClassesModal({
               <label className="mb-1 block text-[11px] font-semibold text-[var(--md-on-surface-variant)]">
                 Kelas Sekolah
               </label>
-              <select
+              <CouiSelect
+                ariaLabel="Kelas Sekolah"
                 value={schoolClassId}
-                onChange={(e) => {
-                  setSchoolClassId(e.target.value);
+                onChange={(nextId) => {
+                  setSchoolClassId(nextId);
                   setConflictTeacherName(null);
                   setErrorMsg(null);
                 }}
-                className="jh-input text-xs"
-              >
-                {schoolClassesOverview.map((cls) => (
-                  <option key={cls.schoolClass.id} value={cls.schoolClass.id}>
-                    Kelas {cls.schoolClass.class_name}
-                  </option>
-                ))}
-              </select>
+                options={schoolClassesOverview.map((cls) => ({
+                  value: cls.schoolClass.id,
+                  label: `Kelas ${cls.schoolClass.class_name}`,
+                }))}
+              />
               {contextType === "HOMEROOM" &&
                 existingHomeroomHolder &&
                 existingHomeroomHolder.teacherId !== teacher.id && (
@@ -339,13 +338,13 @@ export function AdminTeacherClassesModal({
               <strong>Wali Kelas &amp; Bidang</strong> sesuai daftar di atas.
             </p>
 
-            <div className="flex flex-wrap items-center justify-end gap-2">
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">
               {conflictTeacherName && contextType === "HOMEROOM" && (
                 <button
                   type="button"
                   disabled={submitting}
                   onClick={() => submitAssignment(true)}
-                  className="min-h-[38px] rounded-full bg-amber-600 px-4 text-xs font-semibold text-white hover:bg-amber-700 disabled:opacity-50"
+                  className="min-h-[40px] w-full rounded-full bg-amber-600 px-4 text-xs font-semibold text-white hover:bg-amber-700 disabled:opacity-50 sm:w-auto"
                 >
                   {submitting
                     ? "Memindahkan..."
@@ -355,7 +354,7 @@ export function AdminTeacherClassesModal({
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[var(--md-primary)] px-4 text-xs font-semibold text-white disabled:opacity-50"
+                className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-full bg-[var(--md-primary)] px-5 text-xs font-semibold text-white disabled:opacity-50 sm:w-auto"
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 {submitting ? "Menyimpan..." : "Simpan Penugasan"}

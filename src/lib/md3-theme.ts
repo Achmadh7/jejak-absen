@@ -14,8 +14,6 @@ export type ThemePresetId =
 
 export type SurfaceMode = "light" | "dark" | "amoled";
 
-export type DarkStyle = "enhanced" | "medium" | "gentle";
-
 export interface ThemePresetDefinition {
   id: ThemePresetId;
   label: string;

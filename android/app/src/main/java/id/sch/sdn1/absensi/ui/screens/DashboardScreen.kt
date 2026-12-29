@@ -1,6 +1,5 @@
 package id.sch.sdn1.absensi.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -32,16 +31,12 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -77,6 +72,10 @@ import id.sch.sdn1.absensi.ui.theme.JejakColors
 import id.sch.sdn1.absensi.ui.theme.LocalCouiBottomBarInset
 import id.sch.sdn1.absensi.util.AttendanceLabels
 import id.sch.sdn1.absensi.util.TimeUtils
+import io.github.suqi8.coui.kmp.basic.Chip
+import io.github.suqi8.coui.kmp.basic.TopTips
+import io.github.suqi8.coui.kmp.basic.TopTipsDefaults
+import io.github.suqi8.coui.kmp.overlay.OverlayBottomSheet
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -188,49 +187,32 @@ fun DashboardScreen(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp + bottomInset),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        if (!toastMsg.isNullOrBlank()) {
-            item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(JejakColors.PrimaryContainer)
-                        .border(0.5.dp, JejakColors.PrimaryBorderTint, RoundedCornerShape(16.dp))
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = toastMsg!!,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = JejakColors.OnPrimaryContainer,
-                        modifier = Modifier.weight(1f)
-                    )
-                    TextButton(onClick = { toastMsg = null }) {
-                        Text("Tutup", fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
+        item {
+            TopTips(
+                text = toastMsg.orEmpty(),
+                visible = !toastMsg.isNullOrBlank(),
+                onClose = { toastMsg = null },
+                colors = TopTipsDefaults.topTipsColors(
+                    containerColor = JejakColors.PrimaryContainer,
+                    titleColor = JejakColors.OnPrimaryContainer,
+                    contentColor = JejakColors.OnPrimaryContainer,
+                    closeIconColor = JejakColors.OnPrimaryContainer
+                )
+            )
         }
 
-        if (!errorMsg.isNullOrBlank()) {
-            item {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(JejakColors.ErrorContainer)
-                        .padding(14.dp)
-                ) {
-                    Text(
-                        text = errorMsg!!,
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = JejakColors.OnErrorContainer
-                    )
-                }
-            }
+        item {
+            TopTips(
+                text = errorMsg.orEmpty(),
+                visible = !errorMsg.isNullOrBlank(),
+                onClose = { errorMsg = null },
+                colors = TopTipsDefaults.topTipsColors(
+                    containerColor = JejakColors.ErrorContainer,
+                    titleColor = JejakColors.OnErrorContainer,
+                    contentColor = JejakColors.OnErrorContainer,
+                    closeIconColor = JejakColors.OnErrorContainer
+                )
+            )
         }
 
         // Konsep D5: Bento Kompak & Avatar Cepat
@@ -377,9 +359,8 @@ fun DashboardScreen(
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .weight(1f)
-                            .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(16.dp)),
-                        shape = RoundedCornerShape(16.dp),
+                            .weight(1f),
+                        shape = RoundedCornerShape(18.dp),
                         color = JejakColors.SurfaceContainer
                     ) {
                         Column(
@@ -416,13 +397,15 @@ fun DashboardScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f)
-                            .border(
-                                1.dp,
-                                if (hasPending) Color(0xFFFCD34D) else JejakColors.OutlineVariant,
-                                RoundedCornerShape(16.dp)
+                            .then(
+                                if (hasPending) {
+                                    Modifier.border(0.5.dp, Color(0xFFFCD34D), RoundedCornerShape(18.dp))
+                                } else {
+                                    Modifier
+                                }
                             )
                             .clickable(enabled = hasPending) { leaveSheetOpen = true },
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(18.dp),
                         color = if (hasPending) JejakColors.WarningBg else JejakColors.SurfaceContainer
                     ) {
                         Column(
@@ -474,9 +457,8 @@ fun DashboardScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { classInfoSheetOpen = true },
-                    shape = RoundedCornerShape(16.dp),
-                    color = JejakColors.SurfaceContainer,
-                    border = BorderStroke(1.dp, JejakColors.OutlineVariant)
+                    shape = RoundedCornerShape(24.dp),
+                    color = JejakColors.SurfaceContainer
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
@@ -547,10 +529,8 @@ fun DashboardScreen(
         if (unrecordedStudents.isEmpty()) {
             item {
                 Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(16.dp)),
-                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp),
                     color = JejakColors.SurfaceContainer
                 ) {
                     Text(
@@ -575,12 +555,11 @@ fun DashboardScreen(
                         Surface(
                             modifier = Modifier
                                 .width(84.dp)
-                                .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(16.dp))
                                 .clickable {
                                     manualInitialStudent = stu
                                     manualSheetOpen = true
                                 },
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(18.dp),
                             color = JejakColors.SurfaceContainer
                         ) {
                             Column(
@@ -631,10 +610,8 @@ fun DashboardScreen(
         if (recordedEntries.isEmpty()) {
             item {
                 Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(16.dp)),
-                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp),
                     color = JejakColors.SurfaceContainer
                 ) {
                     Text(
@@ -650,10 +627,8 @@ fun DashboardScreen(
                 val timeText = TimeUtils.formatWibTime(log.recordedAt)
 
                 Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(16.dp)),
-                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp),
                     color = JejakColors.SurfaceContainer
                 ) {
                     Column(
@@ -720,41 +695,41 @@ fun DashboardScreen(
         }
     }
 
-    if (leaveSheetOpen) {
-        ModalBottomSheet(
-            onDismissRequest = { leaveSheetOpen = false },
-            containerColor = JejakColors.SurfaceContainer
-        ) {
-            LeaveReviewSheetContent(
-                requests = pendingLeaves,
-                onDecision = { reqId, action, note ->
-                    scope.launch {
-                        when (val res = repository.reviewLeaveRequest(reqId, action, note, classId)) {
-                            is RepoResult.Success -> {
-                                toastMsg = res.data
-                                pendingLeaves = pendingLeaves.filterNot { it.id == reqId }
-                                if (pendingLeaves.isEmpty()) leaveSheetOpen = false
-                                refreshTick++
-                            }
-                            is RepoResult.Error -> {
-                                errorMsg = res.message
-                            }
+    OverlayBottomSheet(
+        show = leaveSheetOpen,
+        showDragHandle = true,
+        onDismissRequest = { leaveSheetOpen = false }
+    ) {
+        LeaveReviewSheetContent(
+            requests = pendingLeaves,
+            onDecision = { reqId, action, note ->
+                scope.launch {
+                    when (val res = repository.reviewLeaveRequest(reqId, action, note, classId)) {
+                        is RepoResult.Success -> {
+                            toastMsg = res.data
+                            pendingLeaves = pendingLeaves.filterNot { it.id == reqId }
+                            if (pendingLeaves.isEmpty()) leaveSheetOpen = false
+                            refreshTick++
+                        }
+                        is RepoResult.Error -> {
+                            errorMsg = res.message
                         }
                     }
                 }
-            )
-        }
+            }
+        )
     }
 
-    if (classInfoSheetOpen && selectedClass != null) {
-        ModalBottomSheet(
-            onDismissRequest = { classInfoSheetOpen = false },
-            containerColor = JejakColors.SurfaceContainer
-        ) {
+    OverlayBottomSheet(
+        show = classInfoSheetOpen && selectedClass != null,
+        showDragHandle = true,
+        onDismissRequest = { classInfoSheetOpen = false }
+    ) {
+        selectedClass?.let { cls ->
             ClassInfoSheetContent(
                 repository = repository,
                 teacherId = teacher.id,
-                targetClass = selectedClass,
+                targetClass = cls,
                 onSentSuccess = { msg ->
                     toastMsg = msg
                 }
@@ -762,39 +737,38 @@ fun DashboardScreen(
         }
     }
 
-    if (showDatePicker) {
-        CouiDatePickerDialog(
-            initialDateIso = dateStr,
-            onDismiss = { showDatePicker = false },
-            onConfirm = { picked ->
-                dateStr = picked
-                showDatePicker = false
-            }
-        )
-    }
+    CouiDatePickerDialog(
+        show = showDatePicker,
+        initialDateIso = dateStr,
+        onDismiss = { showDatePicker = false },
+        onConfirm = { picked ->
+            dateStr = picked
+            showDatePicker = false
+        }
+    )
 
-    if (manualSheetOpen && selectedClass != null) {
-        ManualAttendanceBottomSheet(
-            students = students,
-            initialStudent = manualInitialStudent,
-            onDismiss = { manualSheetOpen = false },
-            onSubmit = { studentId, status, note ->
-                scope.launch {
-                    when (val res = repository.saveManual(selectedClass.id, studentId, status, note, dateStr)) {
-                        is RepoResult.Success -> {
-                            manualSheetOpen = false
-                            toastMsg = res.data.message
-                            refreshTick++
-                        }
-                        is RepoResult.Error -> {
-                            errorMsg = res.message
-                            manualSheetOpen = false
-                        }
+    ManualAttendanceBottomSheet(
+        show = manualSheetOpen && selectedClass != null,
+        students = students,
+        initialStudent = manualInitialStudent,
+        onDismiss = { manualSheetOpen = false },
+        onSubmit = { studentId, status, note ->
+            val targetClass = selectedClass ?: return@ManualAttendanceBottomSheet
+            scope.launch {
+                when (val res = repository.saveManual(targetClass.id, studentId, status, note, dateStr)) {
+                    is RepoResult.Success -> {
+                        manualSheetOpen = false
+                        toastMsg = res.data.message
+                        refreshTick++
+                    }
+                    is RepoResult.Error -> {
+                        errorMsg = res.message
+                        manualSheetOpen = false
                     }
                 }
             }
-        )
-    }
+        }
+    )
 }
 
 @Composable
@@ -846,27 +820,30 @@ fun AttendanceStatusBadge(status: String) {
     StatusPillBadge(AttendanceLabels.labelOf(status), bg, fg)
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ManualAttendanceBottomSheet(
+    show: Boolean,
     students: List<StudentRecord>,
     initialStudent: StudentRecord?,
     onDismiss: () -> Unit,
     onSubmit: (studentId: String, status: String, note: String) -> Unit
 ) {
-    var selectedStudent by remember { mutableStateOf(initialStudent ?: students.firstOrNull()) }
-    var selectedStatus by remember { mutableStateOf("S") }
-    var note by remember { mutableStateOf("") }
-    var validationError by remember { mutableStateOf<String?>(null) }
+    var selectedStudent by remember(show, initialStudent, students) {
+        mutableStateOf(initialStudent ?: students.firstOrNull())
+    }
+    var selectedStatus by remember(show) { mutableStateOf("S") }
+    var note by remember(show) { mutableStateOf("") }
+    var validationError by remember(show) { mutableStateOf<String?>(null) }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        containerColor = JejakColors.SurfaceContainer
+    OverlayBottomSheet(
+        show = show,
+        showDragHandle = true,
+        onDismissRequest = onDismiss
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp)
+                .padding(horizontal = 24.dp)
                 .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -926,14 +903,10 @@ private fun ManualAttendanceBottomSheet(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 listOf("H" to "Hadir", "S" to "Sakit", "I" to "Izin", "A" to "Alpa").forEach { (code, label) ->
-                    FilterChip(
+                    Chip(
                         selected = selectedStatus == code,
                         onClick = { selectedStatus = code },
-                        label = { Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = JejakColors.PrimaryContainer,
-                            selectedLabelColor = JejakColors.OnPrimaryContainer
-                        )
+                        label = label
                     )
                 }
             }
@@ -998,7 +971,7 @@ private fun LeaveReviewSheetContent(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 24.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Text(

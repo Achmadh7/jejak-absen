@@ -4,7 +4,6 @@ import {
   ArrowRightLeft,
   BarChart3,
   BookOpen,
-  Calendar,
   Database,
   Eye,
   FileSpreadsheet,
@@ -33,6 +32,12 @@ import {
   AdminTeacherListSkeleton,
 } from "@/components/AdminSkeletons";
 import { SegmentedClipTabs } from "@/components/SegmentedClipTabs";
+import {
+  CouiDatePicker,
+  CouiEmptyState,
+  CouiSelect,
+  CouiTopTips,
+} from "@/components/CouiPrimitives";
 import {
   AdminStudentModal,
   type AdminStudentModalMode,
@@ -722,16 +727,13 @@ export default function AdminDashboardPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <label className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 py-1 text-xs font-semibold">
-                <Calendar className="h-3.5 w-3.5 shrink-0 text-[var(--md-primary)]" />
-                <span className="sr-only">Pilih tanggal rekap</span>
-                <input
-                  type="date"
-                  value={dateStr}
-                  onChange={(e) => handleDateChange(e.target.value)}
-                  className="bg-transparent text-xs font-semibold outline-none"
-                />
-              </label>
+              <CouiDatePicker
+                value={dateStr}
+                onChange={handleDateChange}
+                ariaLabel="Pilih tanggal rekap"
+                compact
+                align="right"
+              />
 
               <LiveClock />
             </div>
@@ -753,15 +755,21 @@ export default function AdminDashboardPage() {
           </p>
 
             {notice && (
-              <div className="mt-4 rounded-2xl border border-[var(--jh-ok-line)] bg-[var(--jh-ok-bg)] px-4 py-3 text-sm text-[var(--jh-ok-fg)]">
-                {notice}
-              </div>
+              <CouiTopTips
+                tone="ok"
+                message={notice}
+                onClose={() => setNotice(null)}
+                className="mt-4"
+              />
             )}
 
             {errorMsg && (
-              <div className="mt-4 rounded-2xl border border-[var(--jh-danger-line)] bg-[var(--jh-danger-bg)] px-4 py-3 text-sm text-[var(--jh-danger-fg)]">
-                {errorMsg}
-              </div>
+              <CouiTopTips
+                tone="danger"
+                message={errorMsg}
+                onClose={() => setErrorMsg(null)}
+                className="mt-4"
+              />
             )}
 
             <div
@@ -1109,36 +1117,29 @@ export default function AdminDashboardPage() {
 
               {/* Full-Width Attendance Detail Panel */}
               {(overview?.teachers.length ?? 0) === 0 && !loading ? (
-                <div className="rounded-[24px] border border-dashed border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-6 py-14 text-center">
-                  <div className="mx-auto grid h-11 w-11 place-items-center rounded-xl bg-[#EAF1FF] text-[#2A6DF4]">
-                    <Users className="h-5 w-5" aria-hidden="true" />
-                  </div>
-                  <p className="mt-3.5 text-sm font-bold text-[var(--md-on-surface)]">
-                    Belum ada akun guru terdaftar
-                  </p>
-                  <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-[var(--md-on-surface-variant)]">
-                    Guru mendaftar mandiri lewat aplikasi Android Jejak Absen memakai kode pendaftaran sekolah. Setelah aktif, rekaman scan dan input manual mereka tampil otomatis di sini.
-                  </p>
-                </div>
+                <CouiEmptyState
+                  icon={<Users className="h-5 w-5" aria-hidden="true" />}
+                  title="Belum ada akun guru terdaftar"
+                  description="Guru mendaftar mandiri lewat aplikasi Android Jejak Absen memakai kode pendaftaran sekolah. Setelah aktif, rekaman scan dan input manual mereka tampil otomatis di sini."
+                />
               ) : filteredTeachers.length === 0 && !loading ? (
-                <div className="rounded-[24px] border border-dashed border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-6 py-12 text-center">
-                  <p className="text-sm font-bold text-[var(--md-on-surface)]">
-                    Tidak ada guru yang cocok dengan filter
-                  </p>
-                  <p className="mt-1 text-xs text-[var(--md-on-surface-variant)]">
-                    Coba ubah kategori peran atau kosongkan kata kunci pencarian.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setRoleFilter("ALL");
-                      setTeacherQuery("");
-                    }}
-                    className="jh-press mt-4 inline-flex min-h-[36px] items-center rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-4 text-xs font-semibold text-[var(--md-on-surface)] hover:border-[#2A6DF4] hover:text-[#2A6DF4]"
-                  >
-                    Reset Filter
-                  </button>
-                </div>
+                <CouiEmptyState
+                  icon={<Search className="h-5 w-5" aria-hidden="true" />}
+                  title="Tidak ada guru yang cocok dengan filter"
+                  description="Coba ubah kategori peran atau kosongkan kata kunci pencarian."
+                  action={
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRoleFilter("ALL");
+                        setTeacherQuery("");
+                      }}
+                      className="jh-press inline-flex min-h-[38px] items-center rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-5 text-xs font-semibold text-[var(--md-on-surface)] hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
+                    >
+                      Reset Filter
+                    </button>
+                  }
+                />
               ) : (
                 <div className="md3-card min-w-0 p-4 sm:p-5">
                   {!selectedTeacherItem ? (
@@ -1714,7 +1715,7 @@ export default function AdminDashboardPage() {
                     </div>
 
                     {showInactiveStudents && (
-                      <div className="mt-4 rounded-2xl border border-dashed border-[var(--md-outline-variant)] bg-[var(--md-surface)] p-4">
+                      <div className="mt-4 rounded-[20px] bg-[var(--md-surface)] p-4">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div>
                             <h4 className="text-xs font-bold uppercase tracking-[0.08em] text-[var(--md-on-surface-variant)]">
@@ -1802,9 +1803,9 @@ export default function AdminDashboardPage() {
                 teacherExcelUrl && teacherPdfUrl
               );
               const primaryActionClass =
-                "inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[var(--md-primary)] px-4 text-xs font-semibold text-[var(--md-on-primary)] whitespace-nowrap transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-primary)] focus-visible:ring-offset-2 sm:flex-none";
+                "inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-full bg-[var(--md-primary)] px-4 text-xs font-semibold text-[var(--md-on-primary)] whitespace-nowrap transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-primary)] focus-visible:ring-offset-2 sm:flex-none";
               const secondaryActionClass =
-                "inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-4 text-xs font-semibold text-[var(--md-on-surface)] whitespace-nowrap transition hover:border-[var(--md-primary)] hover:text-[var(--md-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-primary)] focus-visible:ring-offset-2 sm:flex-none";
+                "inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-4 text-xs font-semibold text-[var(--md-on-surface)] whitespace-nowrap transition hover:border-[var(--md-primary)] hover:text-[var(--md-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-primary)] focus-visible:ring-offset-2 sm:flex-none";
 
               return (
                 <section className="mt-5 md3-card divide-y divide-[var(--md-outline-variant)] overflow-hidden">
@@ -1873,12 +1874,13 @@ export default function AdminDashboardPage() {
                             >
                               Guru
                             </label>
-                            <select
+                            <CouiSelect
                               id="export-teacher-select"
+                              ariaLabel="Pilih guru untuk ekspor"
                               value={hasTeachers ? selectedTeacherId : ""}
                               disabled={!hasTeachers}
-                              onChange={(e) => {
-                                const nextId = e.target.value;
+                              placeholder="Belum ada guru terdaftar"
+                              onChange={(nextId) => {
                                 const found = overview?.teachers.find(
                                   (t) => t.teacher.id === nextId
                                 );
@@ -1887,21 +1889,11 @@ export default function AdminDashboardPage() {
                                   found?.classes[0]?.teacherClass.id ?? ""
                                 );
                               }}
-                              className="min-h-[40px] w-full rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3 text-xs font-semibold text-[var(--md-on-surface)] outline-none transition focus-visible:ring-2 focus-visible:ring-[var(--md-primary)] focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:font-normal disabled:text-[#94A3B8]"
-                            >
-                              {!hasTeachers ? (
-                                <option value="">Belum ada guru terdaftar</option>
-                              ) : (
-                                (overview?.teachers ?? []).map((item) => (
-                                  <option
-                                    key={item.teacher.id}
-                                    value={item.teacher.id}
-                                  >
-                                    {item.teacher.name}
-                                  </option>
-                                ))
-                              )}
-                            </select>
+                              options={(overview?.teachers ?? []).map((item) => ({
+                                value: item.teacher.id,
+                                label: item.teacher.name,
+                              }))}
+                            />
                           </div>
 
                           <div>
@@ -1911,64 +1903,36 @@ export default function AdminDashboardPage() {
                             >
                               Kelas / Bidang
                             </label>
-                            <select
+                            <CouiSelect
                               id="export-class-select"
+                              ariaLabel="Pilih kelas atau bidang untuk ekspor"
                               value={hasTeacherClasses ? selectedClassId : ""}
                               disabled={!hasTeacherClasses}
-                              onChange={(e) => setSelectedClassId(e.target.value)}
-                              className="min-h-[40px] w-full rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3 text-xs font-semibold text-[var(--md-on-surface)] outline-none transition focus-visible:ring-2 focus-visible:ring-[var(--md-primary)] focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:font-normal disabled:text-[#94A3B8]"
-                            >
-                              {!hasTeacherClasses ? (
-                                <option value="">Belum ada kelas</option>
-                              ) : (
-                                (() => {
-                                  const grouped = splitClassesByContext(
-                                    (selectedTeacherItem?.classes ?? []).map(
-                                      (c) => ({
-                                        ...c,
-                                        context_type: c.teacherClass.context_type,
-                                      })
-                                    )
-                                  );
-                                  return (
-                                    <>
-                                      {grouped.homeroom.length > 0 && (
-                                        <optgroup label="Wali Kelas">
-                                          {grouped.homeroom.map(
-                                            ({ teacherClass }) => (
-                                              <option
-                                                key={teacherClass.id}
-                                                value={teacherClass.id}
-                                              >
-                                                {formatTeacherClassLabel(
-                                                  teacherClass
-                                                )}
-                                              </option>
-                                            )
-                                          )}
-                                        </optgroup>
-                                      )}
-                                      {grouped.subject.length > 0 && (
-                                        <optgroup label="Guru Bidang">
-                                          {grouped.subject.map(
-                                            ({ teacherClass }) => (
-                                              <option
-                                                key={teacherClass.id}
-                                                value={teacherClass.id}
-                                              >
-                                                {formatTeacherClassLabel(
-                                                  teacherClass
-                                                )}
-                                              </option>
-                                            )
-                                          )}
-                                        </optgroup>
-                                      )}
-                                    </>
-                                  );
-                                })()
-                              )}
-                            </select>
+                              placeholder="Belum ada kelas"
+                              onChange={setSelectedClassId}
+                              options={(() => {
+                                const grouped = splitClassesByContext(
+                                  (selectedTeacherItem?.classes ?? []).map(
+                                    (c) => ({
+                                      ...c,
+                                      context_type: c.teacherClass.context_type,
+                                    })
+                                  )
+                                );
+                                return [
+                                  ...grouped.homeroom.map(({ teacherClass }) => ({
+                                    value: teacherClass.id,
+                                    label: formatTeacherClassLabel(teacherClass),
+                                    group: "Wali Kelas",
+                                  })),
+                                  ...grouped.subject.map(({ teacherClass }) => ({
+                                    value: teacherClass.id,
+                                    label: formatTeacherClassLabel(teacherClass),
+                                    group: "Guru Bidang",
+                                  })),
+                                ];
+                              })()}
+                            />
                           </div>
                         </div>
                       </div>

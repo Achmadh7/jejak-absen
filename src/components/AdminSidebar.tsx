@@ -6,19 +6,14 @@ import {
   GraduationCap,
   KeyRound,
   LogOut,
-  Monitor,
-  Moon,
   PanelLeftClose,
   PanelLeftOpen,
   ShieldCheck,
-  Sun,
   Users,
   UsersRound,
   X,
 } from "lucide-react";
 import React, { useEffect, useRef } from "react";
-import { useLegadoTheme } from "@/components/LegadoThemeProvider";
-import type { DarkStyle } from "@/lib/md3-theme";
 
 export type AdminNavKey =
   | "overview"
@@ -120,20 +115,20 @@ function SidebarContent({
   showCollapseToggle: boolean;
 }) {
   const initial = (username || fullName || "A").charAt(0).toUpperCase();
-  const { themePreference, setThemePreference, surfaceMode, darkStyle, setDarkStyle } =
-    useLegadoTheme();
 
   return (
     <div className="flex h-full flex-col justify-between">
       {/* Top: Brand + Navigation */}
       <div className="min-h-0 flex-1 overflow-y-auto p-3">
         <div
-          className={`mb-3 flex items-center border-b border-[var(--md-outline-variant)] pb-3 ${
-            collapsed ? "justify-center" : "justify-between gap-2 px-1"
+          className={`mb-3 flex border-b border-[var(--md-outline-variant)] pb-3 ${
+            collapsed
+              ? "flex-col items-center gap-2"
+              : "items-center justify-between gap-2 px-1"
           }`}
         >
           <div className="flex min-w-0 items-center gap-2.5">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#2A6DF4] text-white shadow-[0_2px_8px_-2px_rgba(42,109,244,0.45)]">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[var(--md-primary)] text-white shadow-[0_2px_8px_-2px_rgba(42,109,244,0.45)]">
               <ShieldCheck className="h-[18px] w-[18px]" aria-hidden="true" />
             </span>
             {!collapsed && (
@@ -148,12 +143,27 @@ function SidebarContent({
             )}
           </div>
 
-          {!showCollapseToggle && (
+          {showCollapseToggle ? (
+            <button
+              type="button"
+              onClick={onToggleCollapse}
+              aria-expanded={!collapsed}
+              aria-label={collapsed ? "Perluas sidebar" : "Ciutkan sidebar"}
+              title={collapsed ? "Perluas sidebar" : "Ciutkan sidebar"}
+              className="jh-press grid h-9 w-9 shrink-0 place-items-center rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[var(--md-on-surface-variant)] hover:text-[var(--md-on-surface)]"
+            >
+              {collapsed ? (
+                <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
+          ) : (
             <button
               type="button"
               onClick={onCloseMobile}
               aria-label="Tutup menu navigasi"
-              className="jh-press grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[var(--md-on-surface-variant)] hover:text-[var(--md-on-surface)]"
+              className="jh-press grid h-9 w-9 shrink-0 place-items-center rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[var(--md-on-surface-variant)] hover:text-[var(--md-on-surface)]"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -221,111 +231,8 @@ function SidebarContent({
         </nav>
       </div>
 
-      {/* Bottom: Theme switcher + Collapse toggle + Admin account block */}
-      <div className="space-y-2 border-t border-[var(--md-outline-variant)] p-3">
-        {!collapsed ? (
-          <div className="space-y-1.5 rounded-2xl border border-[var(--coui-glass-border)] bg-[var(--md-surface)] p-1.5">
-            <div className="grid grid-cols-3 gap-1" role="group" aria-label="Mode tampilan">
-              {(
-                [
-                  { id: "light", label: "Terang", Icon: Sun },
-                  { id: "system", label: "Sistem", Icon: Monitor },
-                  { id: "dark", label: "Gelap", Icon: Moon },
-                ] as const
-              ).map(({ id, label, Icon }) => {
-                const active = themePreference === id;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => setThemePreference(id)}
-                    aria-pressed={active}
-                    className={`inline-flex min-h-[28px] items-center justify-center gap-1 rounded-full px-1.5 text-[10.5px] font-semibold transition ${
-                      active
-                        ? "bg-[var(--md-surface-container)] text-[var(--md-primary)] shadow-sm"
-                        : "text-[var(--md-on-surface-variant)] hover:text-[var(--md-on-surface)]"
-                    }`}
-                  >
-                    <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
-                    <span>{label}</span>
-                  </button>
-                );
-              })}
-            </div>
-            {surfaceMode === "dark" && (
-              <div className="grid grid-cols-3 gap-1 px-0.5" role="group" aria-label="Gaya gelap COUI">
-                {(
-                  [
-                    { id: "enhanced", label: "Pekat" },
-                    { id: "medium", label: "Sedang" },
-                    { id: "gentle", label: "Lembut" },
-                  ] as ReadonlyArray<{ id: DarkStyle; label: string }>
-                ).map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => setDarkStyle(opt.id)}
-                    aria-pressed={darkStyle === opt.id}
-                    className={`rounded-full py-1 text-[10px] font-semibold transition ${
-                      darkStyle === opt.id
-                        ? "bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)]"
-                        : "text-[var(--md-on-surface-variant)] hover:text-[var(--md-on-surface)]"
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() =>
-              setThemePreference(
-                themePreference === "system"
-                  ? "dark"
-                  : themePreference === "dark"
-                    ? "light"
-                    : "system"
-              )
-            }
-            title={`Tema: ${themePreference}`}
-            aria-label={`Ubah tema tampilan (saat ini: ${themePreference})`}
-            className="jh-press flex min-h-[36px] w-full items-center justify-center rounded-full text-[var(--md-on-surface-variant)] hover:bg-[var(--md-surface)] hover:text-[var(--md-on-surface)]"
-          >
-            {themePreference === "dark" ? (
-              <Moon className="h-4 w-4" aria-hidden="true" />
-            ) : themePreference === "light" ? (
-              <Sun className="h-4 w-4" aria-hidden="true" />
-            ) : (
-              <Monitor className="h-4 w-4" aria-hidden="true" />
-            )}
-          </button>
-        )}
-
-        {showCollapseToggle && (
-          <button
-            type="button"
-            onClick={onToggleCollapse}
-            aria-expanded={!collapsed}
-            aria-label={collapsed ? "Perluas sidebar" : "Ciutkan sidebar"}
-            title={collapsed ? "Perluas sidebar" : "Ciutkan sidebar"}
-            className={`jh-press flex min-h-[36px] w-full items-center rounded-xl text-xs font-medium text-[var(--md-on-surface-variant)] hover:bg-[var(--md-surface)] hover:text-[var(--md-on-surface)] ${
-              collapsed ? "justify-center px-0" : "gap-2 px-3"
-            }`}
-          >
-            {collapsed ? (
-              <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
-            ) : (
-              <>
-                <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
-                <span>Ciutkan sidebar</span>
-              </>
-            )}
-          </button>
-        )}
-
+      {/* Bottom: Admin account block */}
+      <div className="border-t border-[var(--md-outline-variant)] p-3">
         <div
           className={`rounded-2xl border border-[var(--coui-glass-border)] bg-[var(--md-surface)] ${
             collapsed ? "p-2 text-center" : "p-2.5"

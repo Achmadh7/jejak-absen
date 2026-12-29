@@ -27,7 +27,7 @@ export function SegmentedClipTabs<T extends string>({
   activeKey,
   onChange,
   ariaLabel,
-  variant = "segmented",
+  variant = "pill",
   className = "",
   buttonClassName = "",
 }: SegmentedClipTabsProps<T>) {
@@ -36,16 +36,13 @@ export function SegmentedClipTabs<T extends string>({
   const [clipPath, setClipPath] = useState<string>("inset(0 100% 0 0)");
   const [hasMeasured, setHasMeasured] = useState(false);
 
-  const radius = variant === "pill" ? "999px" : "8px";
-  const trackClasses =
-    variant === "pill"
-      ? "rounded-full bg-[#EEF1F6] p-1"
-      : "rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] p-1";
-  const activeLayerRadius = variant === "pill" ? "rounded-full" : "rounded-lg";
+  const radius = variant === "pill" ? "999px" : "999px";
+  const trackClasses = "rounded-full bg-[var(--md-secondary-container)] p-1";
+  const activeLayerRadius = "rounded-full";
   const btnPadding =
     variant === "pill"
       ? "min-h-[36px] rounded-full px-3 xl:px-3.5"
-      : "min-h-[36px] rounded-lg px-3.5";
+      : "min-h-[36px] rounded-full px-3.5";
 
   const updateClip = useCallback(() => {
     const container = containerRef.current;
@@ -113,7 +110,7 @@ export function SegmentedClipTabs<T extends string>({
       {/* Active overlay clipped precisely to the selected tab */}
       <div
         aria-hidden="true"
-        className={`jh-clip-tabs-active pointer-events-none absolute inset-1 z-20 flex items-center gap-0.5 bg-[#2A6DF4] text-white shadow-[0_2px_8px_-2px_rgba(42,109,244,0.4)] ${activeLayerRadius}`}
+        className={`jh-clip-tabs-active pointer-events-none absolute inset-1 z-20 flex items-center gap-0.5 bg-[var(--md-primary)] text-white shadow-[0_2px_8px_-2px_rgba(42,109,244,0.4)] ${activeLayerRadius}`}
         style={{
           clipPath,
           transition: hasMeasured ? undefined : "none",

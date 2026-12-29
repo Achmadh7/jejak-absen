@@ -26,7 +26,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.Inbox
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -45,7 +44,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -59,6 +57,10 @@ import id.sch.sdn1.absensi.ui.screens.announcementCategoryStyle
 import id.sch.sdn1.absensi.ui.theme.JejakColors
 import id.sch.sdn1.absensi.ui.theme.LocalCouiBottomBarInset
 import id.sch.sdn1.absensi.util.WhatsAppHelper
+import io.github.suqi8.coui.kmp.basic.Chip
+import io.github.suqi8.coui.kmp.basic.EmptyState
+import io.github.suqi8.coui.kmp.basic.TopTips
+import io.github.suqi8.coui.kmp.basic.TopTipsDefaults
 
 private fun contactInitials(name: String): String {
     val parts = name.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
@@ -144,18 +146,18 @@ fun ParentInfoScreen(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp + bottomInset),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        if (!errorMsg.isNullOrBlank()) {
-            item {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(JejakColors.ErrorContainer)
-                        .padding(12.dp)
-                ) {
-                    Text(errorMsg!!, fontSize = 12.sp, color = JejakColors.OnErrorContainer)
-                }
-            }
+        item {
+            TopTips(
+                text = errorMsg.orEmpty(),
+                visible = !errorMsg.isNullOrBlank(),
+                onClose = { errorMsg = null },
+                colors = TopTipsDefaults.topTipsColors(
+                    containerColor = JejakColors.ErrorContainer,
+                    titleColor = JejakColors.OnErrorContainer,
+                    contentColor = JejakColors.OnErrorContainer,
+                    closeIconColor = JejakColors.OnErrorContainer
+                )
+            )
         }
 
         if (loading && teachers.isEmpty() && announcements.isEmpty()) {
@@ -372,90 +374,36 @@ fun ParentInfoScreen(
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf("ALL" to "Semua", "TUGAS" to "Tugas", "INFO" to "Info").forEach { (key, label) ->
-                    val active = infoFilter == key
-                    Box(
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .border(
-                                1.dp,
-                                if (active) JejakColors.PrimaryBorderTint else JejakColors.OutlineVariant,
-                                CircleShape
-                            )
-                            .background(if (active) JejakColors.PrimaryContainer else JejakColors.SurfaceContainer)
-                            .clickable { infoFilter = key }
-                            .padding(horizontal = 13.dp, vertical = 6.dp)
-                    ) {
-                        Text(
-                            text = label,
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (active) JejakColors.OnPrimaryContainer else JejakColors.OnSurfaceVariantStrong
-                        )
-                    }
+                    Chip(
+                        selected = infoFilter == key,
+                        onClick = { infoFilter = key },
+                        label = label
+                    )
                 }
             }
         }
 
         if (filteredAnnouncements.isEmpty() && !loading) {
             item {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(24.dp),
-                    color = JejakColors.SurfaceContainer
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 22.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(JejakColors.Surface),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Inbox,
-                                contentDescription = null,
-                                tint = JejakColors.OnSurfaceVariant,
-                                modifier = Modifier.size(19.dp)
-                            )
-                        }
-                        Text(
-                            text = when (infoFilter) {
-                                "TUGAS" -> "Belum ada tugas kelas"
-                                "INFO" -> "Belum ada pengumuman sekolah"
-                                else -> "Belum ada pengumuman"
-                            },
-                            fontSize = 12.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = JejakColors.OnSurfaceVariantStrong
-                        )
-                        Text(
-                            text = "Tugas atau info baru dari guru kelas ${student.className} akan muncul di sini.",
-                            fontSize = 11.5.sp,
-                            color = JejakColors.OnSurfaceVariant,
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                }
+                EmptyState(
+                    title = when (infoFilter) {
+                        "TUGAS" -> "Belum ada tugas kelas"
+                        "INFO" -> "Belum ada pengumuman sekolah"
+                        else -> "Belum ada pengumuman"
+                    },
+                    subtitle = "Tugas atau info baru dari guru kelas ${student.className} akan muncul di sini.",
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp)
+                )
             }
         } else {
             items(filteredAnnouncements, key = { it.id }) { info ->
                 val (catBg, catFg, catLabel) = announcementCategoryStyle(info.category)
 
                 Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .border(
-                            1.dp,
-                            if (info.isPinned) JejakColors.PrimaryBorderTint else JejakColors.OutlineVariant,
-                            RoundedCornerShape(18.dp)
-                        ),
-                    shape = RoundedCornerShape(18.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp),
                     color = if (info.isPinned) JejakColors.PrimaryContainer else JejakColors.SurfaceContainer
                 ) {
                     Column(

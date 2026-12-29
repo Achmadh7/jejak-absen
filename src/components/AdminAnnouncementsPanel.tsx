@@ -2,6 +2,13 @@
 
 import { Megaphone, Pin, Plus, Trash2 } from "lucide-react";
 import React, { useCallback, useEffect, useState } from "react";
+import {
+  CouiDatePicker,
+  CouiEmptyState,
+  CouiSelect,
+  CouiSwitch,
+  CouiTopTips,
+} from "@/components/CouiPrimitives";
 import type {
   SchoolAnnouncement,
   SchoolAnnouncementCategory,
@@ -196,40 +203,38 @@ export function AdminAnnouncementsPanel({
               placeholder="Judul pengumuman..."
               className="jh-input text-xs sm:col-span-2"
             />
-            <select
+            <CouiSelect
+              ariaLabel="Kategori pengumuman"
               value={category}
-              onChange={(e) =>
-                setCategory(e.target.value as SchoolAnnouncementCategory)
-              }
-              className="jh-input text-xs"
-            >
-              {(Object.keys(CATEGORY_LABELS) as SchoolAnnouncementCategory[]).map(
-                (key) => (
-                  <option key={key} value={key}>
-                    Kategori: {CATEGORY_LABELS[key]}
-                  </option>
-                )
+              onChange={(val) => setCategory(val as SchoolAnnouncementCategory)}
+              options={(Object.keys(CATEGORY_LABELS) as SchoolAnnouncementCategory[]).map(
+                (key) => ({
+                  value: key,
+                  label: `Kategori: ${CATEGORY_LABELS[key]}`,
+                })
               )}
-            </select>
-            <select
+            />
+            <CouiSelect
+              ariaLabel="Target kelas pengumuman"
               value={targetClassId}
-              onChange={(e) => setTargetClassId(e.target.value)}
-              className="jh-input text-xs"
-            >
-              <option value="">Target: Semua Kelas</option>
-              {schoolClasses.map((sc) => (
-                <option key={sc.id} value={sc.id}>
-                  Khusus Kelas {sc.class_name}
-                </option>
-              ))}
-            </select>
+              onChange={setTargetClassId}
+              options={[
+                { value: "", label: "Target: Semua Kelas" },
+                ...schoolClasses.map((sc) => ({
+                  value: sc.id,
+                  label: `Khusus Kelas ${sc.class_name}`,
+                })),
+              ]}
+            />
             {category === "TUGAS" && (
-              <input
-                type="date"
+              <CouiDatePicker
                 value={dueDate}
-                onChange={(e) => setDueDate(e.target.value)}
-                aria-label="Tanggal tenggat tugas"
-                className="jh-input text-xs sm:col-span-2"
+                onChange={setDueDate}
+                placeholder="Tanggal tenggat tugas (opsional)"
+                ariaLabel="Tanggal tenggat tugas"
+                allowClear
+                align="left"
+                className="w-full sm:col-span-2"
               />
             )}
           </div>
@@ -244,15 +249,12 @@ export function AdminAnnouncementsPanel({
             className="jh-input min-h-[84px] py-2.5 text-xs"
           />
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <label className="inline-flex items-center gap-2 text-xs font-medium text-[var(--md-on-surface-variant)]">
-              <input
-                type="checkbox"
-                checked={isPinned}
-                onChange={(e) => setIsPinned(e.target.checked)}
-                className="h-4 w-4 rounded accent-[var(--md-primary)]"
-              />
-              Sematkan di paling atas
-            </label>
+            <CouiSwitch
+              id="announcement-pin-switch"
+              checked={isPinned}
+              onChange={setIsPinned}
+              label="Sematkan di paling atas"
+            />
             <button
               type="submit"
               disabled={submitting}
@@ -265,9 +267,7 @@ export function AdminAnnouncementsPanel({
       )}
 
       {errorMsg && (
-        <div className="rounded-xl border border-[var(--jh-danger-line)] bg-[var(--jh-danger-bg)] px-3 py-2 text-xs font-semibold text-[var(--jh-danger-fg)]">
-          {errorMsg}
-        </div>
+        <CouiTopTips tone="danger" message={errorMsg} onClose={() => setErrorMsg(null)} />
       )}
 
       {loading ? (
@@ -275,9 +275,12 @@ export function AdminAnnouncementsPanel({
           Memuat pengumuman...
         </p>
       ) : items.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[var(--md-outline-variant)] bg-[var(--md-surface)] p-5 text-center text-xs text-[var(--md-on-surface-variant)]">
-          Belum ada pengumuman sekolah yang diterbitkan.
-        </div>
+        <CouiEmptyState
+          icon={<Megaphone className="h-5 w-5" aria-hidden="true" />}
+          title="Belum ada pengumuman sekolah"
+          description="Terbitkan info, kegiatan, atau tugas baru untuk ditampilkan di aplikasi wali murid."
+          className="bg-[var(--md-surface)] py-8 shadow-none"
+        />
       ) : (
         <div className="grid gap-2.5">
           {items.map((item) => (
@@ -288,12 +291,12 @@ export function AdminAnnouncementsPanel({
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span
-                    className={`inline-flex rounded-md border px-2 py-0.5 text-[10px] font-semibold ${CATEGORY_STYLES[item.category]}`}
+                    className={`inline-flex rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${CATEGORY_STYLES[item.category]}`}
                   >
                     {CATEGORY_LABELS[item.category]}
                   </span>
                   {item.is_pinned && (
-                    <span className="inline-flex items-center gap-0.5 rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                    <span className="inline-flex items-center gap-0.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[10px] font-semibold text-amber-800">
                       <Pin className="h-2.5 w-2.5" />
                       Disematkan
                     </span>
