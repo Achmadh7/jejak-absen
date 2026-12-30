@@ -212,14 +212,6 @@ export function CouiSelect({
     openMenu();
   }
 
-  function selectByIndex(idx: number) {
-    const opt = flatOptions[idx];
-    if (!opt) return;
-    onChange(opt.value);
-    setOpen(false);
-    triggerRef.current?.focus();
-  }
-
   function handleTriggerKeyDown(e: React.KeyboardEvent<HTMLButtonElement>) {
     if (disabled) return;
     if (!open) {
@@ -247,8 +239,11 @@ export function CouiSelect({
       if (flatOptions.length > 0) setHighlightedIndex(flatOptions.length - 1);
     } else if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
-      if (highlightedIndex >= 0) {
-        selectByIndex(highlightedIndex);
+      const opt = flatOptions[highlightedIndex];
+      if (opt) {
+        onChange(opt.value);
+        setOpen(false);
+        triggerRef.current?.focus();
       } else {
         setOpen(false);
       }
@@ -268,6 +263,7 @@ export function CouiSelect({
         ref={triggerRef}
         id={id}
         type="button"
+        role="combobox"
         disabled={disabled}
         aria-haspopup="listbox"
         aria-expanded={open}
@@ -344,7 +340,11 @@ export function CouiSelect({
                         role="option"
                         aria-selected={isActive}
                         onMouseEnter={() => setHighlightedIndex(opt.flatIndex)}
-                        onClick={() => selectByIndex(opt.flatIndex)}
+                        onClick={() => {
+                          onChange(opt.value);
+                          setOpen(false);
+                          triggerRef.current?.focus();
+                        }}
                         className={`flex min-h-[44px] w-full items-center justify-between gap-2 rounded-[12px] px-3 py-2 text-left text-xs leading-snug transition ${
                           isActive
                             ? "bg-[var(--md-primary-container)] font-bold text-[var(--md-on-primary-container)]"

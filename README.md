@@ -10,8 +10,9 @@ Sistem absensi siswa SD berbasis barcode statis yang memisahkan Website Portal A
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.3.0_%2B_Compose-7F52FF?style=flat-square&logo=kotlin)](android/build.gradle)
 [![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL_%2B_RLS-3ECF8E?style=flat-square&logo=supabase)](supabase/migrations)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4.3.5-06B6D4?style=flat-square&logo=tailwindcss)](package.json)
+[![License](https://img.shields.io/badge/License-Apache_2.0-2A6DF4?style=flat-square)](LICENSE)
 
-[Arsitektur](docs/ARSITEKTUR.md) · [Panduan Arsitektur](docs/PANDUAN_ARSITEKTUR.md) · [Panduan Penggunaan](docs/PANDUAN_PENGGUNAAN.md) · [Indeks Docs](docs/README.md)
+[Arsitektur](docs/ARSITEKTUR.md) · [Panduan Arsitektur](docs/PANDUAN_ARSITEKTUR.md) · [Panduan Penggunaan](docs/PANDUAN_PENGGUNAAN.md) · [Indeks Docs](docs/README.md) · [Lisensi](LICENSE)
 
 </div>
 
@@ -37,7 +38,7 @@ Di browser web, halaman login khusus admin. Pilihan peran guru dan wali murid ha
 - Panel Info dan Pengumuman Sekolah di tab Ringkasan untuk mengirim pengumuman (info, kegiatan, libur, atau penting) ke semua kelas atau kelas tertentu.
 - Sinkronisasi otomatis lewat `useAutoSync` menyegarkan `/admin` saat tab kembali aktif atau tiap 25 detik, termasuk menampilkan pemberitahuan bila ada guru baru mendaftar. Endpoint `GET /api/admin/overview` memakai cache in-memory 15 detik dengan deduplikasi request bersamaan dan invalidasi otomatis saat admin mengubah data siswa atau kredensial guru.
 - Ekspor laporan Excel (`.xlsx`) dan PDF (`.pdf`) tingkat sekolah maupun per guru.
-- Navigasi memakai sidebar di desktop/tablet dan bottom navbar di ponsel.
+- Navigasi memakai sidebar di desktop/tablet dan drawer samping di ponsel.
 
 ### Aplikasi Android native (Kotlin + Jetpack Compose)
 - Layar login menampilkan pilihan Masuk sebagai Guru dan Masuk sebagai Wali Murid. Server menolak login jika peran akun tidak sesuai dengan menu yang dipilih.
@@ -56,7 +57,7 @@ Di browser web, halaman login khusus admin. Pilihan peran guru dan wali murid ha
 - Kolom sensitif pada `public.teachers` (`email_prefix`, `email`, `role_type`, `is_default_password`) dikunci dari `UPDATE` langsung oleh klien `authenticated`.
 - RPC `resolve_login_email` hanya dapat dipanggil oleh `service_role` di endpoint `/api/auth/login`.
 - Logout Android (`POST /api/auth/logout`) mencabut token Bearer langsung di server Supabase Auth.
-- Rate limit in-memory ([src/lib/rate-limit.ts](src/lib/rate-limit.ts)) aktif pada `/api/auth/login` (`10` req/menit per IP), `/api/auth/register` dan `/api/auth/register-parent` (`5` req/10 menit per IP), `/api/ai/summary` (`6` req/menit per user), `/api/attendance/scan` (`120` req/menit per user), `/api/devices/token` (`20` req/menit per user), dan `/api/notif/ping` (`12` req/menit per user). Untuk skala multi-instance, Vercel Firewall WAF atau Redis tetap disarankan.
+- Rate limit in-memory ([src/lib/rate-limit.ts](src/lib/rate-limit.ts)) aktif pada `/api/auth/login` (`10` req/menit per IP), `/api/auth/register` dan `/api/auth/register-parent` (`5` req/10 menit per IP), `/api/attendance/scan` (`120` req/menit per user), `/api/announcements` (`15` req/menit per user), dan `/api/devices/token` (`20` req/menit per user). Untuk skala multi-instance, Vercel Firewall WAF atau Redis tetap disarankan.
 
 ## Tech stack
 
@@ -97,6 +98,16 @@ Hasil build tersimpan di `android/app/build/outputs/apk/debug/app-debug.apk`. Wo
 
 ## Dokumentasi lain
 
-- [docs/ARSITEKTUR.md](docs/ARSITEKTUR.md): diagram arsitektur, alur peran dan izin, ERD database, urutan 13 migrasi SQL, katalog endpoint API, rate limit, dan push notification FCM.
+- [docs/ARSITEKTUR.md](docs/ARSITEKTUR.md): diagram arsitektur, alur peran dan izin, ERD database, urutan 16 migrasi SQL, katalog endpoint API, rate limit, dan push notification FCM.
 - [docs/PANDUAN_ARSITEKTUR.md](docs/PANDUAN_ARSITEKTUR.md): panduan membaca repo, alur hidup request, aturan keamanan, resep menambah fitur baru, daftar cek rilis, dan troubleshooting.
 - [docs/PANDUAN_PENGGUNAAN.md](docs/PANDUAN_PENGGUNAAN.md): langkah penggunaan harian untuk admin sekolah dan guru.
+
+## Lisensi
+
+Proyek ini dirilis di bawah [Apache License 2.0](LICENSE).
+
+```
+Copyright © 2026 Achmadh7
+```
+
+Dependensi pihak ketiga tetap mengikuti lisensinya masing-masing. Di aplikasi Android, `com.google.mlkit:barcode-scanning` tunduk pada [ML Kit Terms of Service](https://developers.google.com/ml-kit/terms).
