@@ -47,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -92,10 +93,14 @@ fun ClassInfoSheetContent(
     var showDueDatePicker by remember { mutableStateOf(false) }
 
     var submitting by remember { mutableStateOf(false) }
+    var deletingId by remember { mutableStateOf<String?>(null) }
     var loadingList by remember { mutableStateOf(true) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
     var items by remember { mutableStateOf<List<SchoolAnnouncement>>(emptyList()) }
     var refreshTick by remember { mutableIntStateOf(0) }
+
+    val screenHeightDp = LocalConfiguration.current.screenHeightDp
+    val maxSheetBodyHeight = (screenHeightDp * 0.68f).dp.coerceAtLeast(320.dp)
 
     LaunchedEffect(targetClass.id, refreshTick) {
         loadingList = items.isEmpty()
@@ -117,288 +122,315 @@ fun ClassInfoSheetContent(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(max = 640.dp)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp)
-            .padding(bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .heightIn(max = maxSheetBodyHeight)
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                text = "Info & Tugas · ${targetClass.className}",
-                fontSize = 18.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = JejakColors.OnSurface
-            )
-            Text(
-                text = "Dikirim langsung ke aplikasi Wali Murid kelas ${targetClass.className} beserta notifikasi pop-up.",
-                fontSize = 12.sp,
-                color = JejakColors.OnSurfaceVariantStrong
-            )
-        }
-
-        if (!errorMsg.isNullOrBlank()) {
-            TopTips(
-                text = errorMsg.orEmpty(),
-                visible = true,
-                onClose = { errorMsg = null },
-                colors = TopTipsDefaults.topTipsColors(
-                    containerColor = JejakColors.ErrorContainer,
-                    titleColor = JejakColors.OnErrorContainer,
-                    contentColor = JejakColors.OnErrorContainer,
-                    closeIconColor = JejakColors.OnErrorContainer
-                )
-            )
-        }
-
-        Row(
+        Text(
+            text = "Dikirim ke aplikasi Wali Murid kelas ${targetClass.className} beserta notifikasi pop-up.",
+            fontSize = 12.sp,
+            color = JejakColors.OnSurfaceVariantStrong,
             modifier = Modifier
                 .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                .padding(horizontal = 20.dp)
+                .padding(top = 2.dp, bottom = 10.dp)
+        )
+
+        HorizontalDivider(color = JejakColors.OutlineVariant)
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            TEACHER_CATEGORIES.forEach { (key, label) ->
-                Chip(
-                    selected = category == key,
-                    onClick = {
-                        category = key
-                        if (key != "TUGAS") dueDate = null
-                    },
-                    label = label
+            if (!errorMsg.isNullOrBlank()) {
+                TopTips(
+                    text = errorMsg.orEmpty(),
+                    visible = true,
+                    onClose = { errorMsg = null },
+                    colors = TopTipsDefaults.topTipsColors(
+                        containerColor = JejakColors.ErrorContainer,
+                        titleColor = JejakColors.OnErrorContainer,
+                        contentColor = JejakColors.OnErrorContainer,
+                        closeIconColor = JejakColors.OnErrorContainer
+                    )
                 )
             }
-        }
 
-        OutlinedTextField(
-            value = title,
-            onValueChange = {
-                title = it
-                errorMsg = null
-            },
-            label = { Text(if (category == "TUGAS") "Judul Tugas" else "Judul Info") },
-            placeholder = {
-                Text(if (category == "TUGAS") "Contoh: PR Matematika Hal. 24" else "Contoh: Bawa perlengkapan olahraga")
-            },
-            singleLine = true,
-            shape = RoundedCornerShape(14.dp),
-            colors = fieldColors,
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        OutlinedTextField(
-            value = body,
-            onValueChange = {
-                body = it
-                errorMsg = null
-            },
-            label = { Text("Isi Pesan") },
-            placeholder = { Text("Tuliskan detail tugas atau informasi untuk wali murid...") },
-            minLines = 3,
-            maxLines = 5,
-            shape = RoundedCornerShape(14.dp),
-            colors = fieldColors,
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        if (category == "TUGAS") {
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                OutlinedButton(
-                    onClick = { showDueDatePicker = true },
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, JejakColors.OutlineStrong),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(44.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.CalendarMonth,
-                        contentDescription = null,
-                        tint = JejakColors.Primary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = dueDate?.let { "Tenggat: $it" } ?: "Atur Tenggat (opsional)",
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = JejakColors.OnSurface
+                TEACHER_CATEGORIES.forEach { (key, label) ->
+                    Chip(
+                        selected = category == key,
+                        onClick = {
+                            category = key
+                            if (key != "TUGAS") dueDate = null
+                        },
+                        label = label
                     )
                 }
-                if (dueDate != null) {
-                    IconButton(
-                        onClick = { dueDate = null },
+            }
+
+            OutlinedTextField(
+                value = title,
+                onValueChange = {
+                    title = it
+                    errorMsg = null
+                },
+                label = { Text(if (category == "TUGAS") "Judul Tugas" else "Judul Info") },
+                placeholder = {
+                    Text(if (category == "TUGAS") "Contoh: PR Matematika Hal. 24" else "Contoh: Bawa perlengkapan olahraga")
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                colors = fieldColors,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            OutlinedTextField(
+                value = body,
+                onValueChange = {
+                    body = it
+                    errorMsg = null
+                },
+                label = { Text("Isi Pesan") },
+                placeholder = { Text("Tuliskan detail tugas atau informasi untuk wali murid...") },
+                minLines = 3,
+                maxLines = 5,
+                shape = RoundedCornerShape(14.dp),
+                colors = fieldColors,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            if (category == "TUGAS") {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedButton(
+                        onClick = { showDueDatePicker = true },
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, JejakColors.OutlineStrong),
                         modifier = Modifier
-                            .size(44.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(JejakColors.Surface)
-                            .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(14.dp))
+                            .weight(1f)
+                            .height(44.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Close,
-                            contentDescription = "Hapus tenggat",
-                            tint = JejakColors.OnSurfaceVariantStrong,
-                            modifier = Modifier.size(18.dp)
+                            imageVector = Icons.Rounded.CalendarMonth,
+                            contentDescription = null,
+                            tint = JejakColors.Primary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = dueDate?.let { "Tenggat: $it" } ?: "Atur Tenggat (opsional)",
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = JejakColors.OnSurface
                         )
                     }
-                }
-            }
-        }
-
-        Button(
-            onClick = {
-                scope.launch {
-                    submitting = true
-                    errorMsg = null
-                    when (
-                        val res = repository.createTeacherAnnouncement(
-                            classId = targetClass.id,
-                            title = title.trim(),
-                            bodyText = body.trim(),
-                            category = category,
-                            dueDate = if (category == "TUGAS") dueDate else null
-                        )
-                    ) {
-                        is RepoResult.Success -> {
-                            title = ""
-                            body = ""
-                            dueDate = null
-                            items = listOf(res.data) + items
-                            onSentSuccess("Info berhasil dikirim ke wali murid kelas ${targetClass.className}.")
-                        }
-                        is RepoResult.Error -> {
-                            errorMsg = res.message
-                        }
-                    }
-                    submitting = false
-                }
-            },
-            enabled = canSend,
-            shape = CircleShape,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = JejakColors.Primary,
-                contentColor = Color.White,
-                disabledContainerColor = JejakColors.DisabledBg,
-                disabledContentColor = JejakColors.DisabledFg
-            ),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(46.dp)
-        ) {
-            if (submitting) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(16.dp),
-                    strokeWidth = 2.dp,
-                    color = JejakColors.DisabledFg
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("Mengirim...", fontWeight = FontWeight.Bold)
-            } else {
-                Text("Kirim ke Wali Murid", fontWeight = FontWeight.Bold)
-            }
-        }
-
-        HorizontalDivider(color = JejakColors.OutlineVariant, modifier = Modifier.padding(top = 4.dp))
-
-        Text(
-            text = "Riwayat Info Kelas",
-            fontSize = 13.5.sp,
-            fontWeight = FontWeight.Bold,
-            color = JejakColors.OnSurface
-        )
-
-        if (loadingList) {
-            Text(
-                text = "Memuat daftar info...",
-                fontSize = 12.sp,
-                color = JejakColors.OnSurfaceVariant
-            )
-        } else if (items.isEmpty()) {
-            Text(
-                text = "Belum ada info atau tugas untuk kelas ini.",
-                fontSize = 12.sp,
-                color = JejakColors.OnSurfaceVariant
-            )
-        } else {
-            items.forEach { info ->
-                val (catBg, catFg, catLabel) = announcementCategoryStyle(info.category)
-                val isOwner = info.createdByTeacherId == teacherId
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    color = JejakColors.Surface,
-                    border = BorderStroke(1.dp, JejakColors.OutlineVariant)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.Top
-                    ) {
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                    if (dueDate != null) {
+                        IconButton(
+                            onClick = { dueDate = null },
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(JejakColors.Surface)
+                                .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(14.dp))
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = "Hapus tenggat",
+                                tint = JejakColors.OnSurfaceVariantStrong,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            HorizontalDivider(color = JejakColors.OutlineVariant, modifier = Modifier.padding(top = 4.dp))
+
+            Text(
+                text = "Riwayat Info Kelas",
+                fontSize = 13.5.sp,
+                fontWeight = FontWeight.Bold,
+                color = JejakColors.OnSurface
+            )
+
+            if (loadingList) {
+                Text(
+                    text = "Memuat daftar info...",
+                    fontSize = 12.sp,
+                    color = JejakColors.OnSurfaceVariant
+                )
+            } else if (items.isEmpty()) {
+                Text(
+                    text = "Belum ada info atau tugas untuk kelas ini.",
+                    fontSize = 12.sp,
+                    color = JejakColors.OnSurfaceVariant
+                )
+            } else {
+                items.forEach { info ->
+                    val (catBg, catFg, catLabel) = announcementCategoryStyle(info.category)
+                    val isOwner = info.createdByTeacherId == teacherId
+                    val isDeleting = deletingId == info.id
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        color = JejakColors.Surface
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(6.dp))
-                                        .background(catBg)
-                                        .padding(horizontal = 7.dp, vertical = 2.dp)
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
-                                    Text(catLabel, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = catFg)
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(CircleShape)
+                                            .background(catBg)
+                                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                                    ) {
+                                        Text(catLabel, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = catFg)
+                                    }
+                                    Text(
+                                        text = buildString {
+                                            append(info.authorName ?: "Admin Sekolah")
+                                            if (!info.dueDate.isNullOrBlank()) {
+                                                append(" · Tenggat ${info.dueDate}")
+                                            }
+                                        },
+                                        fontSize = 12.sp,
+                                        color = JejakColors.OnSurfaceVariant
+                                    )
                                 }
                                 Text(
-                                    text = buildString {
-                                        append(info.authorName ?: "Admin Sekolah")
-                                        if (!info.dueDate.isNullOrBlank()) {
-                                            append(" · Tenggat ${info.dueDate}")
-                                        }
-                                    },
-                                    fontSize = 10.5.sp,
-                                    color = JejakColors.OnSurfaceVariant
+                                    text = info.title,
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = JejakColors.OnSurface
+                                )
+                                Text(
+                                    text = info.body,
+                                    fontSize = 12.sp,
+                                    color = JejakColors.OnSurfaceVariantStrong
                                 )
                             }
-                            Text(
-                                text = info.title,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = JejakColors.OnSurface
-                            )
-                            Text(
-                                text = info.body,
-                                fontSize = 11.5.sp,
-                                color = JejakColors.OnSurfaceVariantStrong
-                            )
-                        }
-                        if (isOwner) {
-                            IconButton(
-                                onClick = {
-                                    scope.launch {
-                                        when (val res = repository.deleteTeacherAnnouncement(info.id)) {
-                                            is RepoResult.Success -> {
-                                                items = items.filterNot { it.id == info.id }
+                            if (isOwner) {
+                                IconButton(
+                                    enabled = deletingId == null,
+                                    onClick = {
+                                        deletingId = info.id
+                                        scope.launch {
+                                            when (val res = repository.deleteTeacherAnnouncement(info.id)) {
+                                                is RepoResult.Success -> {
+                                                    items = items.filterNot { it.id == info.id }
+                                                }
+                                                is RepoResult.Error -> errorMsg = res.message
                                             }
-                                            is RepoResult.Error -> errorMsg = res.message
+                                            deletingId = null
                                         }
+                                    },
+                                    modifier = Modifier
+                                        .size(44.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(JejakColors.DangerSoftBg)
+                                ) {
+                                    if (isDeleting) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(16.dp),
+                                            strokeWidth = 2.dp,
+                                            color = JejakColors.Error
+                                        )
+                                    } else {
+                                        Icon(
+                                            imageVector = Icons.Rounded.DeleteOutline,
+                                            contentDescription = "Hapus info",
+                                            tint = JejakColors.Error,
+                                            modifier = Modifier.size(18.dp)
+                                        )
                                     }
-                                },
-                                modifier = Modifier.size(34.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.DeleteOutline,
-                                    contentDescription = "Hapus info",
-                                    tint = JejakColors.Error,
-                                    modifier = Modifier.size(18.dp)
-                                )
+                                }
                             }
                         }
                     }
+                }
+            }
+        }
+
+        HorizontalDivider(color = JejakColors.OutlineVariant)
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(JejakColors.SurfaceContainer)
+                .padding(horizontal = 20.dp)
+                .padding(top = 10.dp, bottom = 24.dp)
+        ) {
+            Button(
+                onClick = {
+                    scope.launch {
+                        submitting = true
+                        errorMsg = null
+                        when (
+                            val res = repository.createTeacherAnnouncement(
+                                classId = targetClass.id,
+                                title = title.trim(),
+                                bodyText = body.trim(),
+                                category = category,
+                                dueDate = if (category == "TUGAS") dueDate else null
+                            )
+                        ) {
+                            is RepoResult.Success -> {
+                                title = ""
+                                body = ""
+                                dueDate = null
+                                items = listOf(res.data) + items
+                                onSentSuccess("Info berhasil dikirim ke wali murid kelas ${targetClass.className}.")
+                            }
+                            is RepoResult.Error -> {
+                                errorMsg = res.message
+                            }
+                        }
+                        submitting = false
+                    }
+                },
+                enabled = canSend,
+                shape = CircleShape,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = JejakColors.Primary,
+                    contentColor = JejakColors.OnPrimary,
+                    disabledContainerColor = JejakColors.DisabledBg,
+                    disabledContentColor = JejakColors.DisabledFg
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+            ) {
+                if (submitting) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp,
+                        color = JejakColors.DisabledFg
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Mengirim...", fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
+                } else {
+                    Text("Kirim ke Wali Murid", fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }

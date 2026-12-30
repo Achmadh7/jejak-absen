@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -39,8 +40,6 @@ import androidx.compose.material.icons.rounded.Print
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -49,6 +48,7 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -66,6 +66,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -91,6 +92,8 @@ import id.sch.sdn1.absensi.ui.theme.LocalCouiBottomBarInset
 import id.sch.sdn1.absensi.ui.theme.cardListItemShape
 import io.github.suqi8.coui.kmp.basic.Chip
 import io.github.suqi8.coui.kmp.basic.EmptyState
+import io.github.suqi8.coui.kmp.basic.ListPopupColumn
+import io.github.suqi8.coui.kmp.basic.PopupPositionProvider
 import io.github.suqi8.coui.kmp.basic.SegmentButton
 import io.github.suqi8.coui.kmp.basic.TopTips
 import io.github.suqi8.coui.kmp.basic.TopTipsDefaults
@@ -98,6 +101,7 @@ import io.github.suqi8.coui.kmp.layout.DialogButtonBar
 import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
 import io.github.suqi8.coui.kmp.overlay.OverlayBottomSheet
 import io.github.suqi8.coui.kmp.overlay.OverlayDialog
+import io.github.suqi8.coui.kmp.overlay.OverlayListPopup
 import id.sch.sdn1.absensi.util.BarcodeGenerator
 import id.sch.sdn1.absensi.util.CardPrintHelper
 import id.sch.sdn1.absensi.util.WhatsAppHelper
@@ -254,49 +258,118 @@ fun StudentsScreen(
                     Text("Siswa", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
 
+                val canPrintCards = students.isNotEmpty() && selectedClass != null
                 Box {
                     IconButton(
                         onClick = { overflowMenuOpen = true },
                         modifier = Modifier
                             .size(48.dp)
                             .clip(RoundedCornerShape(14.dp))
-                            .background(JejakColors.SurfaceContainer)
-                            .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(14.dp))
+                            .background(
+                                if (overflowMenuOpen) JejakColors.PrimaryContainer
+                                else JejakColors.SurfaceContainer
+                            )
+                            .border(
+                                1.dp,
+                                if (overflowMenuOpen) JejakColors.Primary else JejakColors.OutlineVariant,
+                                RoundedCornerShape(14.dp)
+                            )
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.MoreVert,
                             contentDescription = "Menu lainnya",
-                            tint = JejakColors.OnSurface
+                            tint = if (overflowMenuOpen) JejakColors.OnPrimaryContainer else JejakColors.OnSurface
                         )
                     }
-                    DropdownMenu(
-                        expanded = overflowMenuOpen,
-                        onDismissRequest = { overflowMenuOpen = false }
+
+                    OverlayListPopup(
+                        show = overflowMenuOpen,
+                        alignment = PopupPositionProvider.Align.End,
+                        onDismissRequest = { overflowMenuOpen = false },
+                        maxHeight = 280.dp,
+                        minWidth = 220.dp
                     ) {
-                        DropdownMenuItem(
-                            leadingIcon = { Icon(Icons.Rounded.Class, contentDescription = null) },
-                            text = { Text("Tambah Kelas Bidang") },
-                            onClick = {
-                                overflowMenuOpen = false
-                                addClassOpen = true
-                            }
-                        )
-                        DropdownMenuItem(
-                            leadingIcon = { Icon(Icons.Rounded.Print, contentDescription = null) },
-                            text = { Text("Cetak Kartu A4") },
-                            enabled = students.isNotEmpty() && selectedClass != null,
-                            onClick = {
-                                overflowMenuOpen = false
-                                if (students.isNotEmpty() && selectedClass != null) {
-                                    CardPrintHelper.printA4Cards(
-                                        context = context,
-                                        schoolName = teacher.schoolName,
-                                        className = selectedClass.className,
-                                        students = students
+                        ListPopupColumn {
+                            Column(
+                                modifier = Modifier
+                                    .widthIn(min = 220.dp, max = 276.dp)
+                                    .padding(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 46.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .clickable {
+                                            overflowMenuOpen = false
+                                            addClassOpen = true
+                                        }
+                                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Class,
+                                        contentDescription = null,
+                                        tint = JejakColors.Primary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Text(
+                                        text = "Tambah Kelas Bidang",
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontFamily = InterFontFamily,
+                                        color = JejakColors.OnSurface
                                     )
                                 }
+
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 48.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .clickable(enabled = canPrintCards) {
+                                            overflowMenuOpen = false
+                                            if (students.isNotEmpty() && selectedClass != null) {
+                                                CardPrintHelper.printA4Cards(
+                                                    context = context,
+                                                    schoolName = teacher.schoolName,
+                                                    className = selectedClass.className,
+                                                    students = students
+                                                )
+                                            }
+                                        }
+                                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Print,
+                                        contentDescription = null,
+                                        tint = if (canPrintCards) JejakColors.Primary else JejakColors.DisabledFg,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "Cetak Kartu A4",
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontFamily = InterFontFamily,
+                                            color = if (canPrintCards) JejakColors.OnSurface else JejakColors.DisabledFg
+                                        )
+                                        if (!canPrintCards) {
+                                            Text(
+                                                text = "Belum ada siswa di kelas",
+                                                fontSize = 12.sp,
+                                                fontFamily = InterFontFamily,
+                                                color = JejakColors.OnSurfaceVariant
+                                            )
+                                        }
+                                    }
+                                }
                             }
-                        )
+                        }
                     }
                 }
             }
@@ -487,54 +560,53 @@ fun StudentsScreen(
                 BarcodeGenerator.generateBitmap(
                     stu.barcodeValue,
                     stu.barcodeFormat,
-                    if (stu.barcodeFormat == "CODE_128") 360 else 280,
-                    if (stu.barcodeFormat == "CODE_128") 180 else 280
+                    if (stu.barcodeFormat == "CODE_128") 720 else 512,
+                    if (stu.barcodeFormat == "CODE_128") 240 else 512
                 )
             }
         }
     }
 
+    val maxStudentSheetHeight = (LocalConfiguration.current.screenHeightDp * 0.72f).dp.coerceAtLeast(320.dp)
+
     OverlayBottomSheet(
         show = selectedStudent != null,
+        title = "Detail Siswa",
         showDragHandle = true,
         onDismissRequest = { selectedStudent = null }
     ) {
         sheetStudent?.let { stu ->
+            val isCode128 = stu.barcodeFormat == "CODE_128"
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp)
-                    .padding(bottom = 28.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                    .heightIn(max = maxStudentSheetHeight)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 4.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    InitialsAvatar(name = stu.fullName, size = 44.dp, fontSize = 14.sp)
                     Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(end = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         Text(
-                            text = "Kelas ${stu.gradeLevel} · ${if (stu.barcodeFormat == "CODE_128") "Code 128" else "QR Code"}",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = JejakColors.Primary
-                        )
-                        Text(
                             text = stu.fullName,
-                            fontSize = 17.sp,
+                            fontSize = 16.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = JejakColors.OnSurface
                         )
                         Text(
-                            text = "NIS ${stu.nis} · ${stu.barcodeValue}",
+                            text = "Kelas ${stu.gradeLevel} · NIS ${stu.nis}",
                             fontSize = 12.sp,
                             fontFamily = InterFontFamily,
-                            style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                            style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                             color = JejakColors.OnSurfaceVariant
                         )
                         Text(
@@ -543,39 +615,61 @@ fun StudentsScreen(
                             } else {
                                 "Kontak wali murid belum diisi"
                             },
-                            fontSize = 11.5.sp,
+                            fontSize = 12.sp,
                             color = JejakColors.OnSurfaceVariant
                         )
                     }
+                }
 
-                    Box(
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    color = JejakColors.Surface
+                ) {
+                    Column(
                         modifier = Modifier
-                            .size(
-                                width = if (stu.barcodeFormat == "CODE_128") 124.dp else 92.dp,
-                                height = if (stu.barcodeFormat == "CODE_128") 76.dp else 92.dp
-                            )
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(Color.White)
-                            .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(14.dp))
-                            .padding(6.dp),
-                        contentAlignment = Alignment.Center
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        barcodeBitmap?.let { bmp ->
-                            Image(
-                                bitmap = bmp.asImageBitmap(),
-                                contentDescription = stu.barcodeValue,
-                                modifier = Modifier.fillMaxSize()
-                            )
+                        Box(
+                            modifier = Modifier
+                                .then(
+                                    if (isCode128) Modifier.fillMaxWidth().height(96.dp)
+                                    else Modifier.size(168.dp)
+                                )
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(Color.White)
+                                .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(16.dp))
+                                .padding(12.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            barcodeBitmap?.let { bmp ->
+                                Image(
+                                    bitmap = bmp.asImageBitmap(),
+                                    contentDescription = stu.barcodeValue,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
                         }
+                        Text(
+                            text = "${if (isCode128) "Code 128" else "QR Code"} · ${stu.barcodeValue}",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            fontFamily = InterFontFamily,
+                            style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                            color = JejakColors.OnSurfaceVariantStrong
+                        )
                     }
                 }
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    OutlinedButton(
+                    Button(
                         onClick = {
                             val saved = BarcodeGenerator.saveBarcodePngToGallery(context, stu)
                             saved.onSuccess { filename ->
@@ -586,15 +680,19 @@ fun StudentsScreen(
                                 selectedStudent = null
                             }
                         },
-                        shape = RoundedCornerShape(14.dp),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = JejakColors.Primary,
+                            contentColor = JejakColors.OnPrimary
+                        ),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
                         modifier = Modifier
                             .weight(1f)
-                            .height(44.dp)
+                            .height(48.dp)
                     ) {
-                        Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(5.dp))
-                        Text("Simpan PNG", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Simpan PNG ke Galeri", fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
                     }
 
                     if (writableHomeroom != null) {
@@ -604,14 +702,15 @@ fun StudentsScreen(
                                 confirmDeactivate = stu
                             },
                             modifier = Modifier
-                                .size(44.dp)
-                                .clip(RoundedCornerShape(14.dp))
-                                .border(1.dp, JejakColors.ErrorContainer, RoundedCornerShape(14.dp))
+                                .size(48.dp)
+                                .clip(CircleShape)
+                                .background(JejakColors.DangerSoftBg)
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.DeleteOutline,
                                 contentDescription = "Nonaktifkan siswa",
-                                tint = JejakColors.Error
+                                tint = JejakColors.Error,
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }

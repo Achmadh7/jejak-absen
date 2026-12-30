@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -40,6 +41,7 @@ import androidx.compose.material.icons.rounded.FlashOn
 import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -67,6 +69,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
@@ -637,6 +640,8 @@ fun ScannerScreen(
         }
     }
 
+    val maxHistorySheetHeight = (LocalConfiguration.current.screenHeightDp * 0.58f).dp.coerceAtLeast(260.dp)
+
     OverlayBottomSheet(
         show = historySheetOpen,
         title = "Hasil Scan Terbaru (${recentScans.size})",
@@ -646,54 +651,119 @@ fun ScannerScreen(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .heightIn(max = maxHistorySheetHeight)
+                .padding(horizontal = 20.dp)
+                .padding(top = 4.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            Text(
+                text = "Sesi pemindaian aktif saat ini.",
+                fontSize = 12.sp,
+                color = JejakColors.OnSurfaceVariant
+            )
+
             if (recentScans.isEmpty()) {
-                    Text(
-                        text = "Belum ada scan pada sesi ini. Arahkan kamera ke QR Code atau Code 128 pada kartu siswa.",
-                        fontSize = 12.5.sp,
-                        color = JejakColors.OnSurfaceVariant,
-                        modifier = Modifier.padding(vertical = 12.dp)
-                    )
-                } else {
-                    LazyColumn(
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        contentPadding = PaddingValues(bottom = 8.dp)
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    color = JejakColors.Surface
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        items(recentScans, key = { it.id }) { item ->
-                            Surface(
+                        Box(
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(CircleShape)
+                                .background(JejakColors.PrimaryContainer),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.QrCodeScanner,
+                                contentDescription = null,
+                                tint = JejakColors.OnPrimaryContainer,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                        Text(
+                            text = "Belum ada hasil scan",
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = JejakColors.OnSurface
+                        )
+                        Text(
+                            text = "Arahkan kamera ke QR Code atau Code 128 kartu siswa untuk mulai mencatat kehadiran.",
+                            fontSize = 12.sp,
+                            color = JejakColors.OnSurfaceVariant
+                        )
+                    }
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f, fill = false),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(bottom = 4.dp)
+                ) {
+                    items(recentScans, key = { it.id }) { item ->
+                        val rowBg = if (item.duplicate) JejakColors.WarningBg else JejakColors.OkContainer
+                        val accentFg = if (item.duplicate) JejakColors.WarningText else JejakColors.Ok
+                        val statusBadge = if (item.duplicate) "Duplikat" else AttendanceLabels.labelOf(item.log.status)
+
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(16.dp),
+                            color = rowBg
+                        ) {
+                            Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .border(
-                                        1.dp,
-                                        if (item.duplicate) JejakColors.WarningBorder else JejakColors.OkBorder,
-                                        RoundedCornerShape(14.dp)
-                                    ),
-                                shape = RoundedCornerShape(14.dp),
-                                color = if (item.duplicate) JejakColors.WarningBg else JejakColors.PrimaryContainer
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Row(
+                                Column(
                                     modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(12.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
+                                        .weight(1f)
+                                        .padding(end = 10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
                                 ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = item.student.fullName,
-                                            fontSize = 13.5.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = JejakColors.OnSurface
-                                        )
-                                        Text(
-                                            text = "${item.message} · ${TimeUtils.formatWibTime(item.log.recordedAt)} WIB · ${AttendanceLabels.labelOf(item.log.status)}",
-                                            fontSize = 11.5.sp,
-                                            color = JejakColors.OnSurfaceVariant
-                                        )
-                                    }
+                                    Text(
+                                        text = item.student.fullName,
+                                        fontSize = 13.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = JejakColors.OnSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = "${TimeUtils.formatWibTime(item.log.recordedAt)} WIB · ${item.message}",
+                                        fontSize = 12.sp,
+                                        color = accentFg,
+                                        style = androidx.compose.material3.LocalTextStyle.current.copy(
+                                            fontFeatureSettings = "tnum"
+                                        ),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .background(JejakColors.SurfaceContainer)
+                                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                                ) {
+                                    Text(
+                                        text = statusBadge,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = accentFg
+                                    )
                                 }
                             }
                         }
@@ -702,6 +772,7 @@ fun ScannerScreen(
             }
         }
     }
+}
 
 @Composable
 private fun ScannerCornerBrackets(

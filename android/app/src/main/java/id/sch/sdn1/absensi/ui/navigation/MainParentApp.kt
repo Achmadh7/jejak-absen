@@ -2,7 +2,7 @@ package id.sch.sdn1.absensi.ui.navigation
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,32 +11,31 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.EventNote
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.FamilyRestroom
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Warning
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,8 +47,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -74,6 +75,8 @@ import id.sch.sdn1.absensi.ui.theme.LocalCouiBottomBarInset
 import id.sch.sdn1.absensi.ui.theme.LocalCouiSnackbarHost
 import id.sch.sdn1.absensi.ui.theme.couiTabTransition
 import io.github.suqi8.coui.kmp.basic.FloatingNavigationBarScrim
+import io.github.suqi8.coui.kmp.basic.ListPopupColumn
+import io.github.suqi8.coui.kmp.basic.PopupPositionProvider
 import io.github.suqi8.coui.kmp.basic.Scaffold as CouiScaffold
 import io.github.suqi8.coui.kmp.basic.SnackbarHost as CouiSnackbarHost
 import io.github.suqi8.coui.kmp.basic.SnackbarHostState as CouiSnackbarHostState
@@ -81,6 +84,7 @@ import io.github.suqi8.coui.kmp.blur.layerBackdrop
 import io.github.suqi8.coui.kmp.effect.LocalMaterialBackdrop
 import io.github.suqi8.coui.kmp.effect.LocalPanelMaterialBlur
 import io.github.suqi8.coui.kmp.effect.LocalPopupMaterialBlur
+import io.github.suqi8.coui.kmp.overlay.OverlayListPopup
 
 enum class ParentTab(val labelRes: Int, val icon: ImageVector) {
     BERANDA(R.string.nav_home, Icons.Rounded.Home),
@@ -171,125 +175,168 @@ fun MainParentApp(
                         }
 
                         var accountMenuOpen by remember { mutableStateOf(false) }
+                        val chevronAngle by animateFloatAsState(
+                            targetValue = if (accountMenuOpen) 180f else 0f,
+                            label = "parentMenuChevron"
+                        )
+                        val maxPopupWidth = (LocalConfiguration.current.screenWidthDp - 32)
+                            .coerceIn(220, 268).dp
+
                         Box {
-                            Row(
+                            Box(
                                 modifier = Modifier
+                                    .heightIn(min = 44.dp)
                                     .clip(CircleShape)
-                                    .border(1.dp, JejakColors.OutlineVariant, CircleShape)
-                                    .background(JejakColors.Surface)
-                                    .clickable { accountMenuOpen = true }
-                                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    .clickable { accountMenuOpen = true },
+                                contentAlignment = Alignment.CenterEnd
                             ) {
-                                Box(
+                                Row(
                                     modifier = Modifier
-                                        .size(22.dp)
                                         .clip(CircleShape)
-                                        .background(JejakColors.PrimaryContainer),
-                                    contentAlignment = Alignment.Center
+                                        .border(
+                                            1.dp,
+                                            if (accountMenuOpen) JejakColors.Primary else JejakColors.OutlineVariant,
+                                            CircleShape
+                                        )
+                                        .background(
+                                            if (accountMenuOpen) JejakColors.PrimaryContainer else JejakColors.Surface
+                                        )
+                                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(22.dp)
+                                            .clip(CircleShape)
+                                            .background(JejakColors.PrimaryContainer),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Person,
+                                            contentDescription = null,
+                                            tint = JejakColors.Primary,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                    }
+                                    Text(
+                                        text = parent.fullName.substringBefore(" "),
+                                        fontSize = 12.5.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (accountMenuOpen) JejakColors.OnPrimaryContainer else JejakColors.OnSurface,
+                                        maxLines = 1
+                                    )
                                     Icon(
-                                        imageVector = Icons.Rounded.Person,
-                                        contentDescription = null,
-                                        tint = JejakColors.Primary,
-                                        modifier = Modifier.size(14.dp)
+                                        imageVector = Icons.Rounded.ExpandMore,
+                                        contentDescription = "Buka menu akun",
+                                        tint = if (accountMenuOpen) JejakColors.Primary else JejakColors.OnSurfaceVariant,
+                                        modifier = Modifier
+                                            .size(16.dp)
+                                            .rotate(chevronAngle)
                                     )
                                 }
-                                Text(
-                                    text = parent.fullName.substringBefore(" "),
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = JejakColors.OnSurface,
-                                    maxLines = 1
-                                )
                             }
 
-                            DropdownMenu(
-                                expanded = accountMenuOpen,
+                            OverlayListPopup(
+                                show = accountMenuOpen,
+                                alignment = PopupPositionProvider.Align.End,
                                 onDismissRequest = { accountMenuOpen = false },
-                                shape = RoundedCornerShape(18.dp),
-                                containerColor = JejakColors.SurfaceContainer,
-                                tonalElevation = 0.dp,
-                                shadowElevation = 10.dp,
-                                border = BorderStroke(1.dp, JejakColors.OutlineVariant),
-                                modifier = Modifier.width(236.dp)
+                                maxHeight = 320.dp,
+                                minWidth = 220.dp
                             ) {
-                                Column(
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                                ) {
-                                    Text(
-                                        text = parent.fullName,
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        color = JejakColors.OnSurface,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        text = "@${parent.username} · NIS ${student.nis}",
-                                        fontSize = 11.sp,
-                                        color = JejakColors.OnSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
+                                ListPopupColumn {
+                                    Column(
+                                        modifier = Modifier
+                                            .widthIn(min = 216.dp, max = maxPopupWidth)
+                                            .padding(8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Surface(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(bottom = 2.dp),
+                                            shape = RoundedCornerShape(14.dp),
+                                            color = JejakColors.Surface
+                                        ) {
+                                            Column(
+                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                                            ) {
+                                                Text(
+                                                    text = parent.fullName,
+                                                    fontSize = 13.5.sp,
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    color = JejakColors.OnSurface,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                                Text(
+                                                    text = "@${parent.username} · NIS ${student.nis}",
+                                                    fontSize = 12.sp,
+                                                    color = JejakColors.OnSurfaceVariant,
+                                                    style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                        }
+
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .heightIn(min = 44.dp)
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .clickable {
+                                                    accountMenuOpen = false
+                                                    changePwOpen = true
+                                                }
+                                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                        ) {
+                                            Icon(
+                                                Icons.Rounded.Key,
+                                                contentDescription = null,
+                                                tint = JejakColors.Primary,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                            Text(
+                                                "Ganti Kata Sandi",
+                                                fontSize = 13.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = JejakColors.OnSurface
+                                            )
+                                        }
+
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .heightIn(min = 44.dp)
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .background(JejakColors.DangerSoftBg)
+                                                .clickable {
+                                                    accountMenuOpen = false
+                                                    onLogout()
+                                                }
+                                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                        ) {
+                                            Icon(
+                                                Icons.AutoMirrored.Rounded.Logout,
+                                                contentDescription = null,
+                                                tint = JejakColors.Error,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                            Text(
+                                                "Keluar Akun",
+                                                fontSize = 13.sp,
+                                                color = JejakColors.Error,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
+                                    }
                                 }
-                                HorizontalDivider(color = JejakColors.OutlineVariant)
-                                Spacer(modifier = Modifier.height(4.dp))
-                                DropdownMenuItem(
-                                    modifier = Modifier
-                                        .padding(horizontal = 6.dp)
-                                        .clip(RoundedCornerShape(10.dp)),
-                                    leadingIcon = {
-                                        Icon(
-                                            Icons.Rounded.Key,
-                                            contentDescription = null,
-                                            tint = JejakColors.OnSurfaceVariant,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    },
-                                    text = {
-                                        Text(
-                                            "Ganti Kata Sandi",
-                                            fontSize = 12.5.sp,
-                                            fontWeight = FontWeight.Medium
-                                        )
-                                    },
-                                    onClick = {
-                                        accountMenuOpen = false
-                                        changePwOpen = true
-                                    }
-                                )
-                                Spacer(modifier = Modifier.height(4.dp))
-                                HorizontalDivider(color = JejakColors.OutlineVariant)
-                                Spacer(modifier = Modifier.height(4.dp))
-                                DropdownMenuItem(
-                                    modifier = Modifier
-                                        .padding(horizontal = 6.dp)
-                                        .clip(RoundedCornerShape(10.dp)),
-                                    leadingIcon = {
-                                        Icon(
-                                            Icons.AutoMirrored.Rounded.Logout,
-                                            contentDescription = null,
-                                            tint = JejakColors.Error,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    },
-                                    text = {
-                                        Text(
-                                            "Keluar",
-                                            fontSize = 12.5.sp,
-                                            color = JejakColors.Error,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    },
-                                    onClick = {
-                                        accountMenuOpen = false
-                                        onLogout()
-                                    }
-                                )
-                                Spacer(modifier = Modifier.height(4.dp))
                             }
                         }
                     }

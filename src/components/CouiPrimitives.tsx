@@ -108,9 +108,13 @@ export function CouiSelect({
   className = "",
 }: CouiSelectProps) {
   const [open, setOpen] = useState(false);
+  const [highlightedIndex, setHighlightedIndex] = useState<number>(-1);
   const [pos, setPos] = useState<PopupPosition | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const popupRef = useRef<HTMLDivElement | null>(null);
+  const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const reactId = React.useId();
+  const listboxId = id ? `${id}-listbox` : `coui-select-${reactId}`;
 
   const syncPosition = useCallback(() => {
     const el = triggerRef.current;
@@ -118,13 +122,39 @@ export function CouiSelect({
     const rect = el.getBoundingClientRect();
     setPos(
       computeFixedPopupPosition(el, {
-        preferredWidth: rect.width,
-        minWidth: 196,
-        maxHeight: 268,
+        preferredWidth: Math.min(Math.max(rect.width, 220), 320),
+        minWidth: 220,
+        maxHeight: 280,
         align: "left",
       })
     );
   }, []);
+
+  const selected = options.find((opt) => opt.value === value);
+
+  const grouped = useMemo(() => {
+    const out: Array<{
+      group: string | null;
+      items: Array<CouiSelectOption & { flatIndex: number }>;
+    }> = [];
+    let flatIndex = 0;
+    for (const opt of options) {
+      const g = opt.group ?? null;
+      const entry = { ...opt, flatIndex: flatIndex++ };
+      const last = out[out.length - 1];
+      if (last && last.group === g) {
+        last.items.push(entry);
+      } else {
+        out.push({ group: g, items: [entry] });
+      }
+    }
+    return out;
+  }, [options]);
+
+  const flatOptions = useMemo(
+    () => grouped.flatMap((section) => section.items),
+    [grouped]
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -158,21 +188,20 @@ export function CouiSelect({
     };
   }, [open, syncPosition]);
 
-  const selected = options.find((opt) => opt.value === value);
-
-  const grouped = useMemo(() => {
-    const out: Array<{ group: string | null; items: CouiSelectOption[] }> = [];
-    for (const opt of options) {
-      const g = opt.group ?? null;
-      const last = out[out.length - 1];
-      if (last && last.group === g) {
-        last.items.push(opt);
-      } else {
-        out.push({ group: g, items: [opt] });
-      }
+  useEffect(() => {
+    if (!open || highlightedIndex < 0) return;
+    const node = optionRefs.current[highlightedIndex];
+    if (node) {
+      node.scrollIntoView({ block: "nearest" });
     }
-    return out;
-  }, [options]);
+  }, [open, highlightedIndex]);
+
+  function openMenu() {
+    syncPosition();
+    const selIdx = flatOptions.findIndex((o) => o.value === value);
+    setHighlightedIndex(selIdx >= 0 ? selIdx : flatOptions.length > 0 ? 0 : -1);
+    setOpen(true);
+  }
 
   function handleToggle() {
     if (disabled) return;
@@ -180,9 +209,58 @@ export function CouiSelect({
       setOpen(false);
       return;
     }
-    syncPosition();
-    setOpen(true);
+    openMenu();
   }
+
+  function selectByIndex(idx: number) {
+    const opt = flatOptions[idx];
+    if (!opt) return;
+    onChange(opt.value);
+    setOpen(false);
+    triggerRef.current?.focus();
+  }
+
+  function handleTriggerKeyDown(e: React.KeyboardEvent<HTMLButtonElement>) {
+    if (disabled) return;
+    if (!open) {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        openMenu();
+      }
+      return;
+    }
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      if (flatOptions.length === 0) return;
+      setHighlightedIndex((prev) => (prev + 1) % flatOptions.length);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      if (flatOptions.length === 0) return;
+      setHighlightedIndex((prev) =>
+        prev <= 0 ? flatOptions.length - 1 : prev - 1
+      );
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      if (flatOptions.length > 0) setHighlightedIndex(0);
+    } else if (e.key === "End") {
+      e.preventDefault();
+      if (flatOptions.length > 0) setHighlightedIndex(flatOptions.length - 1);
+    } else if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      if (highlightedIndex >= 0) {
+        selectByIndex(highlightedIndex);
+      } else {
+        setOpen(false);
+      }
+    } else if (e.key === "Tab") {
+      setOpen(false);
+    }
+  }
+
+  const activeDescendantId =
+    open && highlightedIndex >= 0
+      ? `${listboxId}-opt-${highlightedIndex}`
+      : undefined;
 
   return (
     <div className={`relative ${className}`}>
@@ -193,9 +271,16 @@ export function CouiSelect({
         disabled={disabled}
         aria-haspopup="listbox"
         aria-expanded={open}
+        aria-controls={open ? listboxId : undefined}
+        aria-activedescendant={activeDescendantId}
         aria-label={ariaLabel}
         onClick={handleToggle}
-        className="jh-press flex min-h-[42px] w-full items-center justify-between gap-2 rounded-[14px] border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-3.5 text-left text-xs font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)]/60 focus-visible:outline-2 focus-visible:outline-[var(--md-primary)] disabled:cursor-not-allowed disabled:bg-[var(--md-surface)] disabled:font-normal disabled:text-[var(--md-outline)]"
+        onKeyDown={handleTriggerKeyDown}
+        className={`jh-press flex min-h-[44px] w-full items-center justify-between gap-2 rounded-[14px] border bg-[var(--md-surface-container)] px-3.5 text-left text-xs font-semibold text-[var(--md-on-surface)] transition focus-visible:outline-2 focus-visible:outline-[var(--md-primary)] disabled:cursor-not-allowed disabled:bg-[var(--md-surface)] disabled:font-normal disabled:text-[var(--md-outline)] ${
+          open
+            ? "border-[var(--md-primary)]"
+            : "border-[var(--md-outline-variant)] hover:border-[var(--md-primary)]/60"
+        }`}
       >
         <span className="truncate">{selected?.label ?? placeholder}</span>
         <ChevronDown
@@ -213,6 +298,7 @@ export function CouiSelect({
         createPortal(
           <div
             ref={popupRef}
+            id={listboxId}
             role="listbox"
             style={{
               position: "fixed",
@@ -223,10 +309,10 @@ export function CouiSelect({
               maxHeight: pos.maxHeight,
               zIndex: 80,
             }}
-            className="coui-scroll overflow-y-auto rounded-[20px] border border-[var(--coui-glass-border)] bg-[var(--md-surface-container)] p-1.5 shadow-[0_16px_38px_-12px_rgba(17,24,39,0.22)]"
+            className="coui-scroll overflow-y-auto rounded-[20px] border border-[var(--coui-glass-border)] bg-white/95 p-1.5 shadow-[0_18px_40px_-14px_rgba(17,24,39,0.24)] backdrop-blur-xl"
           >
             {options.length === 0 ? (
-              <p className="px-3 py-2.5 text-xs text-[var(--md-on-surface-variant)]">
+              <p className="px-3 py-3 text-xs text-[var(--md-on-surface-variant)]">
                 Tidak ada pilihan
               </p>
             ) : (
@@ -240,33 +326,37 @@ export function CouiSelect({
                   }
                 >
                   {section.group && (
-                    <p className="px-3 pb-1 pt-1.5 text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--md-on-surface-variant)]">
+                    <p className="px-3 pb-1 pt-2 text-xs font-semibold text-[var(--md-on-surface-variant)]">
                       {section.group}
                     </p>
                   )}
                   {section.items.map((opt) => {
                     const isActive = opt.value === value;
+                    const isHighlighted = opt.flatIndex === highlightedIndex;
                     return (
                       <button
                         key={`${section.group ?? ""}:${opt.value}`}
+                        id={`${listboxId}-opt-${opt.flatIndex}`}
+                        ref={(el) => {
+                          optionRefs.current[opt.flatIndex] = el;
+                        }}
                         type="button"
                         role="option"
                         aria-selected={isActive}
-                        onClick={() => {
-                          onChange(opt.value);
-                          setOpen(false);
-                          triggerRef.current?.focus();
-                        }}
-                        className={`flex w-full items-center justify-between gap-2 rounded-[14px] px-3 py-2.5 text-left text-xs transition ${
+                        onMouseEnter={() => setHighlightedIndex(opt.flatIndex)}
+                        onClick={() => selectByIndex(opt.flatIndex)}
+                        className={`flex min-h-[44px] w-full items-center justify-between gap-2 rounded-[12px] px-3 py-2 text-left text-xs leading-snug transition ${
                           isActive
                             ? "bg-[var(--md-primary-container)] font-bold text-[var(--md-on-primary-container)]"
-                            : "font-medium text-[var(--md-on-surface)] hover:bg-[var(--md-surface)]"
-                        }`}
+                            : isHighlighted
+                              ? "bg-[var(--md-surface)] font-medium text-[var(--md-on-surface)]"
+                              : "font-medium text-[var(--md-on-surface)] hover:bg-[var(--md-surface)]"
+                        } ${isHighlighted ? "ring-1 ring-[var(--md-primary)]/50" : ""}`}
                       >
-                        <span className="truncate">{opt.label}</span>
+                        <span>{opt.label}</span>
                         {isActive && (
                           <Check
-                            className="h-3.5 w-3.5 shrink-0 text-[var(--md-primary)]"
+                            className="h-4 w-4 shrink-0 text-[var(--md-primary)]"
                             strokeWidth={2.5}
                             aria-hidden="true"
                           />

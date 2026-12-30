@@ -2,7 +2,7 @@ package id.sch.sdn1.absensi.ui.navigation
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -16,11 +16,13 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -31,8 +33,6 @@ import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
@@ -48,8 +48,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -77,6 +79,8 @@ import id.sch.sdn1.absensi.ui.theme.LocalCouiBottomBarInset
 import id.sch.sdn1.absensi.ui.theme.LocalCouiSnackbarHost
 import id.sch.sdn1.absensi.ui.theme.couiTabTransition
 import io.github.suqi8.coui.kmp.basic.FloatingNavigationBarScrim
+import io.github.suqi8.coui.kmp.basic.ListPopupColumn
+import io.github.suqi8.coui.kmp.basic.PopupPositionProvider
 import io.github.suqi8.coui.kmp.basic.Scaffold as CouiScaffold
 import io.github.suqi8.coui.kmp.basic.SnackbarHost as CouiSnackbarHost
 import io.github.suqi8.coui.kmp.basic.SnackbarHostState as CouiSnackbarHostState
@@ -84,6 +88,7 @@ import io.github.suqi8.coui.kmp.blur.layerBackdrop
 import io.github.suqi8.coui.kmp.effect.LocalMaterialBackdrop
 import io.github.suqi8.coui.kmp.effect.LocalPanelMaterialBlur
 import io.github.suqi8.coui.kmp.effect.LocalPopupMaterialBlur
+import io.github.suqi8.coui.kmp.overlay.OverlayListPopup
 import kotlinx.coroutines.delay
 import java.time.ZonedDateTime
 import java.time.ZoneId
@@ -260,87 +265,129 @@ fun MainTeacherApp(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             var classMenuOpen by remember { mutableStateOf(false) }
+                            val chevronAngle by animateFloatAsState(
+                                targetValue = if (classMenuOpen) 180f else 0f,
+                                label = "classMenuChevron"
+                            )
+                            val maxPopupWidth = (LocalConfiguration.current.screenWidthDp - 32)
+                                .coerceIn(220, 300).dp
+
                             Box(modifier = Modifier.weight(1f, fill = false)) {
-                                Row(
+                                Box(
                                     modifier = Modifier
+                                        .heightIn(min = 44.dp)
                                         .clip(CircleShape)
-                                        .border(1.dp, JejakColors.OutlineVariant, CircleShape)
-                                        .background(JejakColors.Surface)
                                         .clickable(enabled = sessionState.classes.isNotEmpty()) {
                                             classMenuOpen = true
-                                        }
-                                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically
+                                        },
+                                    contentAlignment = Alignment.CenterStart
                                 ) {
-                                    Text(
-                                        text = sessionState.selectedClass?.displayLabel()
-                                            ?: "Belum ada kelas",
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = JejakColors.OnSurface,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f, fill = false)
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Icon(
-                                        imageVector = Icons.Rounded.ExpandMore,
-                                        contentDescription = "Pilih kelas",
-                                        modifier = Modifier.size(16.dp),
-                                        tint = JejakColors.OnSurfaceVariant
-                                    )
+                                    Row(
+                                        modifier = Modifier
+                                            .clip(CircleShape)
+                                            .border(
+                                                1.dp,
+                                                if (classMenuOpen) JejakColors.Primary else JejakColors.OutlineVariant,
+                                                CircleShape
+                                            )
+                                            .background(
+                                                if (classMenuOpen) JejakColors.PrimaryContainer else JejakColors.Surface
+                                            )
+                                            .padding(horizontal = 12.dp, vertical = 7.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = sessionState.selectedClass?.displayLabel()
+                                                ?: "Belum ada kelas",
+                                            fontSize = 12.5.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (classMenuOpen) JejakColors.OnPrimaryContainer else JejakColors.OnSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f, fill = false)
+                                        )
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Icon(
+                                            imageVector = Icons.Rounded.ExpandMore,
+                                            contentDescription = "Pilih kelas",
+                                            modifier = Modifier
+                                                .size(16.dp)
+                                                .rotate(chevronAngle),
+                                            tint = if (classMenuOpen) JejakColors.Primary else JejakColors.OnSurfaceVariant
+                                        )
+                                    }
                                 }
 
-                                DropdownMenu(
-                                    expanded = classMenuOpen,
+                                OverlayListPopup(
+                                    show = classMenuOpen,
+                                    alignment = PopupPositionProvider.Align.Start,
                                     onDismissRequest = { classMenuOpen = false },
-                                    shape = RoundedCornerShape(18.dp),
-                                    containerColor = JejakColors.SurfaceContainer,
-                                    tonalElevation = 0.dp,
-                                    shadowElevation = 10.dp,
-                                    border = BorderStroke(1.dp, JejakColors.OutlineVariant)
+                                    maxHeight = 320.dp,
+                                    minWidth = 220.dp
                                 ) {
-                                    sessionState.classes.forEach { tc ->
-                                        val isSelected = tc.id == sessionState.selectedClassId
-                                        DropdownMenuItem(
+                                    ListPopupColumn {
+                                        Column(
                                             modifier = Modifier
-                                                .padding(horizontal = 6.dp, vertical = 2.dp)
-                                                .clip(RoundedCornerShape(12.dp))
-                                                .background(
-                                                    if (isSelected) JejakColors.PrimaryContainer
-                                                    else Color.Transparent
-                                                ),
-                                            text = {
-                                                Text(
-                                                    text = tc.displayLabel(),
-                                                    fontSize = 12.5.sp,
-                                                    fontWeight = if (isSelected) {
-                                                        FontWeight.Bold
-                                                    } else {
-                                                        FontWeight.Medium
-                                                    },
-                                                    color = if (isSelected) {
-                                                        JejakColors.OnPrimaryContainer
-                                                    } else {
-                                                        JejakColors.OnSurface
-                                                    }
-                                                )
-                                            },
-                                            trailingIcon = if (isSelected) {
-                                                {
-                                                    Icon(
-                                                        imageVector = Icons.Rounded.Check,
-                                                        contentDescription = null,
-                                                        tint = JejakColors.Primary,
-                                                        modifier = Modifier.size(16.dp)
+                                                .widthIn(min = 220.dp, max = maxPopupWidth)
+                                                .padding(horizontal = 6.dp, vertical = 4.dp),
+                                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                                        ) {
+                                            Text(
+                                                text = "Pilih Kelas (${sessionState.classes.size})",
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = JejakColors.OnSurfaceVariant,
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                            )
+                                            sessionState.classes.forEach { tc ->
+                                                val isSelected = tc.id == sessionState.selectedClassId
+                                                Row(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .heightIn(min = 44.dp)
+                                                        .clip(RoundedCornerShape(14.dp))
+                                                        .background(
+                                                            if (isSelected) JejakColors.PrimaryContainer
+                                                            else Color.Transparent
+                                                        )
+                                                        .clickable {
+                                                            classMenuOpen = false
+                                                            onSelectClass(tc.id)
+                                                        }
+                                                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.SpaceBetween
+                                                ) {
+                                                    Text(
+                                                        text = tc.displayLabel(),
+                                                        fontSize = 13.sp,
+                                                        fontWeight = if (isSelected) {
+                                                            FontWeight.Bold
+                                                        } else {
+                                                            FontWeight.Medium
+                                                        },
+                                                        color = if (isSelected) {
+                                                            JejakColors.OnPrimaryContainer
+                                                        } else {
+                                                            JejakColors.OnSurface
+                                                        },
+                                                        maxLines = 2,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                        modifier = Modifier
+                                                            .weight(1f)
+                                                            .padding(end = 8.dp)
                                                     )
+                                                    if (isSelected) {
+                                                        Icon(
+                                                            imageVector = Icons.Rounded.Check,
+                                                            contentDescription = null,
+                                                            tint = JejakColors.Primary,
+                                                            modifier = Modifier.size(18.dp)
+                                                        )
+                                                    }
                                                 }
-                                            } else null,
-                                            onClick = {
-                                                classMenuOpen = false
-                                                onSelectClass(tc.id)
                                             }
-                                        )
+                                        }
                                     }
                                 }
                             }
@@ -349,7 +396,7 @@ fun MainTeacherApp(
 
                             Text(
                                 text = formatShortWibDate(nowWib),
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = JejakColors.OnSurfaceVariant,
                                 maxLines = 1
