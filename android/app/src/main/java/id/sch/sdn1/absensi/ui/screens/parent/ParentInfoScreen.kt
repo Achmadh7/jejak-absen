@@ -143,21 +143,23 @@ fun ParentInfoScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(JejakColors.Surface),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp + bottomInset),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 16.dp + bottomInset),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item {
-            TopTips(
-                text = errorMsg.orEmpty(),
-                visible = !errorMsg.isNullOrBlank(),
-                onClose = { errorMsg = null },
-                colors = TopTipsDefaults.topTipsColors(
-                    containerColor = JejakColors.ErrorContainer,
-                    titleColor = JejakColors.OnErrorContainer,
-                    contentColor = JejakColors.OnErrorContainer,
-                    closeIconColor = JejakColors.OnErrorContainer
+        if (!errorMsg.isNullOrBlank()) {
+            item {
+                TopTips(
+                    text = errorMsg.orEmpty(),
+                    visible = true,
+                    onClose = { errorMsg = null },
+                    colors = TopTipsDefaults.topTipsColors(
+                        containerColor = JejakColors.ErrorContainer,
+                        titleColor = JejakColors.OnErrorContainer,
+                        contentColor = JejakColors.OnErrorContainer,
+                        closeIconColor = JejakColors.OnErrorContainer
+                    )
                 )
-            )
+            }
         }
 
         if (loading && teachers.isEmpty() && announcements.isEmpty()) {

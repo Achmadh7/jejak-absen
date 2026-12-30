@@ -184,35 +184,39 @@ fun DashboardScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(JejakColors.Surface),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp + bottomInset),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 16.dp + bottomInset),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item {
-            TopTips(
-                text = toastMsg.orEmpty(),
-                visible = !toastMsg.isNullOrBlank(),
-                onClose = { toastMsg = null },
-                colors = TopTipsDefaults.topTipsColors(
-                    containerColor = JejakColors.PrimaryContainer,
-                    titleColor = JejakColors.OnPrimaryContainer,
-                    contentColor = JejakColors.OnPrimaryContainer,
-                    closeIconColor = JejakColors.OnPrimaryContainer
+        if (!toastMsg.isNullOrBlank()) {
+            item {
+                TopTips(
+                    text = toastMsg.orEmpty(),
+                    visible = true,
+                    onClose = { toastMsg = null },
+                    colors = TopTipsDefaults.topTipsColors(
+                        containerColor = JejakColors.PrimaryContainer,
+                        titleColor = JejakColors.OnPrimaryContainer,
+                        contentColor = JejakColors.OnPrimaryContainer,
+                        closeIconColor = JejakColors.OnPrimaryContainer
+                    )
                 )
-            )
+            }
         }
 
-        item {
-            TopTips(
-                text = errorMsg.orEmpty(),
-                visible = !errorMsg.isNullOrBlank(),
-                onClose = { errorMsg = null },
-                colors = TopTipsDefaults.topTipsColors(
-                    containerColor = JejakColors.ErrorContainer,
-                    titleColor = JejakColors.OnErrorContainer,
-                    contentColor = JejakColors.OnErrorContainer,
-                    closeIconColor = JejakColors.OnErrorContainer
+        if (!errorMsg.isNullOrBlank()) {
+            item {
+                TopTips(
+                    text = errorMsg.orEmpty(),
+                    visible = true,
+                    onClose = { errorMsg = null },
+                    colors = TopTipsDefaults.topTipsColors(
+                        containerColor = JejakColors.ErrorContainer,
+                        titleColor = JejakColors.OnErrorContainer,
+                        contentColor = JejakColors.OnErrorContainer,
+                        closeIconColor = JejakColors.OnErrorContainer
+                    )
                 )
-            )
+            }
         }
 
         if (loading && students.isEmpty() && logs.isEmpty()) {
@@ -230,7 +234,7 @@ fun DashboardScreen(
                     onClick = { showDatePicker = true },
                     shape = RoundedCornerShape(14.dp),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-                    modifier = Modifier.height(40.dp)
+                    modifier = Modifier.height(44.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.CalendarMonth,
@@ -247,15 +251,15 @@ fun DashboardScreen(
                         manualSheetOpen = true
                     },
                     enabled = selectedClass != null && students.isNotEmpty(),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = CircleShape,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = JejakColors.Primary,
                         contentColor = JejakColors.OnPrimary
                     ),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .height(40.dp)
+                        .height(44.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.EditNote,
@@ -278,7 +282,7 @@ fun DashboardScreen(
                         refreshTick++
                     },
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(44.dp)
                         .clip(RoundedCornerShape(14.dp))
                         .background(JejakColors.SurfaceContainer)
                         .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(14.dp))
@@ -304,8 +308,7 @@ fun DashboardScreen(
                 Surface(
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxHeight()
-                        .border(0.5.dp, JejakColors.PrimaryBorderTint, RoundedCornerShape(24.dp)),
+                        .fillMaxHeight(),
                     shape = RoundedCornerShape(24.dp),
                     color = JejakColors.PrimaryContainer
                 ) {
@@ -315,10 +318,9 @@ fun DashboardScreen(
                     ) {
                         Column {
                             Text(
-                                text = "KEHADIRAN",
-                                fontSize = 10.sp,
+                                text = "Kehadiran",
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
-                                letterSpacing = 0.8.sp,
                                 color = JejakColors.OnPrimaryContainer
                             )
                             Spacer(modifier = Modifier.height(6.dp))
@@ -355,7 +357,7 @@ fun DashboardScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f),
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(20.dp),
                         color = JejakColors.SurfaceContainer
                     ) {
                         Column(
@@ -392,15 +394,8 @@ fun DashboardScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f)
-                            .then(
-                                if (hasPending) {
-                                    Modifier.border(0.5.dp, Color(0xFFFCD34D), RoundedCornerShape(18.dp))
-                                } else {
-                                    Modifier
-                                }
-                            )
                             .clickable(enabled = hasPending) { leaveSheetOpen = true },
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(20.dp),
                         color = if (hasPending) JejakColors.WarningBg else JejakColors.SurfaceContainer
                     ) {
                         Column(
@@ -462,8 +457,8 @@ fun DashboardScreen(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(36.dp)
-                                .clip(RoundedCornerShape(10.dp))
+                                .size(38.dp)
+                                .clip(CircleShape)
                                 .background(JejakColors.PrimaryContainer),
                             contentAlignment = Alignment.Center
                         ) {
@@ -502,81 +497,84 @@ fun DashboardScreen(
         }
 
         item {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            Column(
+                modifier = Modifier.padding(top = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(
-                    text = "Ketuk Cepat · Belum Scan",
-                    fontSize = 14.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = JejakColors.OnSurface
-                )
-                StatusPillBadge(
-                    "${unrecordedStudents.size}",
-                    if (unrecordedStudents.isEmpty()) JejakColors.OkContainer else JejakColors.AbsentContainer,
-                    if (unrecordedStudents.isEmpty()) JejakColors.Ok else JejakColors.Absent
-                )
-            }
-        }
-
-        if (unrecordedStudents.isEmpty()) {
-            item {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(24.dp),
-                    color = JejakColors.SurfaceContainer
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = if (students.isEmpty()) {
-                            "Belum ada siswa aktif pada kelas ini."
-                        } else {
-                            "Semua siswa pada tanggal $dateStr sudah tercatat."
-                        },
-                        fontSize = 12.5.sp,
-                        color = JejakColors.OnSurfaceVariant,
-                        modifier = Modifier.padding(14.dp)
+                        text = "Ketuk Cepat · Belum Scan",
+                        fontSize = 14.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = JejakColors.OnSurface
+                    )
+                    StatusPillBadge(
+                        "${unrecordedStudents.size}",
+                        if (unrecordedStudents.isEmpty()) JejakColors.OkContainer else JejakColors.AbsentContainer,
+                        if (unrecordedStudents.isEmpty()) JejakColors.Ok else JejakColors.Absent
                     )
                 }
-            }
-        } else {
-            item {
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    contentPadding = PaddingValues(vertical = 2.dp)
-                ) {
-                    items(unrecordedStudents, key = { "quick_${it.id}" }) { stu ->
-                        Surface(
-                            modifier = Modifier
-                                .width(84.dp)
-                                .clickable {
-                                    manualInitialStudent = stu
-                                    manualSheetOpen = true
-                                },
-                            shape = RoundedCornerShape(18.dp),
-                            color = JejakColors.SurfaceContainer
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(5.dp)
+
+                if (unrecordedStudents.isEmpty()) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(24.dp),
+                        color = JejakColors.SurfaceContainer
+                    ) {
+                        Text(
+                            text = if (students.isEmpty()) {
+                                "Belum ada siswa aktif pada kelas ini."
+                            } else {
+                                "Semua siswa pada tanggal $dateStr sudah tercatat."
+                            },
+                            fontSize = 12.5.sp,
+                            color = JejakColors.OnSurfaceVariant,
+                            modifier = Modifier.padding(14.dp)
+                        )
+                    }
+                } else {
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(unrecordedStudents, key = { "quick_${it.id}" }) { stu ->
+                            Surface(
+                                modifier = Modifier
+                                    .width(84.dp)
+                                    .clickable {
+                                        manualInitialStudent = stu
+                                        manualSheetOpen = true
+                                    },
+                                shape = RoundedCornerShape(20.dp),
+                                color = JejakColors.SurfaceContainer
                             ) {
-                                InitialsAvatar(stu.fullName)
-                                Text(
-                                    text = stu.fullName.trim().substringBefore(" "),
-                                    fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = JejakColors.OnSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = stu.nis,
-                                    fontSize = 10.sp,
-                                    color = JejakColors.OnSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                                Column(
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    InitialsAvatar(stu.fullName)
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(
+                                        text = stu.fullName.trim().substringBefore(" "),
+                                        fontSize = 11.5.sp,
+                                        lineHeight = 14.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = JejakColors.OnSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = stu.nis,
+                                        fontSize = 10.sp,
+                                        lineHeight = 12.sp,
+                                        color = JejakColors.OnSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                             }
                         }
                     }
@@ -584,38 +582,54 @@ fun DashboardScreen(
             }
         }
 
-        item {
-            Spacer(modifier = Modifier.height(2.dp))
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = "Feed Hari Ini",
-                    fontSize = 14.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = JejakColors.OnSurface
-                )
-                StatusPillBadge("${recordedEntries.size}", JejakColors.OkContainer, JejakColors.Ok)
-            }
-        }
-
         if (recordedEntries.isEmpty()) {
             item {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(24.dp),
-                    color = JejakColors.SurfaceContainer
+                Column(
+                    modifier = Modifier.padding(top = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text(
-                        text = "Belum ada catatan absensi untuk tanggal $dateStr.",
-                        fontSize = 12.5.sp,
-                        color = JejakColors.OnSurfaceVariant,
-                        modifier = Modifier.padding(16.dp)
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "Feed Hari Ini",
+                            fontSize = 14.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = JejakColors.OnSurface
+                        )
+                        StatusPillBadge("${recordedEntries.size}", JejakColors.OkContainer, JejakColors.Ok)
+                    }
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(24.dp),
+                        color = JejakColors.SurfaceContainer
+                    ) {
+                        Text(
+                            text = "Belum ada catatan absensi untuk tanggal $dateStr.",
+                            fontSize = 12.5.sp,
+                            color = JejakColors.OnSurfaceVariant,
+                            modifier = Modifier.padding(16.dp)
+                        )
+                    }
                 }
             }
         } else {
+            item {
+                Row(
+                    modifier = Modifier.padding(top = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "Feed Hari Ini",
+                        fontSize = 14.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = JejakColors.OnSurface
+                    )
+                    StatusPillBadge("${recordedEntries.size}", JejakColors.OkContainer, JejakColors.Ok)
+                }
+            }
             items(recordedEntries, key = { it.first.id }) { (log, stu) ->
                 val timeText = TimeUtils.formatWibTime(log.recordedAt)
 
@@ -985,8 +999,8 @@ private fun LeaveReviewSheetContent(
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(16.dp)),
-                    shape = RoundedCornerShape(16.dp),
+                        .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(20.dp)),
+                    shape = RoundedCornerShape(20.dp),
                     color = JejakColors.Surface
                 ) {
                     Column(
@@ -1031,7 +1045,7 @@ private fun LeaveReviewSheetContent(
                             label = { Text("Catatan balasan (opsional)", fontSize = 11.5.sp) },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
-                            shape = RoundedCornerShape(12.dp)
+                            shape = RoundedCornerShape(14.dp)
                         )
                         Row(
                             modifier = Modifier.fillMaxWidth(),

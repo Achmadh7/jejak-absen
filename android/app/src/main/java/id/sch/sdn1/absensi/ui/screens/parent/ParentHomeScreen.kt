@@ -121,7 +121,7 @@ fun ParentHomeScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(JejakColors.Surface),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp + bottomInset),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 16.dp + bottomInset),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
@@ -134,8 +134,7 @@ fun ParentHomeScreen(
                 Surface(
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxHeight()
-                        .border(0.5.dp, heroBorder, RoundedCornerShape(24.dp)),
+                        .fillMaxHeight(),
                     shape = RoundedCornerShape(24.dp),
                     color = heroBg
                 ) {
@@ -144,10 +143,9 @@ fun ParentHomeScreen(
                         verticalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = "HARI INI",
-                            fontSize = 10.sp,
+                            text = "Hari Ini",
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.8.sp,
                             color = heroFg
                         )
                         Spacer(modifier = Modifier.height(10.dp))
@@ -189,7 +187,7 @@ fun ParentHomeScreen(
                             .fillMaxWidth()
                             .weight(1f)
                             .clickable { showDatePicker = true },
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(20.dp),
                         color = JejakColors.SurfaceContainer
                     ) {
                         Row(
@@ -250,7 +248,7 @@ fun ParentHomeScreen(
                             .fillMaxWidth()
                             .weight(1f)
                             .clickable { onOpenLeaveTab() },
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(20.dp),
                         color = JejakColors.SurfaceContainer
                     ) {
                         Column(
@@ -277,18 +275,20 @@ fun ParentHomeScreen(
             }
         }
 
-        item {
-            TopTips(
-                text = errorMsg.orEmpty(),
-                visible = !errorMsg.isNullOrBlank(),
-                onClose = { errorMsg = null },
-                colors = TopTipsDefaults.topTipsColors(
-                    containerColor = JejakColors.ErrorContainer,
-                    titleColor = JejakColors.OnErrorContainer,
-                    contentColor = JejakColors.OnErrorContainer,
-                    closeIconColor = JejakColors.OnErrorContainer
+        if (!errorMsg.isNullOrBlank()) {
+            item {
+                TopTips(
+                    text = errorMsg.orEmpty(),
+                    visible = true,
+                    onClose = { errorMsg = null },
+                    colors = TopTipsDefaults.topTipsColors(
+                        containerColor = JejakColors.ErrorContainer,
+                        titleColor = JejakColors.OnErrorContainer,
+                        contentColor = JejakColors.OnErrorContainer,
+                        closeIconColor = JejakColors.OnErrorContainer
+                    )
                 )
-            )
+            }
         }
 
         item {
@@ -540,10 +540,8 @@ internal fun ParentAttendanceCard(
         rowContent()
     } else {
         Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(16.dp)),
-            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
             color = JejakColors.SurfaceContainer,
             content = rowContent
         )

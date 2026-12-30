@@ -111,32 +111,36 @@ fun SettingsScreen(
             .fillMaxSize()
             .background(JejakColors.Surface)
             .verticalScroll(rememberScrollState())
-            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp + bottomInset),
+            .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 16.dp + bottomInset),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        TopTips(
-            text = notice.orEmpty(),
-            visible = !notice.isNullOrBlank(),
-            onClose = { notice = null },
-            colors = TopTipsDefaults.topTipsColors(
-                containerColor = JejakColors.OkContainer,
-                titleColor = JejakColors.Ok,
-                contentColor = JejakColors.Ok,
-                closeIconColor = JejakColors.Ok
+        if (!notice.isNullOrBlank()) {
+            TopTips(
+                text = notice.orEmpty(),
+                visible = true,
+                onClose = { notice = null },
+                colors = TopTipsDefaults.topTipsColors(
+                    containerColor = JejakColors.OkContainer,
+                    titleColor = JejakColors.Ok,
+                    contentColor = JejakColors.Ok,
+                    closeIconColor = JejakColors.Ok
+                )
             )
-        )
+        }
 
-        TopTips(
-            text = errorMsg.orEmpty(),
-            visible = !errorMsg.isNullOrBlank(),
-            onClose = { errorMsg = null },
-            colors = TopTipsDefaults.topTipsColors(
-                containerColor = JejakColors.ErrorContainer,
-                titleColor = JejakColors.OnErrorContainer,
-                contentColor = JejakColors.OnErrorContainer,
-                closeIconColor = JejakColors.OnErrorContainer
+        if (!errorMsg.isNullOrBlank()) {
+            TopTips(
+                text = errorMsg.orEmpty(),
+                visible = true,
+                onClose = { errorMsg = null },
+                colors = TopTipsDefaults.topTipsColors(
+                    containerColor = JejakColors.ErrorContainer,
+                    titleColor = JejakColors.OnErrorContainer,
+                    contentColor = JejakColors.OnErrorContainer,
+                    closeIconColor = JejakColors.OnErrorContainer
+                )
             )
-        )
+        }
 
         Surface(
             modifier = Modifier.fillMaxWidth(),
@@ -153,7 +157,7 @@ fun SettingsScreen(
                 Box(
                     modifier = Modifier
                         .size(48.dp)
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(CircleShape)
                         .background(JejakColors.PrimaryContainer),
                     contentAlignment = Alignment.Center
                 ) {
@@ -194,8 +198,8 @@ fun SettingsScreen(
                 ) {
                     Row(
                         modifier = Modifier
-                            .height(36.dp)
-                            .padding(horizontal = 12.dp),
+                            .height(44.dp)
+                            .padding(horizontal = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
@@ -394,17 +398,19 @@ private fun EditTeacherProfileDialog(
                 .padding(horizontal = 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            TopTips(
-                text = errorMsg.orEmpty(),
-                visible = !errorMsg.isNullOrBlank(),
-                onClose = onClearError,
-                colors = TopTipsDefaults.topTipsColors(
-                    containerColor = JejakColors.ErrorContainer,
-                    titleColor = JejakColors.OnErrorContainer,
-                    contentColor = JejakColors.OnErrorContainer,
-                    closeIconColor = JejakColors.OnErrorContainer
+            if (!errorMsg.isNullOrBlank()) {
+                TopTips(
+                    text = errorMsg.orEmpty(),
+                    visible = true,
+                    onClose = onClearError,
+                    colors = TopTipsDefaults.topTipsColors(
+                        containerColor = JejakColors.ErrorContainer,
+                        titleColor = JejakColors.OnErrorContainer,
+                        contentColor = JejakColors.OnErrorContainer,
+                        closeIconColor = JejakColors.OnErrorContainer
+                    )
                 )
-            )
+            }
             OutlinedTextField(
                 value = name,
                 onValueChange = {

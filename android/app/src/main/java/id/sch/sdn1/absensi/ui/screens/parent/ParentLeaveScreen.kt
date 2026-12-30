@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CalendarMonth
@@ -129,7 +130,7 @@ fun ParentLeaveScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(JejakColors.Surface),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp + bottomInset),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 16.dp + bottomInset),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
@@ -215,29 +216,33 @@ fun ParentLeaveScreen(
                         )
                     )
 
-                    TopTips(
-                        text = notice.orEmpty(),
-                        visible = !notice.isNullOrBlank(),
-                        onClose = { notice = null },
-                        colors = TopTipsDefaults.topTipsColors(
-                            containerColor = JejakColors.OkContainer,
-                            titleColor = JejakColors.Ok,
-                            contentColor = JejakColors.Ok,
-                            closeIconColor = JejakColors.Ok
+                    if (!notice.isNullOrBlank()) {
+                        TopTips(
+                            text = notice.orEmpty(),
+                            visible = true,
+                            onClose = { notice = null },
+                            colors = TopTipsDefaults.topTipsColors(
+                                containerColor = JejakColors.OkContainer,
+                                titleColor = JejakColors.Ok,
+                                contentColor = JejakColors.Ok,
+                                closeIconColor = JejakColors.Ok
+                            )
                         )
-                    )
+                    }
 
-                    TopTips(
-                        text = errorMsg.orEmpty(),
-                        visible = !errorMsg.isNullOrBlank(),
-                        onClose = { errorMsg = null },
-                        colors = TopTipsDefaults.topTipsColors(
-                            containerColor = JejakColors.ErrorContainer,
-                            titleColor = JejakColors.OnErrorContainer,
-                            contentColor = JejakColors.OnErrorContainer,
-                            closeIconColor = JejakColors.OnErrorContainer
+                    if (!errorMsg.isNullOrBlank()) {
+                        TopTips(
+                            text = errorMsg.orEmpty(),
+                            visible = true,
+                            onClose = { errorMsg = null },
+                            colors = TopTipsDefaults.topTipsColors(
+                                containerColor = JejakColors.ErrorContainer,
+                                titleColor = JejakColors.OnErrorContainer,
+                                contentColor = JejakColors.OnErrorContainer,
+                                closeIconColor = JejakColors.OnErrorContainer
+                            )
                         )
-                    )
+                    }
 
                     Button(
                         onClick = { submit() },
@@ -245,7 +250,7 @@ fun ParentLeaveScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(48.dp),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = CircleShape,
                         colors = ButtonDefaults.buttonColors(containerColor = JejakColors.Primary)
                     ) {
                         if (submitting) {

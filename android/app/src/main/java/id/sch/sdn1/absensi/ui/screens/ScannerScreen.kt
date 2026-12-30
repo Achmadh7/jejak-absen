@@ -30,6 +30,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -44,8 +45,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -61,13 +60,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -84,6 +86,7 @@ import id.sch.sdn1.absensi.data.model.StudentRecord
 import id.sch.sdn1.absensi.data.model.TeacherClass
 import id.sch.sdn1.absensi.data.repository.AttendanceRepository
 import id.sch.sdn1.absensi.data.repository.RepoResult
+import id.sch.sdn1.absensi.ui.theme.InterFontFamily
 import id.sch.sdn1.absensi.ui.theme.JejakColors
 import id.sch.sdn1.absensi.ui.theme.LocalCouiBottomBarInset
 import io.github.suqi8.coui.kmp.basic.TopTips
@@ -293,15 +296,15 @@ fun ScannerScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(JejakColors.Surface)
-            .padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 10.dp + bottomInset),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+            .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 14.dp + bottomInset),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Box(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(24.dp))
-                .background(Color(0xFF0F172A)),
+                .background(JejakColors.ScannerSurface),
             contentAlignment = Alignment.Center
         ) {
             if (!hasCameraPermission) {
@@ -317,8 +320,9 @@ fun ScannerScreen(
                     )
                     Button(
                         onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) },
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = JejakColors.Primary)
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(containerColor = JejakColors.Primary),
+                        modifier = Modifier.height(44.dp)
                     ) {
                         Text("Izinkan Kamera", fontWeight = FontWeight.Bold)
                     }
@@ -363,12 +367,12 @@ fun ScannerScreen(
                 )
 
                 ScannerCornerBrackets(
-                    color = if (paused) Color(0xFF94A3B8) else Color(0xFF60A5FA),
+                    color = if (paused) JejakColors.ScannerMuted else JejakColors.ScannerAccent,
                     modifier = Modifier.size(width = 230.dp, height = 180.dp)
                 )
             } else {
                 ScannerCornerBrackets(
-                    color = Color(0xFF60A5FA).copy(alpha = 0.5f),
+                    color = JejakColors.ScannerAccent.copy(alpha = 0.5f),
                     modifier = Modifier.size(width = 230.dp, height = 180.dp)
                 )
             }
@@ -421,7 +425,7 @@ fun ScannerScreen(
                         Icon(
                             imageVector = if (torchOn) Icons.Rounded.FlashOn else Icons.Rounded.FlashOff,
                             contentDescription = "Lampu Flash",
-                            tint = if (torchOn) Color(0xFF60A5FA) else Color.White,
+                            tint = if (torchOn) JejakColors.ScannerAccent else Color.White,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -457,7 +461,7 @@ fun ScannerScreen(
                             .fillMaxWidth()
                             .border(
                                 1.dp,
-                                if (latest.duplicate) Color(0xFFFCD34D) else Color(0xFFA7F3D0),
+                                if (latest.duplicate) JejakColors.WarningBorder else JejakColors.OkBorder,
                                 RoundedCornerShape(14.dp)
                             )
                             .clickable { historySheetOpen = true },
@@ -506,62 +510,84 @@ fun ScannerScreen(
             }
         }
 
-        TopTips(
-            text = scanError.orEmpty(),
-            visible = !scanError.isNullOrBlank(),
-            onClose = { scanError = null },
-            colors = TopTipsDefaults.topTipsColors(
-                containerColor = JejakColors.ErrorContainer,
-                titleColor = JejakColors.OnErrorContainer,
-                contentColor = JejakColors.OnErrorContainer,
-                closeIconColor = JejakColors.OnErrorContainer
+        if (!scanError.isNullOrBlank()) {
+            TopTips(
+                text = scanError.orEmpty(),
+                visible = true,
+                onClose = { scanError = null },
+                colors = TopTipsDefaults.topTipsColors(
+                    containerColor = JejakColors.ErrorContainer,
+                    titleColor = JejakColors.OnErrorContainer,
+                    contentColor = JejakColors.OnErrorContainer,
+                    closeIconColor = JejakColors.OnErrorContainer
+                )
             )
-        )
+        }
 
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            OutlinedTextField(
-                value = manualBarcode,
-                onValueChange = { manualBarcode = it },
-                modifier = Modifier.weight(1f),
-                singleLine = true,
-                placeholder = {
-                    Text(
-                        "Ketik NIS / STD:NIS",
-                        fontSize = 12.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+            var manualFocused by remember { mutableStateOf(false) }
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(48.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(JejakColors.SurfaceContainer)
+                    .border(
+                        width = if (manualFocused) 1.5.dp else 1.dp,
+                        color = if (manualFocused) JejakColors.Primary else JejakColors.OutlineVariant,
+                        shape = RoundedCornerShape(14.dp)
                     )
-                },
-                leadingIcon = {
-                    Icon(
-                        Icons.Rounded.Keyboard,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                        tint = JejakColors.OnSurfaceVariant
-                    )
-                },
-                shape = RoundedCornerShape(12.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = JejakColors.SurfaceContainer,
-                    unfocusedContainerColor = JejakColors.SurfaceContainer,
-                    focusedBorderColor = JejakColors.Primary,
-                    unfocusedBorderColor = JejakColors.OutlineVariant
-                ),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                keyboardActions = KeyboardActions(
-                    onSend = {
-                        val code = manualBarcode.trim()
-                        if (code.isNotEmpty()) {
-                            manualBarcode = ""
-                            submitBarcode(code)
-                        }
-                    }
+                    .padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    Icons.Rounded.Keyboard,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                    tint = JejakColors.OnSurfaceVariant
                 )
-            )
+                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                    if (manualBarcode.isEmpty()) {
+                        Text(
+                            "Ketik NIS / STD:NIS",
+                            fontSize = 12.sp,
+                            color = JejakColors.OnSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    BasicTextField(
+                        value = manualBarcode,
+                        onValueChange = { manualBarcode = it },
+                        singleLine = true,
+                        textStyle = TextStyle(
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium,
+                            fontFamily = InterFontFamily,
+                            color = JejakColors.OnSurface
+                        ),
+                        cursorBrush = SolidColor(JejakColors.Primary),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                        keyboardActions = KeyboardActions(
+                            onSend = {
+                                val code = manualBarcode.trim()
+                                if (code.isNotEmpty()) {
+                                    manualBarcode = ""
+                                    submitBarcode(code)
+                                }
+                            }
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onFocusChanged { manualFocused = it.isFocused }
+                    )
+                }
+            }
 
             Button(
                 onClick = {
@@ -572,21 +598,21 @@ fun ScannerScreen(
                     }
                 },
                 enabled = !processing && manualBarcode.isNotBlank() && classId.isNotEmpty(),
-                shape = RoundedCornerShape(12.dp),
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
+                shape = CircleShape,
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = JejakColors.Primary),
-                modifier = Modifier.height(50.dp)
+                modifier = Modifier.height(48.dp)
             ) {
                 Text("Kirim", fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
 
             Surface(
                 modifier = Modifier
-                    .height(50.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(12.dp))
+                    .height(48.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(14.dp))
                     .clickable { historySheetOpen = true },
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(14.dp),
                 color = JejakColors.SurfaceContainer
             ) {
                 Row(
@@ -642,7 +668,7 @@ fun ScannerScreen(
                                     .fillMaxWidth()
                                     .border(
                                         1.dp,
-                                        if (item.duplicate) Color(0xFFFCD34D) else Color(0xFFA7F3D0),
+                                        if (item.duplicate) JejakColors.WarningBorder else JejakColors.OkBorder,
                                         RoundedCornerShape(14.dp)
                                     ),
                                 shape = RoundedCornerShape(14.dp),

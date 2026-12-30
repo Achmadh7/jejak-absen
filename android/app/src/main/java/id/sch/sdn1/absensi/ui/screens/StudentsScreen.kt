@@ -21,7 +21,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -60,10 +62,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -172,7 +177,7 @@ fun StudentsScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(JejakColors.Surface),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp + bottomInset),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 16.dp + bottomInset),
         verticalArrangement = Arrangement.spacedBy(0.dp)
     ) {
         item {
@@ -183,35 +188,55 @@ fun StudentsScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                OutlinedTextField(
-                    value = search,
-                    onValueChange = { search = it },
-                    modifier = Modifier.weight(1f),
-                    singleLine = true,
-                    placeholder = {
-                        Text(
-                            "Cari nama atau NIS...",
-                            fontSize = 12.5.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                var searchFocused by remember { mutableStateOf(false) }
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(JejakColors.SurfaceContainer)
+                        .border(
+                            width = if (searchFocused) 1.5.dp else 1.dp,
+                            color = if (searchFocused) JejakColors.Primary else JejakColors.OutlineVariant,
+                            shape = RoundedCornerShape(14.dp)
                         )
-                    },
-                    leadingIcon = {
-                        Icon(
-                            Icons.Rounded.Search,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                            tint = JejakColors.OnSurfaceVariant
-                        )
-                    },
-                    shape = RoundedCornerShape(14.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = JejakColors.SurfaceContainer,
-                        unfocusedContainerColor = JejakColors.SurfaceContainer,
-                        focusedBorderColor = JejakColors.Primary,
-                        unfocusedBorderColor = JejakColors.OutlineVariant
+                        .padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        Icons.Rounded.Search,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                        tint = JejakColors.OnSurfaceVariant
                     )
-                )
+                    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                        if (search.isEmpty()) {
+                            Text(
+                                "Cari nama atau NIS...",
+                                fontSize = 12.5.sp,
+                                color = JejakColors.OnSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        BasicTextField(
+                            value = search,
+                            onValueChange = { search = it },
+                            singleLine = true,
+                            textStyle = TextStyle(
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium,
+                                fontFamily = InterFontFamily,
+                                color = JejakColors.OnSurface
+                            ),
+                            cursorBrush = SolidColor(JejakColors.Primary),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .onFocusChanged { searchFocused = it.isFocused }
+                        )
+                    }
+                }
 
                 Button(
                     onClick = {
@@ -219,9 +244,9 @@ fun StudentsScreen(
                         addStudentOpen = true
                     },
                     enabled = writableHomeroom != null,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = CircleShape,
                     colors = ButtonDefaults.buttonColors(containerColor = JejakColors.Primary),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
                     modifier = Modifier.height(48.dp)
                 ) {
                     Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -323,34 +348,38 @@ fun StudentsScreen(
             }
         }
 
-        item {
-            TopTips(
-                text = statusMsg.orEmpty(),
-                visible = !statusMsg.isNullOrBlank(),
-                onClose = { statusMsg = null },
-                colors = TopTipsDefaults.topTipsColors(
-                    containerColor = JejakColors.OkContainer,
-                    titleColor = JejakColors.Ok,
-                    contentColor = JejakColors.Ok,
-                    closeIconColor = JejakColors.Ok
-                ),
-                modifier = Modifier.padding(bottom = 10.dp)
-            )
+        if (!statusMsg.isNullOrBlank()) {
+            item {
+                TopTips(
+                    text = statusMsg.orEmpty(),
+                    visible = true,
+                    onClose = { statusMsg = null },
+                    colors = TopTipsDefaults.topTipsColors(
+                        containerColor = JejakColors.OkContainer,
+                        titleColor = JejakColors.Ok,
+                        contentColor = JejakColors.Ok,
+                        closeIconColor = JejakColors.Ok
+                    ),
+                    modifier = Modifier.padding(bottom = 10.dp)
+                )
+            }
         }
 
-        item {
-            TopTips(
-                text = errorMsg.orEmpty(),
-                visible = !errorMsg.isNullOrBlank(),
-                onClose = { errorMsg = null },
-                colors = TopTipsDefaults.topTipsColors(
-                    containerColor = JejakColors.ErrorContainer,
-                    titleColor = JejakColors.OnErrorContainer,
-                    contentColor = JejakColors.OnErrorContainer,
-                    closeIconColor = JejakColors.OnErrorContainer
-                ),
-                modifier = Modifier.padding(bottom = 10.dp)
-            )
+        if (!errorMsg.isNullOrBlank()) {
+            item {
+                TopTips(
+                    text = errorMsg.orEmpty(),
+                    visible = true,
+                    onClose = { errorMsg = null },
+                    colors = TopTipsDefaults.topTipsColors(
+                        containerColor = JejakColors.ErrorContainer,
+                        titleColor = JejakColors.OnErrorContainer,
+                        contentColor = JejakColors.OnErrorContainer,
+                        closeIconColor = JejakColors.OnErrorContainer
+                    ),
+                    modifier = Modifier.padding(bottom = 10.dp)
+                )
+            }
         }
 
         if ((loading || !hasLoaded) && students.isEmpty() && classId.isNotEmpty()) {
@@ -557,11 +586,11 @@ fun StudentsScreen(
                                 selectedStudent = null
                             }
                         },
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(14.dp),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
                         modifier = Modifier
                             .weight(1f)
-                            .height(42.dp)
+                            .height(44.dp)
                     ) {
                         Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(5.dp))
@@ -575,9 +604,9 @@ fun StudentsScreen(
                                 confirmDeactivate = stu
                             },
                             modifier = Modifier
-                                .size(42.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .border(1.dp, JejakColors.ErrorContainer, RoundedCornerShape(12.dp))
+                                .size(44.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .border(1.dp, JejakColors.ErrorContainer, RoundedCornerShape(14.dp))
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.DeleteOutline,
@@ -733,17 +762,19 @@ private fun AddStudentDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                TopTips(
-                    text = errorMsg.orEmpty(),
-                    visible = !errorMsg.isNullOrBlank(),
-                    onClose = onClearError,
-                    colors = TopTipsDefaults.topTipsColors(
-                        containerColor = JejakColors.ErrorContainer,
-                        titleColor = JejakColors.OnErrorContainer,
-                        contentColor = JejakColors.OnErrorContainer,
-                        closeIconColor = JejakColors.OnErrorContainer
+                if (!errorMsg.isNullOrBlank()) {
+                    TopTips(
+                        text = errorMsg.orEmpty(),
+                        visible = true,
+                        onClose = onClearError,
+                        colors = TopTipsDefaults.topTipsColors(
+                            containerColor = JejakColors.ErrorContainer,
+                            titleColor = JejakColors.OnErrorContainer,
+                            contentColor = JejakColors.OnErrorContainer,
+                            closeIconColor = JejakColors.OnErrorContainer
+                        )
                     )
-                )
+                }
 
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(

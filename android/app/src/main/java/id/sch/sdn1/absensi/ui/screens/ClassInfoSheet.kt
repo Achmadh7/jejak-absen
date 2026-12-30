@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -136,17 +137,19 @@ fun ClassInfoSheetContent(
             )
         }
 
-        TopTips(
-            text = errorMsg.orEmpty(),
-            visible = !errorMsg.isNullOrBlank(),
-            onClose = { errorMsg = null },
-            colors = TopTipsDefaults.topTipsColors(
-                containerColor = JejakColors.ErrorContainer,
-                titleColor = JejakColors.OnErrorContainer,
-                contentColor = JejakColors.OnErrorContainer,
-                closeIconColor = JejakColors.OnErrorContainer
+        if (!errorMsg.isNullOrBlank()) {
+            TopTips(
+                text = errorMsg.orEmpty(),
+                visible = true,
+                onClose = { errorMsg = null },
+                colors = TopTipsDefaults.topTipsColors(
+                    containerColor = JejakColors.ErrorContainer,
+                    titleColor = JejakColors.OnErrorContainer,
+                    contentColor = JejakColors.OnErrorContainer,
+                    closeIconColor = JejakColors.OnErrorContainer
+                )
             )
-        )
+        }
 
         Row(
             modifier = Modifier
@@ -177,7 +180,7 @@ fun ClassInfoSheetContent(
                 Text(if (category == "TUGAS") "Contoh: PR Matematika Hal. 24" else "Contoh: Bawa perlengkapan olahraga")
             },
             singleLine = true,
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(14.dp),
             colors = fieldColors,
             modifier = Modifier.fillMaxWidth()
         )
@@ -192,7 +195,7 @@ fun ClassInfoSheetContent(
             placeholder = { Text("Tuliskan detail tugas atau informasi untuk wali murid...") },
             minLines = 3,
             maxLines = 5,
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(14.dp),
             colors = fieldColors,
             modifier = Modifier.fillMaxWidth()
         )
@@ -205,7 +208,7 @@ fun ClassInfoSheetContent(
             ) {
                 OutlinedButton(
                     onClick = { showDueDatePicker = true },
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(14.dp),
                     border = BorderStroke(1.dp, JejakColors.OutlineStrong),
                     modifier = Modifier
                         .weight(1f)
@@ -230,9 +233,9 @@ fun ClassInfoSheetContent(
                         onClick = { dueDate = null },
                         modifier = Modifier
                             .size(44.dp)
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(14.dp))
                             .background(JejakColors.Surface)
-                            .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(12.dp))
+                            .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(14.dp))
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Close,
@@ -274,7 +277,7 @@ fun ClassInfoSheetContent(
                 }
             },
             enabled = canSend,
-            shape = RoundedCornerShape(12.dp),
+            shape = CircleShape,
             colors = ButtonDefaults.buttonColors(
                 containerColor = JejakColors.Primary,
                 contentColor = Color.White,
@@ -325,7 +328,7 @@ fun ClassInfoSheetContent(
                 val isOwner = info.createdByTeacherId == teacherId
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(16.dp),
                     color = JejakColors.Surface,
                     border = BorderStroke(1.dp, JejakColors.OutlineVariant)
                 ) {

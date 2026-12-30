@@ -133,6 +133,23 @@ object JejakColors {
         get() = if (isDarkState) Color(0x29F59E0B) else Color(0xFFFEF3C7)
     val WarningText: Color
         get() = if (isDarkState) Color(0xFFFCD34D) else Color(0xFFB45309)
+    val WarningBorder: Color
+        get() = if (isDarkState) Color(0x66F59E0B) else Color(0xFFFCD34D)
+    val OkBorder: Color
+        get() = if (isDarkState) Color(0x6610B981) else Color(0xFFA7F3D0)
+
+    val ScannerSurface: Color = Color(0xFF0F172A)
+    val ScannerAccent: Color = Color(0xFF60A5FA)
+    val ScannerMuted: Color = Color(0xFF94A3B8)
+    val ChevronMuted: Color = Color(0xFF94A3B8)
+
+    val HeroBlueTop: Color = Color(0xFF1E54C7)
+    val HeroBlueMid: Color = Color(0xFF2A6DF4)
+    val HeroBlueDeep: Color = Color(0xFF1D4ED8)
+    val HeroBlueLight: Color = Color(0xFF3B82F6)
+    val HeroSubtitle: Color = Color(0xFFDBEAFE)
+    val HeroGlassFill: Color = Color(0x33FFFFFF)
+    val HeroGlassBorder: Color = Color(0x4DFFFFFF)
 
     val ShimmerBase: Color
         get() = if (isDarkState) Color(0xFF242830) else Color(0xFFE9ECF2)
@@ -151,6 +168,7 @@ object JejakColors {
 object CouiShapes {
     val HeroCard = RoundedCornerShape(24.dp)
     val Card = RoundedCornerShape(24.dp)
+    val BentoTile = RoundedCornerShape(20.dp)
     val Control = RoundedCornerShape(14.dp)
     val Pill = CircleShape
 }
