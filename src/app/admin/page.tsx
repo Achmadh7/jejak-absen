@@ -1142,8 +1142,8 @@ export default function AdminDashboardPage() {
                               title={
                                 item.teacher.role_type === "BOTH" &&
                                 item.classes.length > 1
-                                  ? `Gabungan ${item.classes.length} sesi kelas (Wali Kelas + Bidang)`
-                                  : undefined
+                                  ? `Total siswa tercatat dari gabungan ${item.classes.length} kelas (Wali Kelas + Bidang)`
+                                  : "Siswa tercatat dari total siswa yang diampu"
                               }
                               className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
                                 isSelected
@@ -1152,11 +1152,7 @@ export default function AdminDashboardPage() {
                               }`}
                             >
                               {item.totals.recordedCount}/
-                              {item.totals.totalStudents}
-                              {item.teacher.role_type === "BOTH" &&
-                              item.classes.length > 1
-                                ? " sesi"
-                                : ""}
+                              {item.totals.totalStudents} siswa
                             </span>
                           </div>
                           <p className="mt-0.5 truncate text-[11px] text-[var(--md-on-surface-variant)]">

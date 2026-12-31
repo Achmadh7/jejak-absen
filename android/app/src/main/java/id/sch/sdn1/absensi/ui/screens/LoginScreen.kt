@@ -573,7 +573,7 @@ fun LoginScreen(
                                         label = "Username atau Email",
                                         value = username,
                                         onValueChange = { username = it },
-                                        placeholder = if (isParent) "wali_budi" else "kentung",
+                                        placeholder = "Masukkan username atau email",
                                         surfaceColor = FormCanvasColor,
                                         imeAction = ImeAction.Next
                                     )
