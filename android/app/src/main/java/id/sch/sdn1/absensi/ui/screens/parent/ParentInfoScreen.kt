@@ -98,7 +98,8 @@ private fun copyPhone(context: Context, raw: String, name: String) {
 @Composable
 fun ParentInfoScreen(
     repository: AttendanceRepository,
-    student: ParentLinkedStudent
+    student: ParentLinkedStudent,
+    externalRefreshTick: Int = 0
 ) {
     val context = LocalContext.current
     var loading by remember { mutableStateOf(false) }
@@ -107,7 +108,7 @@ fun ParentInfoScreen(
     var announcements by remember { mutableStateOf<List<SchoolAnnouncement>>(emptyList()) }
     var infoFilter by remember { mutableStateOf("ALL") } // ALL | TUGAS | INFO
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(externalRefreshTick) {
         val cached = repository.getCachedParentInfo()
         if (cached != null) {
             teachers = cached.teachers

@@ -77,7 +77,8 @@ private fun formatReadableDate(iso: String): String = runCatching {
 @Composable
 fun ParentLeaveScreen(
     repository: AttendanceRepository,
-    student: ParentLinkedStudent
+    student: ParentLinkedStudent,
+    externalRefreshTick: Int = 0
 ) {
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
@@ -95,7 +96,7 @@ fun ParentLeaveScreen(
     var requests by remember { mutableStateOf<List<LeaveRequestRecord>>(emptyList()) }
     var refreshTick by remember { mutableIntStateOf(0) }
 
-    LaunchedEffect(refreshTick) {
+    LaunchedEffect(refreshTick, externalRefreshTick) {
         loading = true
         when (val res = repository.fetchParentLeaveRequests()) {
             is RepoResult.Success -> requests = res.data
