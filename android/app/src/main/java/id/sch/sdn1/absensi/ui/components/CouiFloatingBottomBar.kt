@@ -27,7 +27,7 @@ fun <T> CouiFloatingBottomBar(
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
     @Suppress("UNUSED_PARAMETER") activeBubbleColor: Color = JejakColors.PrimaryContainer,
-    activeContentColor: Color = COUITheme.colorScheme.primary
+    activeContentColor: Color = JejakColors.OnPrimaryContainer
 ) {
     val itemColors = FloatingNavigationBarDefaults.itemColors(
         selectedColor = activeContentColor,

@@ -85,12 +85,13 @@ import id.sch.sdn1.absensi.data.model.TeacherClass
 import id.sch.sdn1.absensi.data.model.TeacherProfile
 import id.sch.sdn1.absensi.data.repository.AttendanceRepository
 import id.sch.sdn1.absensi.data.repository.RepoResult
+import id.sch.sdn1.absensi.ui.components.JejakDialogActions
+import id.sch.sdn1.absensi.ui.components.JejakLabeledTextField
 import id.sch.sdn1.absensi.ui.components.StudentsSkeleton
 import id.sch.sdn1.absensi.ui.theme.InterFontFamily
 import id.sch.sdn1.absensi.ui.theme.JejakColors
 import id.sch.sdn1.absensi.ui.theme.LocalCouiBottomBarInset
 import id.sch.sdn1.absensi.ui.theme.cardListItemShape
-import io.github.suqi8.coui.kmp.basic.Chip
 import io.github.suqi8.coui.kmp.basic.EmptyState
 import io.github.suqi8.coui.kmp.basic.ListPopupColumn
 import io.github.suqi8.coui.kmp.basic.PopupPositionProvider
@@ -117,7 +118,8 @@ fun StudentsScreen(
     teacher: TeacherProfile,
     classes: List<TeacherClass>,
     selectedClass: TeacherClass?,
-    onClassesChanged: () -> Unit
+    onClassesChanged: () -> Unit,
+    externalRefreshTick: Int = 0
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -143,7 +145,7 @@ fun StudentsScreen(
         selectedClass?.takeIf { it.contextType == "HOMEROOM" }
     }
 
-    LaunchedEffect(classId, search, refreshTick) {
+    LaunchedEffect(classId, search, refreshTick, externalRefreshTick) {
         if (classId.isEmpty()) return@LaunchedEffect
         val cached = if (search.isBlank()) repository.getCachedStudents(classId) else null
         if (cached != null) {
@@ -1048,34 +1050,30 @@ private fun AddStudentDialog(
                 }
             }
 
-            DialogButtonBar(
-                negative = DialogButtonBarAction(
-                    text = stringResource(R.string.action_cancel),
-                    enabled = !saving,
-                    onClick = onDismiss
-                ),
-                positive = DialogButtonBarAction(
-                    text = if (saving) {
-                        stringResource(R.string.action_saving)
-                    } else {
-                        "Simpan Siswa"
-                    },
-                    enabled = canSave,
-                    recommended = true,
-                    onClick = {
-                        onSave(
-                            CreateStudentRequest(
-                                classId = targetClass.id,
-                                nis = trimmedNis,
-                                fullName = fullName.trim(),
-                                gradeLevel = targetClass.gradeLevel,
-                                barcodeFormat = barcodeFormat,
-                                parentName = parentName.trim(),
-                                parentWaNumber = parentWa.trim()
-                            )
+            JejakDialogActions(
+                negativeText = stringResource(R.string.action_cancel),
+                positiveText = if (saving) {
+                    stringResource(R.string.action_saving)
+                } else {
+                    "Simpan Siswa"
+                },
+                negativeEnabled = !saving,
+                positiveEnabled = canSave,
+                onNegative = onDismiss,
+                onPositive = {
+                    onSave(
+                        CreateStudentRequest(
+                            classId = targetClass.id,
+                            nis = trimmedNis,
+                            fullName = fullName.trim(),
+                            gradeLevel = targetClass.gradeLevel,
+                            barcodeFormat = barcodeFormat,
+                            parentName = parentName.trim(),
+                            parentWaNumber = parentWa.trim()
                         )
-                    }
-                )
+                    )
+                },
+                modifier = Modifier.padding(top = 4.dp)
             )
         }
     }
@@ -1090,6 +1088,7 @@ private fun AddClassDialog(
     var className by remember(show) { mutableStateOf("") }
     var gradeLevel by remember(show) { mutableIntStateOf(1) }
     var subjectName by remember(show) { mutableStateOf("") }
+    val canAdd = className.isNotBlank() && subjectName.isNotBlank()
 
     OverlayDialog(
         show = show,
@@ -1100,52 +1099,72 @@ private fun AddClassDialog(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(horizontal = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            OutlinedTextField(
+            JejakLabeledTextField(
+                label = "Nama Kelas",
                 value = className,
                 onValueChange = { className = it },
-                label = { Text("Nama Kelas (mis. 4A)") },
-                singleLine = true,
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.fillMaxWidth()
+                placeholder = "Mis. 4A"
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                (1..6).forEach { g ->
-                    Chip(
-                        selected = gradeLevel == g,
-                        onClick = { gradeLevel = g },
-                        label = "$g"
-                    )
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = "Tingkat Kelas",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = JejakColors.OnSurfaceVariantStrong
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    (1..6).forEach { g ->
+                        val selected = gradeLevel == g
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(42.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (selected) JejakColors.Primary else JejakColors.Surface)
+                                .border(
+                                    width = 1.dp,
+                                    color = if (selected) JejakColors.Primary else JejakColors.OutlineStrong,
+                                    shape = RoundedCornerShape(10.dp)
+                                )
+                                .clickable { gradeLevel = g },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "$g",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (selected) JejakColors.OnPrimary else JejakColors.OnSurface
+                            )
+                        }
+                    }
                 }
             }
-            OutlinedTextField(
+            JejakLabeledTextField(
+                label = "Mata Pelajaran",
                 value = subjectName,
                 onValueChange = { subjectName = it },
-                label = { Text("Mata Pelajaran") },
-                singleLine = true,
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.fillMaxWidth()
+                placeholder = "Mis. Bahasa Inggris"
             )
-            DialogButtonBar(
-                negative = DialogButtonBarAction(
-                    text = stringResource(R.string.action_cancel),
-                    onClick = onDismiss
-                ),
-                positive = DialogButtonBarAction(
-                    text = stringResource(R.string.action_add),
-                    enabled = className.isNotBlank() && subjectName.isNotBlank(),
-                    recommended = true,
-                    onClick = {
-                        onSave(
-                            className.trim(),
-                            gradeLevel,
-                            subjectName.trim(),
-                            "SUBJECT"
-                        )
-                    }
-                )
+            JejakDialogActions(
+                negativeText = stringResource(R.string.action_cancel),
+                positiveText = stringResource(R.string.action_add),
+                positiveEnabled = canAdd,
+                onNegative = onDismiss,
+                onPositive = {
+                    onSave(
+                        className.trim(),
+                        gradeLevel,
+                        subjectName.trim(),
+                        "SUBJECT"
+                    )
+                },
+                modifier = Modifier.padding(top = 4.dp)
             )
         }
     }

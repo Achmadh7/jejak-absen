@@ -20,10 +20,9 @@ import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Phone
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,6 +45,8 @@ import id.sch.sdn1.absensi.data.model.TeacherProfile
 import id.sch.sdn1.absensi.data.model.UpdateSettingsRequest
 import id.sch.sdn1.absensi.data.repository.AttendanceRepository
 import id.sch.sdn1.absensi.data.repository.RepoResult
+import id.sch.sdn1.absensi.ui.components.JejakDialogActions
+import id.sch.sdn1.absensi.ui.components.JejakLabeledTextField
 import id.sch.sdn1.absensi.ui.theme.JejakColors
 import id.sch.sdn1.absensi.ui.theme.LocalCouiBottomBarInset
 import id.sch.sdn1.absensi.ui.theme.LocalCouiSnackbarHost
@@ -55,11 +56,8 @@ import io.github.suqi8.coui.kmp.basic.Card as CouiCard
 import io.github.suqi8.coui.kmp.basic.CardListGroup
 import io.github.suqi8.coui.kmp.basic.TopTips
 import io.github.suqi8.coui.kmp.basic.TopTipsDefaults
-import io.github.suqi8.coui.kmp.layout.DialogButtonBar
-import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
 import io.github.suqi8.coui.kmp.overlay.OverlayDialog
 import io.github.suqi8.coui.kmp.preference.ArrowPreference
-import io.github.suqi8.coui.kmp.preference.PreferenceCategory
 import kotlinx.coroutines.launch
 
 private fun buildTeacherInitials(name: String): String {
@@ -90,6 +88,7 @@ fun SettingsScreen(
     repository: AttendanceRepository,
     teacher: TeacherProfile,
     onSettingsSaved: () -> Unit,
+    onRefreshAll: () -> Unit = onSettingsSaved,
     onLogout: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
@@ -144,7 +143,7 @@ fun SettingsScreen(
 
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(20.dp),
             color = JejakColors.SurfaceContainer
         ) {
             Row(
@@ -193,7 +192,7 @@ fun SettingsScreen(
                         editError = null
                         editProfileOpen = true
                     },
-                    shape = CircleShape,
+                    shape = RoundedCornerShape(12.dp),
                     color = JejakColors.PrimaryContainer
                 ) {
                     Row(
@@ -220,7 +219,7 @@ fun SettingsScreen(
             }
         }
 
-        PreferenceCategory(title = stringResource(R.string.settings_section_profile))
+        SettingsSectionLabel(stringResource(R.string.settings_section_profile))
         CouiCard(modifier = Modifier.fillMaxWidth()) {
             CardListGroup {
                 item(key = "school") {
@@ -262,7 +261,40 @@ fun SettingsScreen(
             }
         }
 
-        PreferenceCategory(title = stringResource(R.string.settings_section_security))
+        SettingsSectionLabel("Sinkronisasi")
+        CouiCard(modifier = Modifier.fillMaxWidth()) {
+            CardListGroup {
+                item(key = "refresh_data") {
+                    ArrowPreference(
+                        title = "Segarkan Data",
+                        summary = "Muat ulang data absensi, siswa, dan profil guru",
+                        startAction = {
+                            Icon(
+                                imageVector = Icons.Rounded.Refresh,
+                                contentDescription = null,
+                                tint = JejakColors.Primary,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        },
+                        onClick = {
+                            notice = null
+                            errorMsg = null
+                            onRefreshAll()
+                            val msg = "Data aplikasi sedang disegarkan."
+                            scope.launch {
+                                if (snackbarHost != null) {
+                                    snackbarHost.showSnackbar(msg)
+                                } else {
+                                    notice = msg
+                                }
+                            }
+                        }
+                    )
+                }
+            }
+        }
+
+        SettingsSectionLabel(stringResource(R.string.settings_section_security))
         CouiCard(modifier = Modifier.fillMaxWidth()) {
             CardListGroup {
                 item(key = "change_pw") {
@@ -364,6 +396,17 @@ fun SettingsScreen(
 }
 
 @Composable
+private fun SettingsSectionLabel(title: String) {
+    Text(
+        text = title,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.Bold,
+        color = JejakColors.OnSurfaceVariant,
+        modifier = Modifier.padding(start = 4.dp, top = 4.dp)
+    )
+}
+
+@Composable
 private fun EditTeacherProfileDialog(
     show: Boolean,
     teacher: TeacherProfile,
@@ -379,12 +422,6 @@ private fun EditTeacherProfileDialog(
 
     val normalizedPhone = WhatsAppHelper.normalizeIndonesianPhone(phoneNumber)
     val canSave = !saving && name.isNotBlank() && schoolName.isNotBlank()
-    val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedContainerColor = JejakColors.Surface,
-        unfocusedContainerColor = JejakColors.Surface,
-        focusedBorderColor = JejakColors.Primary,
-        unfocusedBorderColor = JejakColors.OutlineStrong
-    )
 
     OverlayDialog(
         show = show,
@@ -395,8 +432,8 @@ private fun EditTeacherProfileDialog(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(horizontal = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (!errorMsg.isNullOrBlank()) {
                 TopTips(
@@ -411,70 +448,57 @@ private fun EditTeacherProfileDialog(
                     )
                 )
             }
-            OutlinedTextField(
+            JejakLabeledTextField(
+                label = "Nama Lengkap Guru",
                 value = name,
                 onValueChange = {
                     name = it
                     onClearError()
                 },
-                label = { Text("Nama Lengkap Guru") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                shape = RoundedCornerShape(14.dp),
-                colors = fieldColors
+                enabled = !saving
             )
-            OutlinedTextField(
+            JejakLabeledTextField(
+                label = "Nama Sekolah",
                 value = schoolName,
                 onValueChange = {
                     schoolName = it
                     onClearError()
                 },
-                label = { Text("Nama Sekolah") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                shape = RoundedCornerShape(14.dp),
-                colors = fieldColors
+                enabled = !saving
             )
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                OutlinedTextField(
+                JejakLabeledTextField(
+                    label = "Nomor WhatsApp (opsional)",
                     value = phoneNumber,
                     onValueChange = {
                         phoneNumber = it
                         onClearError()
                     },
-                    label = { Text("Nomor WhatsApp (opsional)") },
-                    placeholder = { Text("Contoh: 081234567890") },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
-                    colors = fieldColors
+                    placeholder = "Contoh: 081234567890",
+                    enabled = !saving
                 )
                 if (phoneNumber.isNotBlank() && normalizedPhone.isNotBlank()) {
                     Text(
                         text = "Format tersimpan: +$normalizedPhone",
-                        fontSize = 11.sp,
+                        fontSize = 11.5.sp,
                         fontWeight = FontWeight.Medium,
                         color = JejakColors.OnPrimaryContainer,
-                        modifier = Modifier.padding(start = 4.dp)
+                        modifier = Modifier.padding(start = 2.dp)
                     )
                 }
             }
-            DialogButtonBar(
-                negative = DialogButtonBarAction(
-                    text = stringResource(R.string.action_cancel),
-                    enabled = !saving,
-                    onClick = onDismiss
-                ),
-                positive = DialogButtonBarAction(
-                    text = if (saving) {
-                        stringResource(R.string.action_saving)
-                    } else {
-                        stringResource(R.string.action_save)
-                    },
-                    enabled = canSave,
-                    recommended = true,
-                    onClick = { onSave(name.trim(), schoolName.trim(), phoneNumber.trim()) }
-                )
+            JejakDialogActions(
+                negativeText = stringResource(R.string.action_cancel),
+                positiveText = if (saving) {
+                    stringResource(R.string.action_saving)
+                } else {
+                    stringResource(R.string.action_save)
+                },
+                negativeEnabled = !saving,
+                positiveEnabled = canSave,
+                onNegative = onDismiss,
+                onPositive = { onSave(name.trim(), schoolName.trim(), phoneNumber.trim()) },
+                modifier = Modifier.padding(top = 4.dp)
             )
         }
     }
@@ -488,86 +512,93 @@ fun ChangePasswordDialog(
     onSuccess: (String) -> Unit
 ) {
     val scope = rememberCoroutineScope()
-    var currentPw by remember { mutableStateOf("") }
-    var newPw by remember { mutableStateOf("") }
-    var confirmPw by remember { mutableStateOf("") }
-    var err by remember { mutableStateOf<String?>(null) }
-    var saving by remember { mutableStateOf(false) }
+    var currentPw by remember(show) { mutableStateOf("") }
+    var newPw by remember(show) { mutableStateOf("") }
+    var confirmPw by remember(show) { mutableStateOf("") }
+    var err by remember(show) { mutableStateOf<String?>(null) }
+    var saving by remember(show) { mutableStateOf(false) }
+    val canSave = !saving && currentPw.isNotEmpty() && newPw.isNotEmpty()
 
     OverlayDialog(
         show = show,
         title = stringResource(R.string.settings_change_password),
+        summary = "Minimal 6 karakter untuk kata sandi baru.",
         onDismissRequest = { if (!saving) onDismiss() }
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(horizontal = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            OutlinedTextField(
+            JejakLabeledTextField(
+                label = "Kata Sandi Lama",
                 value = currentPw,
-                onValueChange = { currentPw = it },
-                label = { Text("Kata Sandi Lama") },
-                visualTransformation = PasswordVisualTransformation(),
-                singleLine = true,
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.fillMaxWidth()
+                onValueChange = {
+                    currentPw = it
+                    err = null
+                },
+                enabled = !saving,
+                visualTransformation = PasswordVisualTransformation()
             )
-            OutlinedTextField(
+            JejakLabeledTextField(
+                label = "Kata Sandi Baru",
                 value = newPw,
-                onValueChange = { newPw = it },
-                label = { Text("Kata Sandi Baru (min 6 karakter)") },
-                visualTransformation = PasswordVisualTransformation(),
-                singleLine = true,
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.fillMaxWidth()
+                onValueChange = {
+                    newPw = it
+                    err = null
+                },
+                placeholder = "Minimal 6 karakter",
+                enabled = !saving,
+                visualTransformation = PasswordVisualTransformation()
             )
-            OutlinedTextField(
+            JejakLabeledTextField(
+                label = "Ulangi Kata Sandi Baru",
                 value = confirmPw,
-                onValueChange = { confirmPw = it },
-                label = { Text("Ulangi Kata Sandi Baru") },
-                visualTransformation = PasswordVisualTransformation(),
-                singleLine = true,
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.fillMaxWidth()
+                onValueChange = {
+                    confirmPw = it
+                    err = null
+                },
+                enabled = !saving,
+                visualTransformation = PasswordVisualTransformation()
             )
             if (!err.isNullOrBlank()) {
-                Text(err!!, fontSize = 12.sp, color = JejakColors.Error, fontWeight = FontWeight.SemiBold)
-            }
-            DialogButtonBar(
-                negative = DialogButtonBarAction(
-                    text = stringResource(R.string.action_cancel),
-                    enabled = !saving,
-                    onClick = onDismiss
-                ),
-                positive = DialogButtonBarAction(
-                    text = if (saving) {
-                        stringResource(R.string.action_saving)
-                    } else {
-                        stringResource(R.string.action_save)
-                    },
-                    enabled = !saving && currentPw.isNotEmpty() && newPw.isNotEmpty(),
-                    recommended = true,
-                    onClick = {
-                        if (newPw.length < 6) {
-                            err = "Kata sandi baru minimal 6 karakter."
-                            return@DialogButtonBarAction
-                        }
-                        if (newPw != confirmPw) {
-                            err = "Konfirmasi kata sandi tidak cocok."
-                            return@DialogButtonBarAction
-                        }
-                        scope.launch {
-                            saving = true
-                            when (val res = repository.changePassword(currentPw, newPw)) {
-                                is RepoResult.Success -> onSuccess(res.data)
-                                is RepoResult.Error -> err = res.message
-                            }
-                            saving = false
-                        }
-                    }
+                Text(
+                    text = err!!,
+                    fontSize = 12.sp,
+                    color = JejakColors.Error,
+                    fontWeight = FontWeight.SemiBold
                 )
+            }
+            JejakDialogActions(
+                negativeText = stringResource(R.string.action_cancel),
+                positiveText = if (saving) {
+                    stringResource(R.string.action_saving)
+                } else {
+                    stringResource(R.string.action_save)
+                },
+                negativeEnabled = !saving,
+                positiveEnabled = canSave,
+                onNegative = onDismiss,
+                onPositive = {
+                    if (newPw.length < 6) {
+                        err = "Kata sandi baru minimal 6 karakter."
+                        return@JejakDialogActions
+                    }
+                    if (newPw != confirmPw) {
+                        err = "Konfirmasi kata sandi tidak cocok."
+                        return@JejakDialogActions
+                    }
+                    scope.launch {
+                        saving = true
+                        when (val res = repository.changePassword(currentPw, newPw)) {
+                            is RepoResult.Success -> onSuccess(res.data)
+                            is RepoResult.Error -> err = res.message
+                        }
+                        saving = false
+                    }
+                },
+                modifier = Modifier.padding(top = 4.dp)
             )
         }
     }

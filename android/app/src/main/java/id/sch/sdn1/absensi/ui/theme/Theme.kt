@@ -88,14 +88,14 @@ object JejakColors {
     val OnSurface: Color
         get() = if (isDarkState) Color(0xFFF3F4F6) else Color(0xFF111827)
     val OnSurfaceVariant: Color
-        get() = if (isDarkState) Color(0xFF9CA3AF) else Color(0xFF64748B)
+        get() = if (isDarkState) Color(0xFFCBD5E1) else Color(0xFF526071)
     val OutlineVariant: Color
         get() = if (isDarkState) Color(0xFF2C3038) else Color(0xFFE6E9EF)
     val CardHairline: Color
         get() = if (isDarkState) Color(0x14FFFFFF) else Color(0x0F111827)
 
     val Error: Color
-        get() = if (isDarkState) Color(0xFFF87171) else Color(0xFFDC2626)
+        get() = if (isDarkState) Color(0xFFF87171) else Color(0xFFB91C1C)
     val ErrorContainer: Color
         get() = if (isDarkState) Color(0x33EF4444) else Color(0xFFFEE2E2)
     val OnErrorContainer: Color
@@ -106,32 +106,32 @@ object JejakColors {
     val DisabledBg: Color
         get() = if (isDarkState) Color(0xFF262930) else Color(0xFFE8ECF2)
     val DisabledFg: Color
-        get() = if (isDarkState) Color(0xFF6B7280) else Color(0xFF526071)
+        get() = if (isDarkState) Color(0xFF9CA3AF) else Color(0xFF526071)
     val OutlineStrong: Color
-        get() = if (isDarkState) Color(0xFF374151) else Color(0xFFCBD5E1)
+        get() = if (isDarkState) Color(0xFF4B5563) else Color(0xFFCBD5E1)
     val OnSurfaceVariantStrong: Color
         get() = if (isDarkState) Color(0xFFCBD5E1) else Color(0xFF475569)
 
     val Ok: Color
-        get() = if (isDarkState) Color(0xFF34D399) else Color(0xFF059669)
+        get() = if (isDarkState) Color(0xFF6EE7B7) else Color(0xFF065F46)
     val OkContainer: Color
         get() = if (isDarkState) Color(0x2910B981) else Color(0xFFD1FAE5)
     val Sick: Color
-        get() = if (isDarkState) Color(0xFF38BDF8) else Color(0xFF0284C7)
+        get() = if (isDarkState) Color(0xFF7DD3FC) else Color(0xFF0369A1)
     val SickContainer: Color
         get() = if (isDarkState) Color(0x2938BDF8) else Color(0xFFE0F2FE)
     val Permit: Color
-        get() = if (isDarkState) Color(0xFFA78BFA) else Color(0xFF7C3AED)
+        get() = if (isDarkState) Color(0xFFC4B5FD) else Color(0xFF5B21B6)
     val PermitContainer: Color
         get() = if (isDarkState) Color(0x29A78BFA) else Color(0xFFEDE9FE)
     val Absent: Color
-        get() = if (isDarkState) Color(0xFFFB7185) else Color(0xFFE11D48)
+        get() = if (isDarkState) Color(0xFFFDA4AF) else Color(0xFFBE123C)
     val AbsentContainer: Color
         get() = if (isDarkState) Color(0x29F43F5E) else Color(0xFFFFE4E6)
     val WarningBg: Color
         get() = if (isDarkState) Color(0x29F59E0B) else Color(0xFFFEF3C7)
     val WarningText: Color
-        get() = if (isDarkState) Color(0xFFFCD34D) else Color(0xFFB45309)
+        get() = if (isDarkState) Color(0xFFFCD34D) else Color(0xFF92400E)
     val WarningBorder: Color
         get() = if (isDarkState) Color(0x66F59E0B) else Color(0xFFFCD34D)
     val OkBorder: Color
