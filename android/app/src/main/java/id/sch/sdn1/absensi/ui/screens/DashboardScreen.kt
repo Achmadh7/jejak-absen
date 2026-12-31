@@ -158,25 +158,33 @@ fun DashboardScreen(
         } else {
             loading = true
         }
-        when (val res = repository.fetchToday(classId, dateStr)) {
-            is RepoResult.Success -> {
-                errorMsg = null
-                students = res.data.students
-                historicalStudents = res.data.historicalStudents
-                logs = res.data.logs
-                summary = res.data.summary
+        kotlinx.coroutines.coroutineScope {
+            val todayDeferred = kotlinx.coroutines.async { repository.fetchToday(classId, dateStr) }
+            val leaveDeferred = if (isHomeroomClass) {
+                kotlinx.coroutines.async { repository.fetchTeacherLeaveRequests(classId, "PENDING") }
+            } else {
+                null
             }
-            is RepoResult.Error -> {
-                if (cached == null) errorMsg = res.message
+            when (val res = todayDeferred.await()) {
+                is RepoResult.Success -> {
+                    errorMsg = null
+                    students = res.data.students
+                    historicalStudents = res.data.historicalStudents
+                    logs = res.data.logs
+                    summary = res.data.summary
+                }
+                is RepoResult.Error -> {
+                    if (cached == null) errorMsg = res.message
+                }
             }
-        }
-        if (isHomeroomClass) {
-            when (val leaveRes = repository.fetchTeacherLeaveRequests(classId, "PENDING")) {
-                is RepoResult.Success -> pendingLeaves = leaveRes.data
-                is RepoResult.Error -> {}
+            if (leaveDeferred != null) {
+                when (val leaveRes = leaveDeferred.await()) {
+                    is RepoResult.Success -> pendingLeaves = leaveRes.data
+                    is RepoResult.Error -> {}
+                }
+            } else {
+                pendingLeaves = emptyList()
             }
-        } else {
-            pendingLeaves = emptyList()
         }
         loading = false
     }

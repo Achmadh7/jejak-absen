@@ -39,9 +39,13 @@ class MainViewModel(
     private val _uiState = MutableStateFlow(AppSessionUiState())
     val uiState: StateFlow<AppSessionUiState> = _uiState.asStateFlow()
 
+    private var lastProfileRefreshMs: Long = 0L
+    private var isRefreshingProfile: Boolean = false
+
     init {
         viewModelScope.launch {
             sessionExpiredEvents.collect {
+                lastProfileRefreshMs = 0L
                 _uiState.value = AppSessionUiState(
                     checkingAuth = false,
                     isLoggedIn = false,
@@ -56,6 +60,11 @@ class MainViewModel(
         viewModelScope.launch {
             if (!repository.loadSavedSession()) {
                 _uiState.value = AppSessionUiState(checkingAuth = false, isLoggedIn = false)
+                return@launch
+            }
+            val cached = repository.getCachedMe()
+            if (cached != null && applyMe(cached)) {
+                loadProfile(forceLoading = false)
                 return@launch
             }
             _uiState.update { it.copy(checkingAuth = true, sessionError = null) }
@@ -75,6 +84,7 @@ class MainViewModel(
             if (nextClassId.isNotEmpty()) {
                 repository.saveSelectedClassId(nextClassId)
             }
+            lastProfileRefreshMs = System.currentTimeMillis()
             _uiState.value = AppSessionUiState(
                 checkingAuth = false,
                 isLoggedIn = true,
@@ -84,7 +94,6 @@ class MainViewModel(
                 selectedClassId = nextClassId,
                 sessionError = null
             )
-            loadProfile(forceLoading = false)
         }
     }
 
@@ -93,6 +102,7 @@ class MainViewModel(
         student: ParentLinkedStudent
     ) {
         viewModelScope.launch {
+            lastProfileRefreshMs = System.currentTimeMillis()
             _uiState.value = AppSessionUiState(
                 checkingAuth = false,
                 isLoggedIn = true,
@@ -111,88 +121,102 @@ class MainViewModel(
         }
     }
 
-    fun refreshProfileSilent() {
+    fun refreshProfileSilent(force: Boolean = false) {
         if (!_uiState.value.isLoggedIn) return
+        val now = System.currentTimeMillis()
+        if (!force && (isRefreshingProfile || now - lastProfileRefreshMs < PROFILE_REFRESH_COOLDOWN_MS)) {
+            return
+        }
         viewModelScope.launch {
             loadProfile(forceLoading = false)
         }
     }
 
-    private suspend fun loadProfile(forceLoading: Boolean) {
-        if (forceLoading) {
-            _uiState.update { it.copy(checkingAuth = true) }
+    private suspend fun applyMe(me: id.sch.sdn1.absensi.data.model.MeResponse): Boolean {
+        if (me.accountType == "PARENT") {
+            val parent = me.parent ?: return false
+            val student = me.student ?: return false
+            _uiState.value = AppSessionUiState(
+                checkingAuth = false,
+                isLoggedIn = true,
+                accountType = "PARENT",
+                parent = parent,
+                linkedStudent = student,
+                sessionError = null
+            )
+            return true
         }
-        when (val result = repository.fetchMe()) {
-            is RepoResult.Success -> {
-                val me = result.data
-                if (me.accountType == "PARENT") {
-                    val parent = me.parent
-                    val student = me.student
-                    if (parent == null || student == null) {
+
+        val teacher = me.teacher ?: return false
+        val saved = _uiState.value.selectedClassId.takeIf { it.isNotBlank() }
+            ?: repository.getSavedClassId()
+        val nextId = me.classes.firstOrNull { it.id == saved }?.id
+            ?: me.classes.firstOrNull()?.id.orEmpty()
+        if (nextId.isNotEmpty()) {
+            repository.saveSelectedClassId(nextId)
+        }
+        _uiState.value = AppSessionUiState(
+            checkingAuth = false,
+            isLoggedIn = true,
+            accountType = "TEACHER",
+            teacher = teacher,
+            classes = me.classes,
+            selectedClassId = nextId,
+            sessionError = null
+        )
+        return true
+    }
+
+    private suspend fun loadProfile(forceLoading: Boolean) {
+        if (isRefreshingProfile) return
+        isRefreshingProfile = true
+        try {
+            if (forceLoading) {
+                _uiState.update { it.copy(checkingAuth = true) }
+            }
+            when (val result = repository.fetchMe()) {
+                is RepoResult.Success -> {
+                    val me = result.data
+                    if (!applyMe(me)) {
                         repository.logout()
                         _uiState.value = AppSessionUiState(
                             checkingAuth = false,
                             isLoggedIn = false,
-                            sessionError = "Data anak untuk akun Wali Murid tidak ditemukan."
+                            sessionError = if (me.accountType == "PARENT") {
+                                "Data anak untuk akun Wali Murid tidak ditemukan."
+                            } else {
+                                "Profil guru tidak ditemukan."
+                            }
                         )
                         return
                     }
-                    _uiState.value = AppSessionUiState(
-                        checkingAuth = false,
-                        isLoggedIn = true,
-                        accountType = "PARENT",
-                        parent = parent,
-                        linkedStudent = student,
-                        sessionError = null
-                    )
-                    return
+                    lastProfileRefreshMs = System.currentTimeMillis()
                 }
-
-                val teacher = me.teacher
-                if (teacher == null) {
-                    repository.logout()
-                    _uiState.value = AppSessionUiState(
-                        checkingAuth = false,
-                        isLoggedIn = false,
-                        sessionError = "Profil guru tidak ditemukan."
-                    )
-                    return
-                }
-                val saved = _uiState.value.selectedClassId.takeIf { it.isNotBlank() }
-                    ?: repository.getSavedClassId()
-                val nextId = me.classes.firstOrNull { it.id == saved }?.id
-                    ?: me.classes.firstOrNull()?.id.orEmpty()
-                if (nextId.isNotEmpty()) {
-                    repository.saveSelectedClassId(nextId)
-                }
-                _uiState.value = AppSessionUiState(
-                    checkingAuth = false,
-                    isLoggedIn = true,
-                    accountType = "TEACHER",
-                    teacher = teacher,
-                    classes = me.classes,
-                    selectedClassId = nextId,
-                    sessionError = null
-                )
-            }
-            is RepoResult.Error -> {
-                if (result.code == 401 || result.code == 403) {
-                    repository.logout()
-                    _uiState.value = AppSessionUiState(
-                        checkingAuth = false,
-                        isLoggedIn = false,
-                        sessionError = result.message
-                    )
-                } else {
-                    _uiState.update {
-                        it.copy(
+                is RepoResult.Error -> {
+                    if (result.code == 401 || result.code == 403) {
+                        repository.logout()
+                        _uiState.value = AppSessionUiState(
                             checkingAuth = false,
-                            sessionError = if (!it.isLoggedIn) result.message else null
+                            isLoggedIn = false,
+                            sessionError = result.message
                         )
+                    } else {
+                        _uiState.update {
+                            it.copy(
+                                checkingAuth = false,
+                                sessionError = if (!it.isLoggedIn) result.message else null
+                            )
+                        }
                     }
                 }
             }
+        } finally {
+            isRefreshingProfile = false
         }
+    }
+
+    private companion object {
+        const val PROFILE_REFRESH_COOLDOWN_MS = 60_000L
     }
 
     fun logout() {

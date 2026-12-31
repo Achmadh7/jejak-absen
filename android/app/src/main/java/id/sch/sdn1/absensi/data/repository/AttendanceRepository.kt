@@ -28,6 +28,7 @@ import id.sch.sdn1.absensi.data.model.TeacherClass
 import id.sch.sdn1.absensi.data.model.TeacherProfile
 import id.sch.sdn1.absensi.data.model.TodayAttendanceResponse
 import id.sch.sdn1.absensi.data.model.UpdateSettingsRequest
+import id.sch.sdn1.absensi.data.remote.AppJson
 import id.sch.sdn1.absensi.data.remote.JejakHadirApi
 import id.sch.sdn1.absensi.data.remote.parseErrorMessage
 import kotlinx.coroutines.CancellationException
@@ -75,6 +76,16 @@ class AttendanceRepository(
 
     suspend fun loadSavedSession(): Boolean = tokenStorage.preloadTokens()
 
+    fun getCachedMe(): MeResponse? =
+        tokenStorage.getCachedProfileJson()?.let { raw ->
+            runCatching { AppJson.decodeFromString(MeResponse.serializer(), raw) }.getOrNull()
+        }
+
+    private suspend fun saveCachedMe(me: MeResponse) {
+        val raw = runCatching { AppJson.encodeToString(MeResponse.serializer(), me) }.getOrNull()
+        tokenStorage.saveCachedProfileJson(raw)
+    }
+
     suspend fun getSavedClassId(): String? = tokenStorage.getSelectedClassId()
 
     suspend fun saveSelectedClassId(classId: String) {
@@ -107,6 +118,15 @@ class AttendanceRepository(
             tokenStorage.saveTokens(session, persist = keepLoggedIn)
             if (keepLoggedIn) {
                 tokenStorage.setAccountType(body.accountType)
+                saveCachedMe(
+                    MeResponse(
+                        accountType = body.accountType,
+                        teacher = body.teacher,
+                        classes = body.classes,
+                        parent = body.parent,
+                        student = body.student
+                    )
+                )
             }
             RepoResult.Success(body)
         }
@@ -126,6 +146,13 @@ class AttendanceRepository(
             }
             tokenStorage.saveTokens(session)
             tokenStorage.setAccountType("TEACHER")
+            saveCachedMe(
+                MeResponse(
+                    accountType = "TEACHER",
+                    teacher = body.teacher,
+                    classes = body.classes
+                )
+            )
             RepoResult.Success(body)
         }
     }
@@ -144,6 +171,13 @@ class AttendanceRepository(
             }
             tokenStorage.saveTokens(session)
             tokenStorage.setAccountType("PARENT")
+            saveCachedMe(
+                MeResponse(
+                    accountType = "PARENT",
+                    parent = body.parent,
+                    student = body.student
+                )
+            )
             RepoResult.Success(body)
         }
     }
@@ -156,6 +190,7 @@ class AttendanceRepository(
                 val msg = parseErrorMessage(res.errorBody()?.string(), "Sesi guru tidak valid.")
                 return@safeCall RepoResult.Error(msg, res.code())
             }
+            saveCachedMe(body)
             RepoResult.Success(body)
         }
 

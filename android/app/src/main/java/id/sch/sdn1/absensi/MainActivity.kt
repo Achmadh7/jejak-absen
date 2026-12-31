@@ -14,10 +14,12 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -174,7 +176,13 @@ class MainActivity : ComponentActivity() {
                 Box(modifier = Modifier.fillMaxSize()) {
                     AnimatedContent(
                         targetState = routeKey,
-                        transitionSpec = { couiScreenTransition(forward = targetState >= initialState) },
+                        transitionSpec = {
+                            if (initialState == 0) {
+                                fadeIn(tween(150)) togetherWith fadeOut(tween(150))
+                            } else {
+                                couiScreenTransition(forward = targetState >= initialState)
+                            }
+                        },
                         label = "root_screen_transition"
                     ) { key ->
                         when (key) {
@@ -192,7 +200,7 @@ class MainActivity : ComponentActivity() {
                             2 -> MainParentApp(
                                 repository = appContainer.repository,
                                 sessionState = uiState,
-                                onRefreshProfile = { mainVm.refreshProfileSilent() },
+                                onRefreshProfile = { mainVm.refreshProfileSilent(force = true) },
                                 onLogout = {
                                     lifecycleScope.launch {
                                         JejakMessagingService.unregisterAndClear(
@@ -207,7 +215,7 @@ class MainActivity : ComponentActivity() {
                                 repository = appContainer.repository,
                                 sessionState = uiState,
                                 onSelectClass = { mainVm.selectClass(it) },
-                                onRefreshProfile = { mainVm.refreshProfileSilent() },
+                                onRefreshProfile = { mainVm.refreshProfileSilent(force = true) },
                                 onLogout = {
                                     lifecycleScope.launch {
                                         JejakMessagingService.unregisterAndClear(

@@ -34,7 +34,8 @@ export async function GET(request: Request) {
   try {
     const ctx = await getParentAndStudentContext(
       adminClient,
-      auth.ctx.parent.user_id
+      auth.ctx.parent.user_id,
+      { existingParent: auth.ctx.parent }
     );
     if (!ctx.parent || !ctx.student) {
       return NextResponse.json(

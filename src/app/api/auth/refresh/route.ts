@@ -36,11 +36,24 @@ export async function POST(request: Request) {
       );
     }
 
-    const { data: adminRow } = await supabase
-      .from("admin_users")
-      .select("user_id")
-      .eq("user_id", data.user.id)
-      .maybeSingle();
+    const [{ data: adminRow }, { data: parentRow }, { data: teacherRow }] =
+      await Promise.all([
+        supabase
+          .from("admin_users")
+          .select("user_id")
+          .eq("user_id", data.user.id)
+          .maybeSingle(),
+        supabase
+          .from("parent_users")
+          .select("user_id")
+          .eq("user_id", data.user.id)
+          .maybeSingle(),
+        supabase
+          .from("teachers")
+          .select("id")
+          .eq("id", data.user.id)
+          .maybeSingle(),
+      ]);
 
     if (adminRow) {
       return NextResponse.json(
@@ -48,20 +61,6 @@ export async function POST(request: Request) {
         { status: 403 }
       );
     }
-
-    const { data: parentRow } = await supabase
-      .from("parent_users")
-      .select("user_id")
-      .eq("user_id", data.user.id)
-      .maybeSingle();
-
-    const { data: teacherRow } = parentRow
-      ? { data: null }
-      : await supabase
-          .from("teachers")
-          .select("id")
-          .eq("id", data.user.id)
-          .maybeSingle();
 
     if (!parentRow && !teacherRow) {
       return NextResponse.json(
