@@ -9,25 +9,21 @@ import io.github.suqi8.coui.kmp.blur.Backdrop
 import io.github.suqi8.coui.kmp.blur.LayerBackdrop
 import io.github.suqi8.coui.kmp.blur.MaterialBlendMode
 import io.github.suqi8.coui.kmp.blur.MaterialBlurStyle
-import io.github.suqi8.coui.kmp.blur.ViewBlurStyle
 import io.github.suqi8.coui.kmp.blur.couiMaterialBlur
-import io.github.suqi8.coui.kmp.blur.couiViewBlur
 import io.github.suqi8.coui.kmp.blur.isRuntimeShaderSupported
 import io.github.suqi8.coui.kmp.blur.rememberLayerBackdrop
-import io.github.suqi8.coui.kmp.effect.MaterialBackdropProvider
-import io.github.suqi8.coui.kmp.effect.MaterialBackdropSpec
 import io.github.suqi8.coui.kmp.effect.MaterialBlurBlendMode
 import io.github.suqi8.coui.kmp.effect.MaterialBlurProvider
 import io.github.suqi8.coui.kmp.effect.MaterialBlurSpec
 import io.github.suqi8.coui.kmp.theme.COUITheme
 
-/** Whether COUI 17 AGSL material blur is enabled (automatically falls back opaque on API < 33). */
+/** AGSL material blur toggle; falls back opaque below API 33. */
 val LocalCouiBlurEnabled = staticCompositionLocalOf { true }
 
-/** Backdrop recording the current page content so dialogs, sheets, menus, and bars can blur it. */
+/** Backdrop capturing page content behind sheets, menus, and bars. */
 val LocalPageBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
 
-/** Returns a backdrop recording the current page over COUI's window background, or null when unsupported. */
+/** Returns a page backdrop over COUI's window background, or null below API 33. */
 @Composable
 fun rememberPageBackdrop(): LayerBackdrop? {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || !LocalCouiBlurEnabled.current || !isRuntimeShaderSupported()) {
@@ -37,29 +33,7 @@ fun rememberPageBackdrop(): LayerBackdrop? {
     return rememberLayerBackdrop(backgroundColor = background)
 }
 
-/** Bridges a backdrop to coui-ui's LocalMaterialBackdrop (buttons, FloatingNavigationBar, toolbars). */
-@Composable
-fun rememberMaterialBackdropProvider(backdrop: Backdrop?): MaterialBackdropProvider? {
-    val active = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-        LocalCouiBlurEnabled.current &&
-        backdrop != null &&
-        isRuntimeShaderSupported()
-    return remember(backdrop, active) {
-        if (active) {
-            MaterialBackdropProvider { spec, shape ->
-                Modifier.couiViewBlur(
-                    backdrop = backdrop,
-                    style = spec.toViewBlurStyle(),
-                    shape = shape
-                )
-            }
-        } else {
-            null
-        }
-    }
-}
-
-/** Bridges a backdrop to coui-ui's LocalPopupMaterialBlur and LocalPanelMaterialBlur. */
+/** Bridges a backdrop to coui-ui popup and panel blur locals. */
 @Composable
 fun rememberPopupMaterialBlur(backdrop: Backdrop?): MaterialBlurProvider? {
     val active = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -80,14 +54,6 @@ fun rememberPopupMaterialBlur(backdrop: Backdrop?): MaterialBlurProvider? {
         }
     }
 }
-
-private fun MaterialBackdropSpec.toViewBlurStyle(): ViewBlurStyle = ViewBlurStyle(
-    blurRadiusPx = blurRadiusPx,
-    layer1 = layer1,
-    mode1 = mode1,
-    layer2 = layer2,
-    mode2 = mode2
-)
 
 private fun MaterialBlurSpec.toMaterialBlurStyle(): MaterialBlurStyle = MaterialBlurStyle(
     blurRadiusPx = blurRadiusPx,

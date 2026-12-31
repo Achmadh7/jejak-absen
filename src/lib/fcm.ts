@@ -178,10 +178,6 @@ async function getAccessToken(config: FcmConfig): Promise<string | null> {
   return data.access_token;
 }
 
-export function resetFcmCacheForTest(): void {
-  cachedAccessToken = null;
-}
-
 export async function sendPushToUsers(
   userIds: string[],
   input: FcmNotificationInput,

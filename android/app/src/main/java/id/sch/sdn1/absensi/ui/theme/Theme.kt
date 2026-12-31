@@ -1,6 +1,5 @@
 package id.sch.sdn1.absensi.ui.theme
 
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -163,14 +162,6 @@ object JejakColors {
         get() = if (isDarkState) Color(0xE81C1E22) else Color(0xF5FFFFFF)
     val FloatingBarBorder: Color
         get() = if (isDarkState) Color(0x24FFFFFF) else Color(0x14111827)
-}
-
-object CouiShapes {
-    val HeroCard = RoundedCornerShape(24.dp)
-    val Card = RoundedCornerShape(24.dp)
-    val BentoTile = RoundedCornerShape(20.dp)
-    val Control = RoundedCornerShape(14.dp)
-    val Pill = CircleShape
 }
 
 /** Corner radii matching COUI CardListGroup row positions. */

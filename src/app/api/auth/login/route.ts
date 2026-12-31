@@ -215,7 +215,6 @@ export async function POST(request: Request) {
       });
     }
 
-    // Teacher account
     if (!isAndroidApp) {
       await supabase.auth.signOut();
       return NextResponse.json(

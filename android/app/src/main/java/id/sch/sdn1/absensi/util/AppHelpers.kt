@@ -2,14 +2,12 @@ package id.sch.sdn1.absensi.util
 
 import android.content.ContentValues
 import android.content.Context
-import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
-import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.os.ParcelFileDescriptor
@@ -20,17 +18,13 @@ import android.print.PrintDocumentInfo
 import android.print.PrintManager
 import android.provider.MediaStore
 import android.util.LruCache
-import androidx.core.content.FileProvider
 import androidx.core.content.res.ResourcesCompat
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.MultiFormatWriter
 import com.google.zxing.common.BitMatrix
-import id.sch.sdn1.absensi.BuildConfig
 import id.sch.sdn1.absensi.R
 import id.sch.sdn1.absensi.data.model.StudentRecord
-import java.io.File
 import java.io.FileOutputStream
-import java.net.URLEncoder
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -146,33 +140,6 @@ object BarcodeGenerator {
                 bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
             } ?: error("Gagal menulis file PNG.")
             filename
-        }
-    }
-}
-
-object ExportFileHelper {
-    fun openOrShareFile(context: Context, file: File, mimeType: String) {
-        val uri = FileProvider.getUriForFile(
-            context,
-            "${BuildConfig.APPLICATION_ID}.fileprovider",
-            file
-        )
-        val viewIntent = Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(uri, mimeType)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        val started = runCatching { context.startActivity(viewIntent) }.isSuccess
-        if (!started) {
-            val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                type = mimeType
-                putExtra(Intent.EXTRA_STREAM, uri)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-            context.startActivity(
-                Intent.createChooser(shareIntent, "Buka atau Bagikan Laporan").apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                }
-            )
         }
     }
 }

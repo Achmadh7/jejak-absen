@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useMemo } from "react";
+import React, { createContext, useEffect, useMemo } from "react";
 import {
   buildLegadoMd3Tokens,
   type SurfaceMode,
@@ -57,12 +57,4 @@ export function LegadoThemeProvider({
   return (
     <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
   );
-}
-
-export function useLegadoTheme(): LegadoThemeState {
-  const ctx = useContext(ThemeContext);
-  if (!ctx) {
-    throw new Error("useLegadoTheme must be used inside LegadoThemeProvider");
-  }
-  return ctx;
 }

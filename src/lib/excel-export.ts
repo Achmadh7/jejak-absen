@@ -181,7 +181,6 @@ function applyZebraFill(cell: ExcelJS.Cell, isAlt: boolean) {
 }
 
 function writeKopBlock(
-  workbook: ExcelJS.Workbook,
   sheet: ExcelJS.Worksheet,
   logoId: number | null,
   colCount: number,
@@ -253,7 +252,6 @@ function writeKopBlock(
       ext: { width: 46, height: 46 },
     });
   }
-  void workbook;
 }
 
 function addLogoIfAvailable(workbook: ExcelJS.Workbook): number | null {
@@ -522,7 +520,6 @@ export async function buildAttendanceWorkbookBuffer(
   sheet1.getColumn(summaryStartCol + 4).width = 12;
 
   writeKopBlock(
-    workbook,
     sheet1,
     logoId,
     totalCols,
@@ -683,7 +680,6 @@ export async function buildAttendanceWorkbookBuffer(
   ];
   sheet2.columns = s2Cols.map((c) => ({ key: c.key, width: c.width }));
   writeKopBlock(
-    workbook,
     sheet2,
     logoId,
     s2Cols.length,
@@ -760,7 +756,6 @@ export async function buildAttendanceWorkbookBuffer(
   ];
   sheet3.columns = s3Cols.map((c) => ({ key: c.key, width: c.width }));
   writeKopBlock(
-    workbook,
     sheet3,
     logoId,
     s3Cols.length,
@@ -884,7 +879,6 @@ export async function buildSchoolWorkbookBuffer(
     width: c.width,
   }));
   writeKopBlock(
-    workbook,
     sheetTeachers,
     logoId,
     teacherCols.length,
@@ -968,7 +962,6 @@ export async function buildSchoolWorkbookBuffer(
   ];
   sheetClasses.columns = classCols.map((c) => ({ key: c.key, width: c.width }));
   writeKopBlock(
-    workbook,
     sheetClasses,
     logoId,
     classCols.length,
@@ -1028,7 +1021,6 @@ export async function buildSchoolWorkbookBuffer(
   ];
   sheetLogs.columns = logCols.map((c) => ({ key: c.key, width: c.width }));
   writeKopBlock(
-    workbook,
     sheetLogs,
     logoId,
     logCols.length,
@@ -1193,7 +1185,6 @@ export async function buildFullTeacherRecapWorkbookBuffer(
   ];
   s1.columns = s1Cols.map((c) => ({ width: c.width }));
   writeKopBlock(
-    workbook,
     s1,
     logoId,
     s1Cols.length,
@@ -1299,7 +1290,6 @@ export async function buildFullTeacherRecapWorkbookBuffer(
   ];
   s2.columns = s2Cols.map((c) => ({ width: c.width }));
   writeKopBlock(
-    workbook,
     s2,
     logoId,
     s2Cols.length,
@@ -1391,7 +1381,6 @@ export async function buildFullTeacherRecapWorkbookBuffer(
   ];
   s3.columns = s3Cols.map((c) => ({ width: c.width }));
   writeKopBlock(
-    workbook,
     s3,
     logoId,
     s3Cols.length,
@@ -1474,7 +1463,6 @@ export async function buildFullTeacherRecapWorkbookBuffer(
   ];
   s4.columns = s4Cols.map((c) => ({ width: c.width }));
   writeKopBlock(
-    workbook,
     s4,
     logoId,
     s4Cols.length,

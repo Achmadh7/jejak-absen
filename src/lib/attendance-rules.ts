@@ -50,15 +50,6 @@ export function parseStudentBarcode(rawInput: string): {
   return { valid: false, normalizedBarcode: "", nisCandidate: "" };
 }
 
-/** Parses "HH:MM" into minutes since midnight; defaults to 07:15 (435). */
-export function parseCutoffMinutes(cutoffTime: string): number {
-  const match = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(cutoffTime.trim());
-  if (!match) {
-    return 7 * 60 + 15;
-  }
-  return Number(match[1]) * 60 + Number(match[2]);
-}
-
 /** All valid barcode scans record Hadir (H). */
 export function determineScanStatusFromMinutes(
   _currentMinutes: number,

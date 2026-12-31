@@ -8,7 +8,6 @@ import type {
   AttendanceLog,
   AttendanceSession,
   HistoricalStudentRecord,
-  SchoolClass,
   SessionContext,
   StudentRecord,
   TeacherClass,
@@ -160,52 +159,6 @@ export async function assignTeacherClass(
     error: null,
     status: 201,
   };
-}
-
-export async function ensureSchoolClass(
-  supabase: SupabaseClient,
-  className: string,
-  gradeLevel: number
-): Promise<{ schoolClass: SchoolClass | null; error: string | null }> {
-  const classKey = normalizeClassKey(className);
-  const canonicalName = formatCanonicalClassName(className);
-  if (!classKey) {
-    return { schoolClass: null, error: "Nama kelas tidak valid." };
-  }
-
-  const { data: existing } = await supabase
-    .from("school_classes")
-    .select("*")
-    .eq("class_key", classKey)
-    .maybeSingle();
-
-  if (existing) {
-    return { schoolClass: existing as SchoolClass, error: null };
-  }
-
-  const { data: inserted, error } = await supabase
-    .from("school_classes")
-    .insert({
-      class_key: classKey,
-      class_name: canonicalName,
-      grade_level: gradeLevel,
-    })
-    .select("*")
-    .single();
-
-  if (error) {
-    const { data: retry } = await supabase
-      .from("school_classes")
-      .select("*")
-      .eq("class_key", classKey)
-      .maybeSingle();
-    if (retry) {
-      return { schoolClass: retry as SchoolClass, error: null };
-    }
-    return { schoolClass: null, error: error.message };
-  }
-
-  return { schoolClass: inserted as SchoolClass, error: null };
 }
 
 export async function fetchAllStudentsForSchoolClass(

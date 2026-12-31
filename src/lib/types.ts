@@ -218,13 +218,6 @@ export interface AttendanceLog {
   note: string | null;
 }
 
-export interface AttendanceLogWithStudent extends AttendanceLog {
-  student?: Pick<
-    StudentRecord,
-    "id" | "nis" | "full_name" | "grade_level" | "barcode_value" | "parent_name" | "parent_wa_number"
-  >;
-}
-
 export interface ClassAttendanceSummary {
   totalStudents: number;
   recordedCount: number;
