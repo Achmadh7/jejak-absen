@@ -94,7 +94,7 @@ export async function getParentAndStudentContext(
 
   const assignmentRows = (assignmentsData as ClassAssignmentRow[] | null) ?? [];
   const teachers: ParentTeacherContact[] = [];
-  let schoolName = "Jejak Absen";
+  let schoolName = "SDS KUSUMA BANGSA II";
 
   for (const row of assignmentRows) {
     const t = unwrapTeacher(row);

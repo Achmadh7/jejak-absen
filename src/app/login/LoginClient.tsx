@@ -1,15 +1,14 @@
 "use client";
 
 import {
-  Check,
   Eye,
   EyeOff,
   Lock,
-  QrCode,
   ShieldCheck,
   Smartphone,
   User,
 } from "lucide-react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import React, { useState } from "react";
 import { AdminLoginCardFan3D } from "@/components/AdminLoginCardFan3D";
@@ -68,99 +67,60 @@ export function LoginClient({ isAndroidApp }: { isAndroidApp: boolean }) {
         backgroundSize: "22px 22px",
       }}
     >
-      <main className="grid w-full max-w-[1180px] overflow-hidden rounded-[24px] border border-[var(--coui-glass-border)] bg-[var(--md-surface-container)] shadow-[0_20px_48px_-22px_rgba(30,79,191,0.22),0_2px_6px_rgba(17,24,39,0.04)] lg:grid-cols-[1.06fr_1fr]">
-        <section
-          className="relative flex flex-col overflow-hidden px-6 py-7 text-white sm:px-11 sm:py-10 lg:px-12"
-          style={{
-            background:
-              "linear-gradient(145deg, #1E4FBF 0%, #2A6DF4 55%, #4F94FF 100%)",
-          }}
-        >
+      <main className="grid w-full max-w-[1180px] overflow-hidden rounded-[24px] border border-[var(--coui-glass-border)] bg-[var(--md-surface-container)] shadow-[0_20px_48px_-22px_rgba(165,27,20,0.22),0_2px_6px_rgba(17,24,39,0.04)] lg:grid-cols-[1.06fr_1fr]">
+        <section className="relative flex flex-col justify-between gap-6 overflow-hidden bg-[#D4281F] px-6 py-7 text-white sm:px-11 sm:py-10 lg:px-12">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0"
             style={{
               backgroundImage:
                 "radial-gradient(rgba(255,255,255,0.16) 1px, transparent 1px)",
-              backgroundSize: "26px 26px",
-            }}
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -bottom-44 -right-36 h-[380px] w-[380px] rounded-full"
-            style={{
-              background:
-                "radial-gradient(circle, rgba(125,211,252,0.45), transparent 68%)",
+              backgroundSize: "24px 24px",
             }}
           />
 
           <div className="relative flex items-center gap-3">
-            <span className="grid h-10 w-10 place-items-center rounded-[12px] border border-white/25 bg-white/15 text-white backdrop-blur-sm">
-              <QrCode className="h-5 w-5" />
-            </span>
+            <Image
+              src="/school-logo.png"
+              alt="Logo SDS KUSUMA BANGSA II"
+              width={48}
+              height={48}
+              priority
+              className="h-10 w-10 shrink-0 object-contain drop-shadow-sm sm:h-12 sm:w-12"
+            />
             <div>
-              <strong className="block text-[19px] font-extrabold leading-tight tracking-tight text-white">
+              <strong className="block text-base font-semibold leading-tight tracking-tight text-white sm:text-lg">
                 Jejak Absen
               </strong>
-              <small className="mt-0.5 block text-[9.5px] font-semibold uppercase tracking-[0.2em] text-white/80">
-                {isAndroidApp ? "Aplikasi Guru" : "Portal Admin"}
+              <small className="mt-0.5 block text-xs font-medium text-white/90">
+                SDS KUSUMA BANGSA II
               </small>
             </div>
           </div>
 
-          <h1 className="relative mt-7 text-[30px] font-extrabold leading-[1.14] tracking-[-0.02em] text-white sm:text-[38px]">
-            {isAndroidApp ? (
-              <>
-                Absensi kelas, cukup dengan{" "}
-                <em className="not-italic text-[#BAE6FD]">{accentWord}</em>
-              </>
-            ) : (
-              <>
-                Kehadiran tertib, data yang{" "}
-                <em className="not-italic text-[#BAE6FD]">{accentWord}</em>
-              </>
-            )}
-          </h1>
+          <div className="relative space-y-2">
+            <h1 className="text-2xl font-semibold leading-tight tracking-tight text-white sm:text-4xl">
+              {isAndroidApp ? (
+                <>
+                  Absensi kelas, cukup dengan{" "}
+                  <em className="not-italic text-[#FECACA]">{accentWord}</em>
+                </>
+              ) : (
+                <>
+                  Kehadiran tertib, data yang{" "}
+                  <em className="not-italic text-[#FECACA]">{accentWord}</em>
+                </>
+              )}
+            </h1>
 
-          <p className="relative mt-3 max-w-[44ch] text-[13.5px] leading-relaxed text-white/85">
-            {isAndroidApp
-              ? "Scan kartu siswa, catat siswa tidak masuk, dan pantau kehadiran kelas Anda langsung dari ponsel."
-              : "Satu tempat untuk memantau presensi seluruh rombel, aktivitas guru, dan laporan bulanan sekolah."}
-          </p>
+            <p className="max-w-[40ch] text-sm leading-relaxed text-white/85">
+              {isAndroidApp
+                ? "Scan kartu siswa, catat siswa tidak masuk, dan pantau kehadiran kelas Anda langsung dari ponsel."
+                : "Satu tempat untuk memantau presensi seluruh rombel, aktivitas guru, dan laporan bulanan sekolah."}
+            </p>
+          </div>
 
           <AdminLoginCardFan3D />
-
-          <ul className="relative mt-2 hidden flex-col gap-2 sm:flex">
-            {(isAndroidApp
-              ? [
-                  "Scan QR Code / Code 128 kartu siswa langsung dari kamera.",
-                  "Catat Sakit, Izin, atau Alpa lewat input manual.",
-                  "Kirim kabar kehadiran ke WhatsApp orang tua siswa.",
-                ]
-              : [
-                  "Rekap otomatis dari scan barcode dan input manual guru.",
-                  "Data terisolasi per peran dengan kontrol RLS berlapis.",
-                  "Ekspor Excel dan PDF siap diserahkan ke dinas pendidikan.",
-                ]
-            ).map((point) => (
-              <li
-                key={point}
-                className="flex items-start gap-2.5 text-[12px] leading-snug text-white/90"
-              >
-                <span className="mt-px grid h-[17px] w-[17px] shrink-0 place-items-center rounded-full bg-white/20 text-white">
-                  <Check className="h-3 w-3" strokeWidth={2.6} />
-                </span>
-                <span>{point}</span>
-              </li>
-            ))}
-          </ul>
-
-          <div className="relative mt-auto flex flex-wrap justify-between gap-3 pt-6 text-[10.5px] uppercase tracking-[0.06em] text-white/75">
-            <span>
-              {isAndroidApp ? "Aplikasi Guru Android" : "Portal Admin Sekolah"}
-            </span>
-            <span>Jejak Absen</span>
-          </div>
         </section>
 
         <section className="flex flex-col justify-center px-6 py-9 sm:px-12 lg:px-14 lg:py-12">
@@ -302,12 +262,6 @@ export function LoginClient({ isAndroidApp }: { isAndroidApp: boolean }) {
                 )}
               </div>
             </div>
-
-            <p className="mt-4 text-center text-[10.5px] leading-relaxed text-[var(--jh-muted-2)]">
-              Dengan masuk, Anda menyetujui kebijakan penggunaan data sekolah.
-              <br />
-              Butuh bantuan akun? Hubungi operator/admin sekolah Anda.
-            </p>
           </div>
         </section>
       </main>

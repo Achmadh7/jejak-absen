@@ -6,7 +6,6 @@ import android.content.ContextWrapper
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -14,7 +13,8 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -48,10 +48,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.FamilyRestroom
-import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Button
@@ -77,17 +74,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -101,6 +95,7 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
+import id.sch.sdn1.absensi.R
 import id.sch.sdn1.absensi.data.model.ParentLinkedStudent
 import id.sch.sdn1.absensi.data.model.ParentProfile
 import id.sch.sdn1.absensi.data.model.RegisterClassInput
@@ -119,6 +114,7 @@ import io.github.suqi8.coui.kmp.basic.SegmentButton
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+private val A02CanvasColor = Color(0xFFF8F6F5)
 private val FormCanvasColor: Color get() = JejakColors.Surface
 private val SubtleLineColor: Color get() = JejakColors.OutlineVariant
 private val LabelTextColor: Color get() = JejakColors.OnSurfaceVariantStrong
@@ -401,8 +397,8 @@ fun LoginScreen(
     LaunchedEffect(screenStep) {
         val window = context.findActivity()?.window ?: return@LaunchedEffect
         val controller = WindowCompat.getInsetsController(window, view)
-        controller.isAppearanceLightStatusBars = false
-        controller.isAppearanceLightNavigationBars = screenStep != 0
+        controller.isAppearanceLightStatusBars = true
+        controller.isAppearanceLightNavigationBars = true
     }
 
     DisposableEffect(Unit) {
@@ -414,16 +410,10 @@ fun LoginScreen(
         }
     }
 
-    val containerBg by animateColorAsState(
-        targetValue = if (screenStep == 0) JejakColors.HeroBlueMid else FormCanvasColor,
-        animationSpec = tween(260, easing = FastOutSlowInEasing),
-        label = "login_bg_color"
-    )
-
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(containerBg)
+            .background(A02CanvasColor)
     ) {
         AnimatedContent(
             targetState = screenStep,
@@ -438,11 +428,7 @@ fun LoginScreen(
                     BoxWithConstraints(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(
-                                Brush.verticalGradient(
-                                    colors = listOf(JejakColors.HeroBlueTop, JejakColors.HeroBlueMid, JejakColors.HeroBlueDeep)
-                                )
-                            )
+                            .background(A02CanvasColor)
                     ) {
                         Column(
                             modifier = Modifier
@@ -451,86 +437,75 @@ fun LoginScreen(
                                 .heightIn(min = maxHeight)
                                 .statusBarsPadding()
                                 .navigationBarsPadding()
-                                .padding(horizontal = 20.dp, vertical = 18.dp),
-                            verticalArrangement = Arrangement.SpaceBetween
+                                .padding(horizontal = 24.dp)
+                                .padding(top = 24.dp, bottom = 52.dp),
+                            verticalArrangement = Arrangement.Center,
+                            horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            BrandHeaderRowInverted()
+                            LoginHero3D(compact = false)
 
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 12.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                LoginHero3D(compact = false)
+                            Spacer(modifier = Modifier.height(14.dp))
+
+                            Text(
+                                text = "SDS KUSUMA BANGSA II",
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = JejakColors.OnSurface,
+                                textAlign = TextAlign.Center
+                            )
+
+                            Spacer(modifier = Modifier.height(28.dp))
+
+                            if (!errorMsg.isNullOrBlank()) {
+                                ErrorBanner(message = errorMsg!!)
+                                Spacer(modifier = Modifier.height(14.dp))
                             }
 
-                            Column(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalArrangement = Arrangement.spacedBy(16.dp)
+                            Button(
+                                onClick = {
+                                    selectedRole = LoginPortalRole.TEACHER
+                                    isRegisterMode = false
+                                    errorMsg = null
+                                },
+                                shape = CircleShape,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = JejakColors.Primary,
+                                    contentColor = JejakColors.OnPrimary
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(52.dp)
                             ) {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 8.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Text(
-                                        text = "Jejak Absen",
-                                        fontSize = 27.sp,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        letterSpacing = (-0.5).sp,
-                                        color = Color.White,
-                                        textAlign = TextAlign.Center
-                                    )
-                                    Text(
-                                        text = "Satu ruang untuk guru kelas, guru bidang, dan wali murid.",
-                                        fontSize = 13.5.sp,
-                                        lineHeight = 19.sp,
-                                        color = JejakColors.HeroSubtitle,
-                                        textAlign = TextAlign.Center
-                                    )
-                                }
+                                Text(
+                                    text = "Masuk sebagai Guru",
+                                    fontSize = 14.5.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
 
-                                if (!errorMsg.isNullOrBlank()) {
-                                    ErrorBanner(message = errorMsg!!)
-                                }
+                            Spacer(modifier = Modifier.height(12.dp))
 
-                                Surface(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(24.dp),
-                                    color = Color.White,
-                                    shadowElevation = 12.dp
-                                ) {
-                                    Column(modifier = Modifier.padding(8.dp)) {
-                                        RolePickerRow(
-                                            title = "Masuk sebagai Guru",
-                                            subtitle = "Scan kartu, absensi, dan izin",
-                                            icon = Icons.Rounded.School,
-                                            onClick = {
-                                                selectedRole = LoginPortalRole.TEACHER
-                                                isRegisterMode = false
-                                                errorMsg = null
-                                            }
-                                        )
-                                        HorizontalDivider(
-                                            modifier = Modifier.padding(horizontal = 14.dp),
-                                            thickness = 0.5.dp,
-                                            color = SubtleLineColor
-                                        )
-                                        RolePickerRow(
-                                            title = "Masuk sebagai Wali Murid",
-                                            subtitle = "Pantau hadir & ajukan izin",
-                                            icon = Icons.Rounded.FamilyRestroom,
-                                            onClick = {
-                                                selectedRole = LoginPortalRole.PARENT
-                                                isRegisterMode = false
-                                                errorMsg = null
-                                            }
-                                        )
-                                    }
-                                }
+                            OutlinedButton(
+                                onClick = {
+                                    selectedRole = LoginPortalRole.PARENT
+                                    isRegisterMode = false
+                                    errorMsg = null
+                                },
+                                shape = CircleShape,
+                                border = BorderStroke(1.dp, JejakColors.Primary),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    containerColor = Color.White,
+                                    contentColor = JejakColors.OnPrimaryContainer
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(52.dp)
+                            ) {
+                                Text(
+                                    text = "Masuk sebagai Wali Murid",
+                                    fontSize = 14.5.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
                             }
                         }
                     }
@@ -541,69 +516,45 @@ fun LoginScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(FormCanvasColor)
+                            .background(A02CanvasColor)
+                            .statusBarsPadding()
                             .navigationBarsPadding()
                             .imePadding()
                             .verticalScroll(scrollState)
                     ) {
+                        LightStepTopBar(
+                            backLabel = "Kembali",
+                            badgeLabel = if (isParent) "Wali Murid" else "Guru",
+                            onBack = {
+                                selectedRole = LoginPortalRole.NONE
+                                isRegisterMode = false
+                                errorMsg = null
+                            }
+                        )
+
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
-                                .background(
-                                    Brush.verticalGradient(
-                                        colors = listOf(JejakColors.HeroBlueTop, JejakColors.HeroBlueMid, JejakColors.HeroBlueLight)
-                                    )
-                                )
-                                .statusBarsPadding()
-                                .padding(bottom = if (isImeVisible) 14.dp else 6.dp)
+                                .padding(horizontal = 24.dp)
+                                .padding(top = 6.dp, bottom = 24.dp),
+                            verticalArrangement = Arrangement.spacedBy(14.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            BlueStepTopBar(
-                                backLabel = "Kembali",
-                                badgeLabel = if (isParent) "Wali Murid" else "Guru",
-                                onBack = {
-                                    selectedRole = LoginPortalRole.NONE
-                                    isRegisterMode = false
-                                    errorMsg = null
-                                }
-                            )
                             AnimatedVisibility(
                                 visible = !isImeVisible,
                                 enter = expandVertically() + fadeIn(),
                                 exit = shrinkVertically() + fadeOut()
                             ) {
-                                LoginHero3D(
-                                    compact = true,
-                                    modifier = Modifier.padding(horizontal = 12.dp)
-                                )
+                                LoginHero3D(compact = true)
                             }
-                        }
 
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 20.dp, vertical = 20.dp),
-                            verticalArrangement = Arrangement.spacedBy(14.dp)
-                        ) {
-                            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Text(
-                                    text = if (isParent) "Masuk Wali Murid" else "Masuk Guru",
-                                    fontSize = 24.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    letterSpacing = (-0.5).sp,
-                                    color = JejakColors.OnSurface
-                                )
-                                Text(
-                                    text = if (isParent) {
-                                        "Pantau kehadiran anak, tugas kelas, dan ajukan izin."
-                                    } else {
-                                        "Gunakan username dan kata sandi dari admin sekolah."
-                                    },
-                                    fontSize = 13.sp,
-                                    lineHeight = 18.sp,
-                                    color = SectionTitleColor
-                                )
-                            }
+                            Text(
+                                text = if (isParent) "Masuk Wali Murid" else "Masuk Guru",
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = JejakColors.OnSurface,
+                                textAlign = TextAlign.Center
+                            )
 
                             if (!errorMsg.isNullOrBlank()) {
                                 ErrorBanner(message = errorMsg!!)
@@ -700,62 +651,45 @@ fun LoginScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(FormCanvasColor)
+                            .background(A02CanvasColor)
+                            .statusBarsPadding()
                             .navigationBarsPadding()
                             .imePadding()
                             .verticalScroll(scrollState)
                     ) {
+                        LightStepTopBar(
+                            backLabel = "Kembali",
+                            badgeLabel = if (isParent) "Akun Wali" else "Akun Guru",
+                            onBack = {
+                                isRegisterMode = false
+                                errorMsg = null
+                            }
+                        )
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp))
-                                .background(
-                                    Brush.verticalGradient(
-                                        colors = listOf(JejakColors.HeroBlueTop, JejakColors.HeroBlueMid, JejakColors.HeroBlueLight)
-                                    )
-                                )
-                                .statusBarsPadding()
-                                .padding(bottom = 18.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                                .padding(horizontal = 20.dp)
+                                .padding(top = 4.dp, bottom = 18.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            BlueStepTopBar(
-                                backLabel = "Kembali",
-                                badgeLabel = if (isParent) "Akun Wali" else "Akun Guru",
-                                onBack = {
-                                    isRegisterMode = false
-                                    errorMsg = null
-                                }
-                            )
-                            Column(
-                                modifier = Modifier.padding(horizontal = 20.dp),
-                                verticalArrangement = Arrangement.spacedBy(3.dp)
-                            ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Text(
                                     text = if (isParent) "Aktivasi Wali Murid" else "Buat Akun Guru",
-                                    fontSize = 23.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    letterSpacing = (-0.4).sp,
-                                    color = Color.White
+                                    fontSize = 22.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = JejakColors.OnSurface
                                 )
                                 Text(
                                     text = if (isParent) {
-                                        "Cocokkan NIS & nomor WA anak yang terdaftar."
+                                        "Cocokkan NIS dan nomor WA anak yang terdaftar."
                                     } else {
                                         "Lengkapi profil, akun login, dan kelas yang diampu."
                                     },
-                                    fontSize = 12.5.sp,
-                                    lineHeight = 17.5.sp,
-                                    color = JejakColors.HeroSubtitle
+                                    fontSize = 13.sp,
+                                    lineHeight = 18.sp,
+                                    color = SectionTitleColor
                                 )
                             }
-                        }
-
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 20.dp, vertical = 18.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
 
                         if (!errorMsg.isNullOrBlank()) {
                             ErrorBanner(message = errorMsg!!)
@@ -1077,17 +1011,23 @@ fun LoginScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    ShieldCheckBadge(
-                        size = 72.dp,
-                        containerColor = JejakColors.Primary,
-                        borderColor = JejakColors.HeroGlassBorder,
-                        iconColor = Color.White
+                    Image(
+                        painter = painterResource(id = R.drawable.school_logo),
+                        contentDescription = "Logo SDS KUSUMA BANGSA II",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.size(92.dp)
                     )
                     Text(
                         text = "Jejak Absen",
                         fontSize = 20.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = JejakColors.OnSurface
+                    )
+                    Text(
+                        text = "SDS KUSUMA BANGSA II",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = JejakColors.Primary
                     )
                 }
             }
@@ -1096,36 +1036,7 @@ fun LoginScreen(
 }
 
 @Composable
-private fun BrandHeaderRowInverted() {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        ShieldCheckBadge(
-            size = 40.dp,
-            containerColor = JejakColors.HeroGlassFill,
-            borderColor = JejakColors.HeroGlassBorder,
-            iconColor = Color.White
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Text(
-                text = "Jejak Absen",
-                fontSize = 17.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = Color.White
-            )
-            Text(
-                text = "SD Negeri 1 Harapan Bangsa",
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Medium,
-                color = JejakColors.HeroSubtitle
-            )
-        }
-    }
-}
-
-@Composable
-private fun BlueStepTopBar(
+private fun LightStepTopBar(
     backLabel: String,
     badgeLabel: String,
     onBack: () -> Unit
@@ -1141,80 +1052,34 @@ private fun BlueStepTopBar(
             modifier = Modifier
                 .clip(CircleShape)
                 .clickable(onClick = onBack)
-                .padding(end = 8.dp, top = 6.dp, bottom = 6.dp),
+                .padding(horizontal = 8.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                 contentDescription = backLabel,
-                tint = Color.White,
+                tint = JejakColors.OnSurfaceVariantStrong,
                 modifier = Modifier.size(18.dp)
             )
             Text(
                 text = backLabel,
-                fontSize = 13.sp,
+                fontSize = 13.5.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = Color.White
+                color = JejakColors.OnSurfaceVariantStrong
             )
         }
         Box(
             modifier = Modifier
                 .clip(CircleShape)
-                .background(JejakColors.HeroGlassFill)
-                .padding(horizontal = 11.dp, vertical = 5.dp)
+                .background(JejakColors.PrimaryContainer)
+                .padding(horizontal = 12.dp, vertical = 5.dp)
         ) {
             Text(
                 text = badgeLabel,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.White
-            )
-        }
-    }
-}
-
-@Composable
-private fun ShieldCheckBadge(
-    size: androidx.compose.ui.unit.Dp,
-    containerColor: Color,
-    borderColor: Color,
-    iconColor: Color
-) {
-    Box(
-        modifier = Modifier
-            .size(size)
-            .clip(RoundedCornerShape(size * 0.3f))
-            .background(containerColor)
-            .border(1.dp, borderColor, RoundedCornerShape(size * 0.3f)),
-        contentAlignment = Alignment.Center
-    ) {
-        Canvas(modifier = Modifier.size(size * 0.52f)) {
-            val w = this.size.width
-            val h = this.size.height
-            val shield = Path().apply {
-                moveTo(w * 0.5f, h * 0.06f)
-                lineTo(w * 0.14f, h * 0.22f)
-                lineTo(w * 0.14f, h * 0.48f)
-                cubicTo(w * 0.14f, h * 0.72f, w * 0.31f, h * 0.87f, w * 0.5f, h * 0.94f)
-                cubicTo(w * 0.69f, h * 0.87f, w * 0.86f, h * 0.72f, w * 0.86f, h * 0.48f)
-                lineTo(w * 0.86f, h * 0.22f)
-                close()
-            }
-            drawPath(
-                path = shield,
-                color = iconColor,
-                style = Stroke(width = w * 0.1f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            )
-            val check = Path().apply {
-                moveTo(w * 0.34f, h * 0.50f)
-                lineTo(w * 0.46f, h * 0.62f)
-                lineTo(w * 0.68f, h * 0.39f)
-            }
-            drawPath(
-                path = check,
-                color = iconColor,
-                style = Stroke(width = w * 0.1f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = JejakColors.OnPrimaryContainer
             )
         }
     }
@@ -1479,64 +1344,5 @@ private fun GradeSelectorRow(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun RolePickerRow(
-    title: String,
-    subtitle: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    onClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 13.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .size(42.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(JejakColors.PrimaryContainer),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = JejakColors.Primary,
-                modifier = Modifier.size(22.dp)
-            )
-        }
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            Text(
-                text = title,
-                fontSize = 14.5.sp,
-                fontWeight = FontWeight.Bold,
-                color = JejakColors.OnSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = subtitle,
-                fontSize = 12.sp,
-                color = SectionTitleColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-        Icon(
-            imageVector = Icons.Rounded.ChevronRight,
-            contentDescription = null,
-            tint = JejakColors.ChevronMuted,
-            modifier = Modifier.size(20.dp)
-        )
     }
 }

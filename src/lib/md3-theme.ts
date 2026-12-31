@@ -27,10 +27,10 @@ export interface ThemePresetDefinition {
 export const LEGADO_THEME_PRESETS: ThemePresetDefinition[] = [
   {
     id: "sora",
-    label: "COUI Blue",
-    subtitle: "Biru Sistem & Netral Bersih",
-    seedHex: "#2A6DF4",
-    lightPrimaryHex: "#2A6DF4",
+    label: "COUI Red",
+    subtitle: "Merah Sekolah & Netral Bersih",
+    seedHex: "#D4281F",
+    lightPrimaryHex: "#D4281F",
     lightSurfaceHex: "#F5F6F8",
     lightSurfaceContainerHex: "#FFFFFF",
   },
@@ -74,7 +74,7 @@ export const LEGADO_THEME_PRESETS: ThemePresetDefinition[] = [
     id: "custom",
     label: "Kustom",
     subtitle: "Warna Seed Dinamis MD3",
-    seedHex: "#0D6E6E",
+    seedHex: "#D4281F",
   },
 ];
 
@@ -100,7 +100,7 @@ export interface Md3TokenMap {
   "--md-on-error-container": string;
 }
 
-export function sanitizeHexColor(hex: string, fallback = "#0D6E6E"): string {
+export function sanitizeHexColor(hex: string, fallback = "#D4281F"): string {
   const cleaned = hex.trim();
   if (/^#[0-9A-Fa-f]{6}$/.test(cleaned)) {
     return cleaned.toUpperCase();
@@ -111,7 +111,7 @@ export function sanitizeHexColor(hex: string, fallback = "#0D6E6E"): string {
 export function buildLegadoMd3Tokens(
   presetId: ThemePresetId,
   surfaceMode: SurfaceMode,
-  customSeedHex = "#0D6E6E"
+  customSeedHex = "#D4281F"
 ): Md3TokenMap {
   const preset =
     LEGADO_THEME_PRESETS.find((p) => p.id === presetId) ??
@@ -119,7 +119,7 @@ export function buildLegadoMd3Tokens(
 
   const seed =
     presetId === "custom"
-      ? sanitizeHexColor(customSeedHex, "#0D6E6E")
+      ? sanitizeHexColor(customSeedHex, "#D4281F")
       : preset.seedHex;
 
   const theme = themeFromSourceColor(argbFromHex(seed));
@@ -134,15 +134,15 @@ export function buildLegadoMd3Tokens(
     "--md-on-primary": !isDark && preset.lightPrimaryHex ? "#FFFFFF" : hexFromArgb(scheme.onPrimary),
     "--md-primary-container":
       isDark && presetId === "sora"
-        ? "rgba(42, 109, 244, 0.22)"
+        ? "rgba(212, 40, 31, 0.22)"
         : !isDark && presetId === "sora"
-          ? "#EAF1FF"
+          ? "#FDECEA"
           : hexFromArgb(scheme.primaryContainer),
     "--md-on-primary-container":
       isDark && presetId === "sora"
-        ? "#93C5FD"
+        ? "#FCA5A5"
         : !isDark && presetId === "sora"
-          ? "#1E54C7"
+          ? "#A51B14"
           : hexFromArgb(scheme.onPrimaryContainer),
     "--md-secondary": hexFromArgb(scheme.secondary),
     "--md-on-secondary": hexFromArgb(scheme.onSecondary),

@@ -49,7 +49,7 @@ async function loadWorkbook(buf: Buffer) {
 }
 
 describe("excel exports", () => {
-  it("builds school workbook with COUI Blue headers, titles, and TOTAL SUM row", async () => {
+  it("builds school workbook with brand red headers, titles, and TOTAL SUM row", async () => {
     const buf = await buildSchoolWorkbookBuffer({
       schoolName: "SDN 01 Contoh",
       adminName: "Admin Uji",
@@ -78,7 +78,7 @@ describe("excel exports", () => {
     expect(String(s1?.getCell("A1").value)).toContain("SDN 01 Contoh");
     expect(String(s1?.getCell("A2").value)).toContain("2026-12-25");
     expect((s1?.getCell("A5").fill as ExcelJS.FillPattern).fgColor?.argb).toBe(
-      "FF1E54C7"
+      "FFA51B14"
     );
     expect(s1?.getCell("A7").value).toBe("TOTAL");
     expect(s1?.getCell("E7").formula).toBe("SUM(E6:E6)");
@@ -103,7 +103,7 @@ describe("excel exports", () => {
     ).toContain("Belum ada guru terdaftar");
   });
 
-  it("builds teacher workbook with blue header and COUNTIF formula", async () => {
+  it("builds teacher workbook with red header and COUNTIF formula", async () => {
     const buf = await buildAttendanceWorkbookBuffer({
       teacher: {
         name: "Pak Budi",
@@ -126,11 +126,22 @@ describe("excel exports", () => {
     const wb = await loadWorkbook(buf);
     const s1 = wb.getWorksheet("Rekap Bulanan");
     const s2 = wb.getWorksheet("Log Harian & Keterangan");
+    expect((s1?.getCell("A5").fill as ExcelJS.FillPattern).fgColor?.argb).toBe(
+      "FFA51B14"
+    );
     expect((s1?.getCell("A6").fill as ExcelJS.FillPattern).fgColor?.argb).toBe(
-      "FF1E54C7"
+      "FFFDECEA"
     );
     expect(s1?.getCell("AI7").formula).toContain("COUNTIF");
+    expect(s1?.getCell("A8").value).toBe("TOTAL KEHADIRAN");
+    expect(s1?.getCell("AI8").formula).toBe("SUM(AI7:AI7)");
+    expect(s1?.pageSetup.printTitlesRow).toBe("1:6");
+    expect(s1?.autoFilter).toBe("A6:AM6");
+    expect(s1?.getImages().length).toBeGreaterThanOrEqual(1);
     expect(String(s2?.getCell("A1").value)).toContain("SDN 01 Contoh");
+    expect((s2?.getCell("F6").fill as ExcelJS.FillPattern).fgColor?.argb).toBe(
+      "FFDCFCE7"
+    );
   });
 });
 
@@ -290,14 +301,20 @@ describe("full teacher recap date range & exports", () => {
 
     expect(String(s1?.getCell("A1").value)).toContain("Full Rekap Semua Guru");
     expect((s1?.getCell("A5").fill as ExcelJS.FillPattern).fgColor?.argb).toBe(
-      "FF1E54C7"
+      "FFA51B14"
     );
     expect(s1?.getCell("A7").value).toBe("TOTAL");
     expect(s1?.getCell("G7").formula).toBe("SUM(G6:G6)");
     expect(s2?.getCell("A7").value).toBe("TOTAL");
     expect(s3?.getCell("J6").formula).toBe("SUM(F6:I6)");
     expect(s3?.getCell("K6").formula).toBe("IF(J6=0,0,F6/J6)");
+    expect(s3?.getCell("A7").value).toBe("TOTAL");
+    expect(s3?.getCell("F7").formula).toBe("SUM(F6:F6)");
     expect(s4?.getCell("G6").value).toBe("Ani Wijaya");
+    expect((s4?.getCell("H6").fill as ExcelJS.FillPattern).fgColor?.argb).toBe(
+      "FFDCFCE7"
+    );
+    expect(s1?.headerFooter?.oddFooter).toContain("Halaman &P dari &N");
   });
 
   it("builds full teacher recap Excel workbook safely when empty", async () => {

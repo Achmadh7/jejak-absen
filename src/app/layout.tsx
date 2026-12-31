@@ -11,16 +11,16 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Jejak Absen | Sistem Kehadiran Siswa SD",
+  title: "Jejak Absen | SDS KUSUMA BANGSA II",
   description:
-    "Jejak Absen adalah aplikasi absensi siswa SD Kelas 1 sampai 6 dengan scan barcode statis, pemantauan admin, dan ekspor Excel.",
+    "Sistem absensi siswa SDS KUSUMA BANGSA II dengan scan barcode statis, pemantauan admin, dan ekspor laporan.",
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#2A6DF4",
+  themeColor: "#D4281F",
 };
 
 export default function RootLayout({

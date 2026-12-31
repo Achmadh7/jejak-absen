@@ -56,15 +56,15 @@ object JejakColors {
     }
 
     val Primary: Color
-        get() = if (isDarkState) Color(0xFF528BFF) else Color(0xFF2A6DF4)
+        get() = if (isDarkState) Color(0xFFF87171) else Color(0xFFD4281F)
     val OnPrimary: Color
         get() = Color(0xFFFFFFFF)
     val PrimaryContainer: Color
-        get() = if (isDarkState) Color(0x38528BFF) else Color(0xFFEAF1FF)
+        get() = if (isDarkState) Color(0x38D4281F) else Color(0xFFFDECEA)
     val OnPrimaryContainer: Color
-        get() = if (isDarkState) Color(0xFF93C5FD) else Color(0xFF1E54C7)
+        get() = if (isDarkState) Color(0xFFFCA5A5) else Color(0xFFA51B14)
     val PrimaryBorderTint: Color
-        get() = if (isDarkState) Color(0x4D528BFF) else Color(0xFFD6E4FF)
+        get() = if (isDarkState) Color(0x4DF87171) else Color(0xFFF9CFCB)
 
     val Surface: Color
         get() = if (!isDarkState) {
@@ -139,15 +139,15 @@ object JejakColors {
         get() = if (isDarkState) Color(0x6610B981) else Color(0xFFA7F3D0)
 
     val ScannerSurface: Color = Color(0xFF0F172A)
-    val ScannerAccent: Color = Color(0xFF60A5FA)
+    val ScannerAccent: Color = Color(0xFFF87171)
     val ScannerMuted: Color = Color(0xFF94A3B8)
     val ChevronMuted: Color = Color(0xFF94A3B8)
 
-    val HeroBlueTop: Color = Color(0xFF1E54C7)
-    val HeroBlueMid: Color = Color(0xFF2A6DF4)
-    val HeroBlueDeep: Color = Color(0xFF1D4ED8)
-    val HeroBlueLight: Color = Color(0xFF3B82F6)
-    val HeroSubtitle: Color = Color(0xFFDBEAFE)
+    val HeroBlueTop: Color = Color(0xFFA51B14)
+    val HeroBlueMid: Color = Color(0xFFD4281F)
+    val HeroBlueDeep: Color = Color(0xFF8F1711)
+    val HeroBlueLight: Color = Color(0xFFE0453C)
+    val HeroSubtitle: Color = Color(0xFFFEE2E2)
     val HeroGlassFill: Color = Color(0x33FFFFFF)
     val HeroGlassBorder: Color = Color(0x4DFFFFFF)
 
@@ -219,14 +219,14 @@ private val InterTypography = Typography(
 )
 
 private fun buildLightColorScheme() = lightColorScheme(
-    primary = Color(0xFF2A6DF4),
+    primary = Color(0xFFD4281F),
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFEAF1FF),
-    onPrimaryContainer = Color(0xFF1E54C7),
+    primaryContainer = Color(0xFFFDECEA),
+    onPrimaryContainer = Color(0xFFA51B14),
     secondary = Color(0xFF475569),
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFEAF1FF),
-    onSecondaryContainer = Color(0xFF1E54C7),
+    secondaryContainer = Color(0xFFFDECEA),
+    onSecondaryContainer = Color(0xFFA51B14),
     background = Color(0xFFF5F6F8),
     onBackground = Color(0xFF111827),
     surface = Color(0xFFFFFFFF),
@@ -246,10 +246,10 @@ private fun buildLightColorScheme() = lightColorScheme(
 )
 
 private fun buildDarkColorScheme(style: CouiDarkStyle) = darkColorScheme(
-    primary = Color(0xFF528BFF),
+    primary = Color(0xFFF87171),
     onPrimary = Color.White,
-    primaryContainer = Color(0x38528BFF),
-    onPrimaryContainer = Color(0xFF93C5FD),
+    primaryContainer = Color(0x38D4281F),
+    onPrimaryContainer = Color(0xFFFCA5A5),
     secondary = Color(0xFFCBD5E1),
     onSecondary = Color(0xFF0F172A),
     secondaryContainer = Color(0xFF262930),
@@ -289,9 +289,9 @@ fun JejakHadirTheme(
     val couiController = remember(darkTheme, darkStyle) {
         ThemeController(
             colorSchemeMode = if (darkTheme) ColorSchemeMode.Dark else ColorSchemeMode.Light,
-            lightColors = couiLightColorScheme(primary = Color(0xFF2A6DF4)),
-            darkColors = couiDarkColorScheme(primary = Color(0xFF528BFF)),
-            keyColor = if (darkTheme) Color(0xFF528BFF) else Color(0xFF2A6DF4),
+            lightColors = couiLightColorScheme(primary = Color(0xFFD4281F)),
+            darkColors = couiDarkColorScheme(primary = Color(0xFFF87171)),
+            keyColor = if (darkTheme) Color(0xFFF87171) else Color(0xFFD4281F),
             darkStyle = when (darkStyle) {
                 CouiDarkStyle.ENHANCED -> DarkStyle.Enhanced
                 CouiDarkStyle.MEDIUM -> DarkStyle.Medium

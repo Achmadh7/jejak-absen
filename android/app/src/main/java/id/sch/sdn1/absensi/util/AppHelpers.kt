@@ -240,7 +240,7 @@ object CardPrintHelper {
             val interRegular = ResourcesCompat.getFont(context, R.font.inter_regular) ?: Typeface.DEFAULT
             val interBold = ResourcesCompat.getFont(context, R.font.inter_bold) ?: Typeface.create(interRegular, Typeface.BOLD)
             val schoolPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.parseColor("#0D6E6E")
+                color = Color.parseColor("#A51B14")
                 textSize = 9.5f
                 typeface = interBold
             }

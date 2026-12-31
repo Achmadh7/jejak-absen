@@ -750,7 +750,7 @@ export default function AdminDashboardPage() {
         }}
         username={overview?.admin.username ?? "admin"}
         fullName={overview?.admin.full_name ?? "Admin Sekolah"}
-        schoolName={overview?.admin.school_name ?? "SD Negeri Nusantara"}
+        schoolName={overview?.admin.school_name ?? "SDS KUSUMA BANGSA II"}
         onOpenChangePassword={() => setPwOpen(true)}
         onLogout={handleLogout}
       />

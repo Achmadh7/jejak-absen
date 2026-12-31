@@ -105,7 +105,7 @@ export function SegmentedClipTabs<T extends string>({
 
       <div
         aria-hidden="true"
-        className={`jh-clip-tabs-active pointer-events-none absolute inset-1 z-20 flex items-center gap-0.5 bg-[var(--md-primary)] text-white shadow-[0_2px_8px_-2px_rgba(42,109,244,0.4)] ${activeLayerRadius}`}
+        className={`jh-clip-tabs-active pointer-events-none absolute inset-1 z-20 flex items-center gap-0.5 bg-[var(--md-primary)] text-white shadow-[0_2px_8px_-2px_rgba(212,40,31,0.38)] ${activeLayerRadius}`}
         style={{
           clipPath,
           transition: hasMeasured ? undefined : "none",

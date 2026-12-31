@@ -8,11 +8,11 @@ import {
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
-  ShieldCheck,
   Users,
   UsersRound,
   X,
 } from "lucide-react";
+import Image from "next/image";
 import React, { useEffect, useRef } from "react";
 
 export type AdminNavKey =
@@ -127,16 +127,21 @@ function SidebarContent({
           }`}
         >
           <div className="flex min-w-0 items-center gap-2">
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-[var(--md-primary)] text-white shadow-[0_2px_8px_-2px_rgba(42,109,244,0.45)]">
-              <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-            </span>
+            <Image
+              src="/school-logo.png"
+              alt="Logo SDS KUSUMA BANGSA II"
+              width={36}
+              height={36}
+              className="h-9 w-9 shrink-0 object-contain"
+              priority
+            />
             {!collapsed && (
               <div className="min-w-0">
                 <p className="truncate text-[13px] font-bold leading-none tracking-[-0.01em] text-[var(--md-on-surface)]">
                   Jejak Absen
                 </p>
-                <p className="mt-0.5 text-[9.5px] font-semibold uppercase tracking-[0.12em] text-[var(--md-on-surface-variant)]">
-                  Portal Admin
+                <p className="mt-0.5 truncate text-[10px] font-semibold text-[var(--md-on-surface-variant)]">
+                  SDS KUSUMA BANGSA II
                 </p>
               </div>
             )}
@@ -200,7 +205,7 @@ function SidebarContent({
                         : "justify-between gap-2 px-3"
                     } ${
                       active
-                        ? "bg-[var(--md-primary)] font-semibold text-white shadow-[0_2px_10px_-2px_rgba(42,109,244,0.45)]"
+                        ? "bg-[var(--md-primary)] font-semibold text-white shadow-[0_2px_10px_-2px_rgba(212,40,31,0.42)]"
                         : "font-medium text-[var(--md-secondary)] hover:bg-[var(--md-surface)] hover:text-[var(--md-on-surface)]"
                     }`}
                   >
