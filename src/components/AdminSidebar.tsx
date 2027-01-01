@@ -154,7 +154,7 @@ function SidebarContent({
               aria-expanded={!collapsed}
               aria-label={collapsed ? "Perluas sidebar" : "Ciutkan sidebar"}
               title={collapsed ? "Perluas sidebar" : "Ciutkan sidebar"}
-              className="jh-press grid h-9 w-9 shrink-0 place-items-center rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[var(--md-on-surface-variant)] hover:text-[var(--md-on-surface)]"
+              className="jh-press grid h-8 w-8 shrink-0 place-items-center rounded-[10px] border border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[var(--md-on-surface-variant)] hover:text-[var(--md-on-surface)]"
             >
               {collapsed ? (
                 <PanelLeftOpen className="h-3.5 w-3.5" aria-hidden="true" />
@@ -190,29 +190,29 @@ function SidebarContent({
                   <button
                     key={item.key}
                     type="button"
-                    title={item.label}
+                    title={collapsed ? item.label : undefined}
                     aria-label={item.label}
                     aria-current={active ? "page" : undefined}
                     onClick={() => {
                       onSelectTab(item.key);
                       onCloseMobile();
                     }}
-                    className={`jh-press flex w-full items-center rounded-full text-[12.5px] transition-colors focus-visible:outline-2 focus-visible:outline-[var(--md-primary)] ${
+                    className={`jh-press flex w-full items-center rounded-[10px] text-[13px] transition-colors focus-visible:outline-2 focus-visible:outline-[var(--md-primary)] ${
                       showCollapseToggle ? "min-h-[40px]" : "min-h-[44px]"
                     } ${
                       collapsed
                         ? "justify-center px-0"
-                        : "justify-between gap-2 px-3"
+                        : "justify-between gap-2 px-2.5"
                     } ${
                       active
-                        ? "bg-[var(--md-primary)] font-semibold text-white shadow-[0_2px_10px_-2px_rgba(212,40,31,0.42)]"
+                        ? "bg-[var(--md-primary-container)] font-semibold text-[var(--md-on-primary-container)]"
                         : "font-medium text-[var(--md-secondary)] hover:bg-[var(--md-surface)] hover:text-[var(--md-on-surface)]"
                     }`}
                   >
-                    <span className="flex min-w-0 items-center gap-2">
+                    <span className="flex min-w-0 items-center gap-2.5">
                       <Icon
                         className="h-4 w-4 shrink-0"
-                        strokeWidth={active ? 2.2 : 1.9}
+                        strokeWidth={active ? 2.1 : 1.9}
                       />
                       {!collapsed && (
                         <span className="truncate whitespace-nowrap">{item.label}</span>
@@ -220,10 +220,10 @@ function SidebarContent({
                     </span>
                     {!collapsed && count !== null && (
                       <span
-                        className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold leading-none tabular-nums ${
+                        className={`shrink-0 rounded-full px-1.5 py-0.5 text-[11px] font-semibold leading-none tabular-nums ${
                           active
-                            ? "bg-white/20 text-white"
-                            : "bg-[var(--md-secondary-container)] text-[var(--md-secondary)]"
+                            ? "bg-white text-[var(--md-on-primary-container)]"
+                            : "bg-[var(--md-secondary-container)] text-[var(--md-on-surface-variant)]"
                         }`}
                       >
                         {count}
@@ -248,7 +248,7 @@ function SidebarContent({
               collapsed ? "justify-center" : "gap-2"
             }`}
           >
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[var(--md-primary)] text-[11px] font-bold text-white">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[var(--md-on-surface)] text-[11px] font-bold text-white">
               {initial}
             </span>
             {!collapsed && (
@@ -276,7 +276,7 @@ function SidebarContent({
               }}
               title="Ubah kata sandi"
               aria-label="Ubah kata sandi"
-              className={`jh-press inline-flex items-center justify-center gap-1 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] text-[11px] font-semibold text-[var(--md-on-surface)] hover:border-[var(--md-primary)] hover:text-[var(--md-primary)] ${
+              className={`jh-press inline-flex items-center justify-center gap-1 rounded-[10px] border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] text-[11.5px] font-semibold text-[var(--md-on-surface)] hover:border-[var(--md-primary)] hover:text-[var(--md-primary)] ${
                 showCollapseToggle ? "min-h-[36px]" : "min-h-[44px]"
               } ${
                 collapsed ? "w-9 px-0" : "flex-1 px-2"
@@ -293,7 +293,7 @@ function SidebarContent({
               }}
               title="Keluar"
               aria-label="Keluar dari portal admin"
-              className={`jh-press inline-flex items-center justify-center gap-1 rounded-full border border-[var(--jh-danger-line)] bg-[var(--md-surface-container)] text-[11px] font-semibold text-[var(--jh-danger-fg)] hover:bg-[var(--jh-danger-bg)] ${
+              className={`jh-press inline-flex items-center justify-center gap-1 rounded-[10px] border border-[var(--jh-danger-line)] bg-[var(--md-surface-container)] text-[11.5px] font-semibold text-[var(--jh-danger-fg)] hover:bg-[var(--jh-danger-bg)] ${
                 showCollapseToggle ? "min-h-[36px]" : "min-h-[44px]"
               } ${
                 collapsed ? "w-9 px-0" : "flex-1 px-2"
@@ -338,8 +338,8 @@ export function AdminSidebar(props: AdminSidebarProps) {
   return (
     <>
       <aside
-        className={`sticky top-3 hidden h-fit max-h-[calc(100vh-24px)] shrink-0 self-start flex-col rounded-[24px] border border-[var(--coui-glass-border)] bg-[var(--md-surface-container)] shadow-[var(--coui-card-shadow)] md:flex ${
-          collapsed ? "w-[64px]" : "w-[210px]"
+        className={`sticky top-3 hidden h-fit max-h-[calc(100vh-24px)] shrink-0 self-start flex-col rounded-[20px] border border-[var(--coui-glass-border)] bg-[var(--md-surface-container)] shadow-[var(--coui-card-shadow)] md:flex ${
+          collapsed ? "w-[68px]" : "w-[236px]"
         }`}
         style={{
           transition: "width 240ms var(--ease-out-strong)",

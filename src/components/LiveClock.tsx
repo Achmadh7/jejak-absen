@@ -16,7 +16,7 @@ function formatWibTime(date: Date): string {
 }
 
 /** Client-only WIB clock; uses tabular-nums to prevent width jitter. */
-export function LiveClock() {
+export function LiveClock({ plain = false }: { plain?: boolean }) {
   const [timeText, setTimeText] = useState<string>("--:--:-- WIB");
 
   useEffect(() => {
@@ -37,11 +37,15 @@ export function LiveClock() {
     <div
       aria-label="Jam waktu saat ini (WIB)"
       aria-live="off"
-      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-4 text-xs font-semibold tabular-nums text-[var(--md-on-surface)]"
+      className={
+        plain
+          ? "inline-flex min-h-[38px] items-center gap-1.5 px-2.5 text-xs font-semibold tabular-nums text-[var(--md-on-surface-variant)] whitespace-nowrap"
+          : "inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-4 text-xs font-semibold tabular-nums text-[var(--md-on-surface)]"
+      }
     >
       <Clock
         aria-hidden="true"
-        className="h-3.5 w-3.5 shrink-0 text-[var(--md-primary)]"
+        className={`h-3.5 w-3.5 shrink-0 ${plain ? "text-[var(--md-on-surface-variant)]" : "text-[var(--md-primary)]"}`}
       />
       <span>{timeText}</span>
     </div>

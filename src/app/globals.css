@@ -105,9 +105,11 @@ select:disabled {
   font-variant-numeric: tabular-nums;
 }
 
-*:focus-visible {
-  outline: 2px solid var(--md-primary);
-  outline-offset: 2px;
+@layer base {
+  *:focus-visible {
+    outline: 2px solid var(--md-primary);
+    outline-offset: 2px;
+  }
 }
 
 @keyframes jh-shimmer {

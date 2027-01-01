@@ -415,6 +415,8 @@ interface CouiDatePickerProps {
   allowClear?: boolean;
   align?: "left" | "right";
   compact?: boolean;
+  plain?: boolean;
+  formatDisplay?: (isoDate: string) => string;
   className?: string;
 }
 
@@ -427,6 +429,8 @@ export function CouiDatePicker({
   allowClear = false,
   align = "left",
   compact = false,
+  plain = false,
+  formatDisplay,
   className = "",
 }: CouiDatePickerProps) {
   const [open, setOpen] = useState(false);
@@ -518,16 +522,21 @@ export function CouiDatePicker({
         aria-label={ariaLabel}
         aria-expanded={open}
         aria-haspopup="dialog"
-        className={`jh-press inline-flex w-full items-center gap-2 border border-[var(--md-outline-variant)] text-xs font-semibold tabular-nums text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)]/60 focus-visible:outline-2 focus-visible:outline-[var(--md-primary)] ${
-          compact
-            ? "min-h-[40px] rounded-full bg-[var(--md-surface)] px-3.5"
-            : "min-h-[42px] justify-between rounded-[14px] bg-[var(--md-surface-container)] px-3.5"
+        className={`jh-press inline-flex w-full items-center gap-2 text-xs font-semibold tabular-nums text-[var(--md-on-surface)] transition focus-visible:outline-2 focus-visible:outline-[var(--md-primary)] ${
+          plain
+            ? "min-h-[38px] rounded-[10px] bg-transparent px-2.5 hover:bg-[var(--md-surface-container-high)]/70"
+            : compact
+              ? "min-h-[40px] rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 hover:border-[var(--md-primary)]/60"
+              : "min-h-[42px] justify-between rounded-[14px] border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-3.5 hover:border-[var(--md-primary)]/60"
         }`}
       >
-        <span className="inline-flex min-w-0 items-center gap-2 truncate">
-          <Calendar className="h-3.5 w-3.5 shrink-0 text-[var(--md-primary)]" aria-hidden="true" />
+        <span className="inline-flex min-w-0 items-center gap-2 whitespace-nowrap">
+          <Calendar
+            className={`h-3.5 w-3.5 shrink-0 ${plain ? "text-[var(--md-on-surface-variant)]" : "text-[var(--md-primary)]"}`}
+            aria-hidden="true"
+          />
           <span className={value ? "" : "font-normal text-[var(--md-outline)]"}>
-            {value || placeholder}
+            {value ? (formatDisplay ? formatDisplay(value) : value) : placeholder}
           </span>
         </span>
         {allowClear && value ? (

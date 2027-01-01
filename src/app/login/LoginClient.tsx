@@ -92,10 +92,10 @@ export function LoginClient({ isAndroidApp }: { isAndroidApp: boolean }) {
 
             <form onSubmit={handleLogin} className="mt-6 space-y-5" noValidate>
               <div className="overflow-hidden rounded-[16px] border border-[#EAE5E3] bg-[#F8F6F5] divide-y divide-[#EFEAE8]">
-                <div className="flex min-h-[76px] flex-col justify-center px-4 py-2 transition-colors duration-200 focus-within:bg-white focus-within:ring-2 focus-within:ring-inset focus-within:ring-[#D4281F]">
+                <div className="flex min-h-[76px] flex-col justify-center rounded-t-[15px] px-4 py-2 transition-colors duration-200 has-[input:focus]:bg-white has-[input:focus]:ring-2 has-[input:focus]:ring-inset has-[input:focus]:ring-[#D4281F]">
                   <label
                     htmlFor="login-username"
-                    className="block cursor-text text-xs font-semibold text-[#475569] pt-1"
+                    className="block cursor-text pt-1 text-xs font-semibold text-[#475569]"
                   >
                     {isAndroidApp ? "Username guru" : "Username admin"}
                   </label>
@@ -115,15 +115,15 @@ export function LoginClient({ isAndroidApp }: { isAndroidApp: boolean }) {
                         ? "Masukkan username guru"
                         : "Masukkan username admin"
                     }
-                    className="min-h-[44px] w-full bg-transparent text-sm font-normal text-[#111827] placeholder:font-normal placeholder:text-[#526071] focus:outline-none"
+                    className="min-h-[44px] w-full bg-transparent text-sm font-normal text-[#111827] placeholder:font-normal placeholder:text-[#526071] focus:outline-none focus-visible:outline-none"
                   />
                 </div>
 
-                <div className="flex min-h-[76px] items-center justify-between gap-2 px-4 py-2 transition-colors duration-200 focus-within:bg-white focus-within:ring-2 focus-within:ring-inset focus-within:ring-[#D4281F]">
+                <div className="flex min-h-[76px] items-center justify-between gap-2 rounded-b-[15px] px-4 py-2 transition-colors duration-200 has-[input:focus]:bg-white has-[input:focus]:ring-2 has-[input:focus]:ring-inset has-[input:focus]:ring-[#D4281F]">
                   <div className="min-w-0 flex-1">
                     <label
                       htmlFor="login-password"
-                      className="block cursor-text text-xs font-semibold text-[#475569] pt-1"
+                      className="block cursor-text pt-1 text-xs font-semibold text-[#475569]"
                     >
                       Kata sandi
                     </label>
@@ -136,7 +136,7 @@ export function LoginClient({ isAndroidApp }: { isAndroidApp: boolean }) {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Masukkan kata sandi"
-                      className="min-h-[44px] w-full bg-transparent text-sm font-normal text-[#111827] placeholder:font-normal placeholder:text-[#526071] focus:outline-none"
+                      className="min-h-[44px] w-full bg-transparent text-sm font-normal text-[#111827] placeholder:font-normal placeholder:text-[#526071] focus:outline-none focus-visible:outline-none"
                     />
                   </div>
                   <button
