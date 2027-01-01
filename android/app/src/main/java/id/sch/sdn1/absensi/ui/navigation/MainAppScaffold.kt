@@ -42,6 +42,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -128,7 +129,7 @@ private fun teacherRoleLabel(roleType: String, homeroomClassName: String?): Stri
 private fun formatShortWibDate(now: ZonedDateTime): String {
     val day = DAY_SHORT_ID[now.dayOfWeek.value - 1]
     val month = MONTH_SHORT_ID[now.monthValue - 1]
-    return "$day, ${now.dayOfMonth} $month · WIB"
+    return "$day, ${now.dayOfMonth} $month"
 }
 
 @Composable
@@ -141,6 +142,7 @@ fun MainTeacherApp(
 ) {
     val teacher = sessionState.teacher ?: return
     var activeTab by remember { mutableStateOf(TeacherTab.DASHBOARD) }
+    var globalRefreshTick by remember { mutableIntStateOf(0) }
     val snackbarHostState = remember { CouiSnackbarHostState() }
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val floatingBarInset = FloatingBottomBarInsetBase + navBottom
@@ -169,8 +171,8 @@ fun MainTeacherApp(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 6.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -184,7 +186,7 @@ fun MainTeacherApp(
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(36.dp)
+                                        .size(40.dp)
                                         .clip(CircleShape)
                                         .background(JejakColors.PrimaryContainer),
                                     contentAlignment = Alignment.Center
@@ -192,174 +194,180 @@ fun MainTeacherApp(
                                     Text(
                                         text = teacherInitials(teacher.name),
                                         fontSize = 13.sp,
-                                        fontWeight = FontWeight.Bold,
+                                        fontWeight = FontWeight.ExtraBold,
                                         color = JejakColors.OnPrimaryContainer
                                     )
                                 }
                                 Column(
                                     modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(1.dp)
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
                                 ) {
                                     Text(
                                         text = teacher.name,
-                                        fontSize = 14.sp,
+                                        fontSize = 15.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = JejakColors.OnSurface,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = teacherRoleLabel(teacher.roleType, teacher.homeroomClassName),
+                                        text = teacher.schoolName.ifBlank {
+                                            teacherRoleLabel(teacher.roleType, teacher.homeroomClassName)
+                                        },
                                         fontSize = 12.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = JejakColors.Primary,
+                                        fontWeight = FontWeight.Medium,
+                                        color = JejakColors.OnSurfaceVariant,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             }
 
-                            Spacer(modifier = Modifier.width(8.dp))
+                            Spacer(modifier = Modifier.width(12.dp))
 
-                            TeacherWibClock()
+                            Column(
+                                horizontalAlignment = Alignment.End,
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                TeacherWibClock()
+                                TeacherWibShortDate()
+                            }
                         }
 
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            var classMenuOpen by remember { mutableStateOf(false) }
-                            val chevronAngle by animateFloatAsState(
-                                targetValue = if (classMenuOpen) 180f else 0f,
-                                label = "classMenuChevron"
-                            )
-                            val maxPopupWidth = (LocalConfiguration.current.screenWidthDp - 32)
-                                .coerceIn(220, 300).dp
+                        var classMenuOpen by remember { mutableStateOf(false) }
+                        val chevronAngle by animateFloatAsState(
+                            targetValue = if (classMenuOpen) 180f else 0f,
+                            label = "classMenuChevron"
+                        )
+                        val maxPopupWidth = (LocalConfiguration.current.screenWidthDp - 32)
+                            .coerceIn(220, 360).dp
 
-                            Box(modifier = Modifier.weight(1f, fill = false)) {
-                                Box(
-                                    modifier = Modifier
-                                        .heightIn(min = 44.dp)
-                                        .clip(CircleShape)
-                                        .clickable(enabled = sessionState.classes.isNotEmpty()) {
-                                            classMenuOpen = true
-                                        },
-                                    contentAlignment = Alignment.CenterStart
+                        Box(modifier = Modifier.fillMaxWidth()) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 44.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .border(
+                                        1.dp,
+                                        if (classMenuOpen) JejakColors.Primary else JejakColors.OutlineVariant,
+                                        RoundedCornerShape(12.dp)
+                                    )
+                                    .background(
+                                        if (classMenuOpen) JejakColors.PrimaryContainer else JejakColors.Surface
+                                    )
+                                    .clickable(enabled = sessionState.classes.isNotEmpty()) {
+                                        classMenuOpen = true
+                                    }
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    modifier = Modifier.weight(1f),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Row(
+                                    Text(
+                                        text = "Kelas Aktif",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = if (classMenuOpen) JejakColors.OnPrimaryContainer else JejakColors.OnSurfaceVariant,
+                                        maxLines = 1
+                                    )
+                                    Text(
+                                        text = sessionState.selectedClass?.displayLabel()
+                                            ?.replace(" (Wali Kelas)", " · Wali Kelas")
+                                            ?: "Belum ada kelas",
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (classMenuOpen) JejakColors.OnPrimaryContainer else JejakColors.OnSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                Icon(
+                                    imageVector = Icons.Rounded.ExpandMore,
+                                    contentDescription = "Pilih kelas",
+                                    modifier = Modifier
+                                        .size(18.dp)
+                                        .rotate(chevronAngle),
+                                    tint = if (classMenuOpen) JejakColors.OnPrimaryContainer else JejakColors.OnSurfaceVariant
+                                )
+                            }
+
+                            OverlayListPopup(
+                                show = classMenuOpen,
+                                alignment = PopupPositionProvider.Align.Start,
+                                onDismissRequest = { classMenuOpen = false },
+                                maxHeight = 320.dp,
+                                minWidth = 240.dp
+                            ) {
+                                ListPopupColumn {
+                                    Column(
                                         modifier = Modifier
-                                            .clip(CircleShape)
-                                            .border(
-                                                1.dp,
-                                                if (classMenuOpen) JejakColors.Primary else JejakColors.OutlineVariant,
-                                                CircleShape
-                                            )
-                                            .background(
-                                                if (classMenuOpen) JejakColors.PrimaryContainer else JejakColors.Surface
-                                            )
-                                            .padding(horizontal = 12.dp, vertical = 7.dp),
-                                        verticalAlignment = Alignment.CenterVertically
+                                            .widthIn(min = 240.dp, max = maxPopupWidth)
+                                            .padding(horizontal = 6.dp, vertical = 4.dp),
+                                        verticalArrangement = Arrangement.spacedBy(2.dp)
                                     ) {
                                         Text(
-                                            text = sessionState.selectedClass?.displayLabel()
-                                                ?: "Belum ada kelas",
-                                            fontSize = 13.sp,
+                                            text = "Pilih Kelas (${sessionState.classes.size})",
+                                            fontSize = 12.sp,
                                             fontWeight = FontWeight.SemiBold,
-                                            color = if (classMenuOpen) JejakColors.OnPrimaryContainer else JejakColors.OnSurface,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.weight(1f, fill = false)
+                                            color = JejakColors.OnSurfaceVariant,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                                         )
-                                        Spacer(modifier = Modifier.width(4.dp))
-                                        Icon(
-                                            imageVector = Icons.Rounded.ExpandMore,
-                                            contentDescription = null,
-                                            modifier = Modifier
-                                                .size(16.dp)
-                                                .rotate(chevronAngle),
-                                            tint = if (classMenuOpen) JejakColors.Primary else JejakColors.OnSurfaceVariant
-                                        )
-                                    }
-                                }
-
-                                OverlayListPopup(
-                                    show = classMenuOpen,
-                                    alignment = PopupPositionProvider.Align.Start,
-                                    onDismissRequest = { classMenuOpen = false },
-                                    maxHeight = 320.dp,
-                                    minWidth = 220.dp
-                                ) {
-                                    ListPopupColumn {
-                                        Column(
-                                            modifier = Modifier
-                                                .widthIn(min = 220.dp, max = maxPopupWidth)
-                                                .padding(8.dp),
-                                            verticalArrangement = Arrangement.spacedBy(2.dp)
-                                        ) {
-                                            Text(
-                                                text = "Pilih Kelas (${sessionState.classes.size})",
-                                                fontSize = 12.sp,
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = JejakColors.OnSurfaceVariant,
-                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                                            )
-                                            sessionState.classes.forEach { tc ->
-                                                val isSelected = tc.id == sessionState.selectedClassId
-                                                Row(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .heightIn(min = 44.dp)
-                                                        .clip(RoundedCornerShape(14.dp))
-                                                        .background(
-                                                            if (isSelected) JejakColors.PrimaryContainer
-                                                            else Color.Transparent
-                                                        )
-                                                        .clickable {
-                                                            classMenuOpen = false
-                                                            onSelectClass(tc.id)
-                                                        }
-                                                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.SpaceBetween
-                                                ) {
-                                                    Text(
-                                                        text = tc.displayLabel(),
-                                                        fontSize = 13.sp,
-                                                        fontWeight = if (isSelected) {
-                                                            FontWeight.Bold
-                                                        } else {
-                                                            FontWeight.Medium
-                                                        },
-                                                        color = if (isSelected) {
-                                                            JejakColors.OnPrimaryContainer
-                                                        } else {
-                                                            JejakColors.OnSurface
-                                                        },
-                                                        maxLines = 2,
-                                                        overflow = TextOverflow.Ellipsis,
-                                                        modifier = Modifier
-                                                            .weight(1f)
-                                                            .padding(end = 8.dp)
+                                        sessionState.classes.forEach { tc ->
+                                            val isSelected = tc.id == sessionState.selectedClassId
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .heightIn(min = 44.dp)
+                                                    .clip(RoundedCornerShape(12.dp))
+                                                    .background(
+                                                        if (isSelected) JejakColors.PrimaryContainer
+                                                        else Color.Transparent
                                                     )
-                                                    if (isSelected) {
-                                                        Icon(
-                                                            imageVector = Icons.Rounded.Check,
-                                                            contentDescription = null,
-                                                            tint = JejakColors.Primary,
-                                                            modifier = Modifier.size(18.dp)
-                                                        )
+                                                    .clickable {
+                                                        classMenuOpen = false
+                                                        onSelectClass(tc.id)
                                                     }
+                                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.SpaceBetween
+                                            ) {
+                                                Text(
+                                                    text = tc.displayLabel(),
+                                                    fontSize = 13.sp,
+                                                    fontWeight = if (isSelected) {
+                                                        FontWeight.Bold
+                                                    } else {
+                                                        FontWeight.Medium
+                                                    },
+                                                    color = if (isSelected) {
+                                                        JejakColors.OnPrimaryContainer
+                                                    } else {
+                                                        JejakColors.OnSurface
+                                                    },
+                                                    maxLines = 2,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    modifier = Modifier
+                                                        .weight(1f)
+                                                        .padding(end = 8.dp)
+                                                )
+                                                if (isSelected) {
+                                                    Icon(
+                                                        imageVector = Icons.Rounded.Check,
+                                                        contentDescription = null,
+                                                        tint = JejakColors.OnPrimaryContainer,
+                                                        modifier = Modifier.size(18.dp)
+                                                    )
                                                 }
                                             }
                                         }
                                     }
                                 }
                             }
-
-                            Spacer(modifier = Modifier.width(10.dp))
-
-                            TeacherWibShortDate()
                         }
                     }
                     HorizontalDivider(thickness = 0.5.dp, color = JejakColors.CardHairline)
@@ -404,7 +412,8 @@ fun MainTeacherApp(
                         TeacherTab.DASHBOARD -> DashboardScreen(
                             repository = repository,
                             teacher = teacher,
-                            selectedClass = sessionState.selectedClass
+                            selectedClass = sessionState.selectedClass,
+                            externalRefreshTick = globalRefreshTick
                         )
                         TeacherTab.SCAN -> ScannerScreen(
                             repository = repository,
@@ -415,13 +424,18 @@ fun MainTeacherApp(
                             teacher = teacher,
                             classes = sessionState.classes,
                             selectedClass = sessionState.selectedClass,
-                            onClassesChanged = onRefreshProfile
+                            onClassesChanged = onRefreshProfile,
+                            externalRefreshTick = globalRefreshTick
                         )
                         TeacherTab.AKUN -> SettingsScreen(
                             repository = repository,
                             teacher = teacher,
                             selectedClassId = sessionState.selectedClass?.id.orEmpty(),
                             onSettingsSaved = onRefreshProfile,
+                            onRefreshAll = {
+                                globalRefreshTick++
+                                onRefreshProfile()
+                            },
                             onLogout = onLogout
                         )
                     }

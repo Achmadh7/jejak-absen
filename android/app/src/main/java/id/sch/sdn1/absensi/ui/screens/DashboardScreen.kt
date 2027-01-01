@@ -93,18 +93,33 @@ import id.sch.sdn1.absensi.util.TimeUtils
 import io.github.suqi8.coui.kmp.basic.TopTips
 import io.github.suqi8.coui.kmp.basic.TopTipsDefaults
 import io.github.suqi8.coui.kmp.overlay.OverlayBottomSheet
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
+private val DASH_MONTH_SHORT = listOf(
+    "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
+    "Jul", "Agu", "Sep", "Okt", "Nov", "Des"
+)
+
+private fun formatShortIsoDate(iso: String): String {
+    return runCatching {
+        val date = java.time.LocalDate.parse(iso)
+        "${date.dayOfMonth} ${DASH_MONTH_SHORT[date.monthValue - 1]} ${date.year}"
+    }.getOrDefault(iso)
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DashboardScreen(
     repository: AttendanceRepository,
     teacher: TeacherProfile,
-    selectedClass: TeacherClass?
+    selectedClass: TeacherClass?,
+    externalRefreshTick: Int = 0
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -134,7 +149,7 @@ fun DashboardScreen(
     val classId = selectedClass?.id.orEmpty()
     val isHomeroomClass = selectedClass?.contextType == "HOMEROOM"
 
-    LaunchedEffect(classId, dateStr, refreshTick) {
+    LaunchedEffect(classId, dateStr, refreshTick, externalRefreshTick) {
         if (classId.isEmpty()) return@LaunchedEffect
         val cached = repository.getCachedToday(classId, dateStr)
         if (cached != null) {
@@ -146,25 +161,33 @@ fun DashboardScreen(
         } else {
             loading = true
         }
-        when (val res = repository.fetchToday(classId, dateStr)) {
-            is RepoResult.Success -> {
-                errorMsg = null
-                students = res.data.students
-                historicalStudents = res.data.historicalStudents
-                logs = res.data.logs
-                summary = res.data.summary
+        coroutineScope {
+            val todayDeferred = async { repository.fetchToday(classId, dateStr) }
+            val leaveDeferred = if (isHomeroomClass) {
+                async { repository.fetchTeacherLeaveRequests(classId, "PENDING") }
+            } else {
+                null
             }
-            is RepoResult.Error -> {
-                if (cached == null) errorMsg = res.message
+            when (val res = todayDeferred.await()) {
+                is RepoResult.Success -> {
+                    errorMsg = null
+                    students = res.data.students
+                    historicalStudents = res.data.historicalStudents
+                    logs = res.data.logs
+                    summary = res.data.summary
+                }
+                is RepoResult.Error -> {
+                    if (cached == null) errorMsg = res.message
+                }
             }
-        }
-        if (isHomeroomClass) {
-            when (val leaveRes = repository.fetchTeacherLeaveRequests(classId, "PENDING")) {
-                is RepoResult.Success -> pendingLeaves = leaveRes.data
-                is RepoResult.Error -> {}
+            if (leaveDeferred != null) {
+                when (val leaveRes = leaveDeferred.await()) {
+                    is RepoResult.Success -> pendingLeaves = leaveRes.data
+                    is RepoResult.Error -> {}
+                }
+            } else {
+                pendingLeaves = emptyList()
             }
-        } else {
-            pendingLeaves = emptyList()
         }
         loading = false
     }
@@ -252,22 +275,28 @@ fun DashboardScreen(
             ) {
                 OutlinedButton(
                     onClick = { showDatePicker = true },
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, JejakColors.OutlineVariant),
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, JejakColors.OutlineStrong),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = JejakColors.SurfaceContainer,
+                        contentColor = JejakColors.OnSurface
+                    ),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
                     modifier = Modifier.height(48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.CalendarMonth,
                         contentDescription = null,
+                        tint = JejakColors.OnSurfaceVariant,
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = dateStr,
+                        text = formatShortIsoDate(dateStr),
                         fontSize = 12.5.sp,
                         fontWeight = FontWeight.SemiBold,
-                        style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
+                        style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                        maxLines = 1
                     )
                 }
 
@@ -277,7 +306,7 @@ fun DashboardScreen(
                         manualSheetOpen = true
                     },
                     enabled = selectedClass != null && students.isNotEmpty(),
-                    shape = CircleShape,
+                    shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = JejakColors.Primary,
                         contentColor = JejakColors.OnPrimary,
@@ -294,10 +323,10 @@ fun DashboardScreen(
                         contentDescription = null,
                         modifier = Modifier.size(18.dp)
                     )
-                    Spacer(modifier = Modifier.width(5.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = "Catat Manual",
-                        fontSize = 12.sp,
+                        fontSize = 12.5.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -318,7 +347,7 @@ fun DashboardScreen(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight(),
-                    shape = RoundedCornerShape(24.dp),
+                    shape = RoundedCornerShape(20.dp),
                     color = JejakColors.PrimaryContainer
                 ) {
                     Column(
@@ -335,11 +364,11 @@ fun DashboardScreen(
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
                                 text = "${summary.presentPercentage}%",
-                                fontSize = 34.sp,
-                                fontWeight = FontWeight.Bold,
+                                fontSize = 36.sp,
+                                fontWeight = FontWeight.ExtraBold,
                                 color = JejakColors.OnPrimaryContainer,
-                                style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
-                                lineHeight = 38.sp
+                                lineHeight = 38.sp,
+                                style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
                             )
                             Text(
                                 text = "${summary.recordedCount} / ${summary.totalStudents} siswa",
@@ -349,13 +378,35 @@ fun DashboardScreen(
                             )
                         }
                         Spacer(modifier = Modifier.height(10.dp))
-                        Text(
-                            text = "H ${summary.hadirCount} · S ${summary.sakitCount} · I ${summary.izinCount} · A ${summary.alpaCount}",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
-                            color = JejakColors.OnPrimaryContainer
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            listOf(
+                                Triple("H", summary.hadirCount, JejakColors.Ok),
+                                Triple("S", summary.sakitCount, JejakColors.Sick),
+                                Triple("I", summary.izinCount, JejakColors.Permit),
+                                Triple("A", summary.alpaCount, JejakColors.Absent)
+                            ).forEach { (code, count, fg) ->
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(JejakColors.SurfaceContainer)
+                                        .padding(vertical = 3.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = "$code$count",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (count > 0) fg else JejakColors.OnSurfaceVariant,
+                                        style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -557,7 +608,7 @@ fun DashboardScreen(
                             text = if (students.isEmpty()) {
                                 "Belum ada siswa aktif pada kelas ini."
                             } else {
-                                "Semua siswa pada tanggal $dateStr sudah tercatat."
+                                "Semua siswa pada tanggal ${formatShortIsoDate(dateStr)} sudah tercatat."
                             },
                             fontSize = 12.5.sp,
                             color = JejakColors.OnSurfaceVariant,
@@ -636,7 +687,7 @@ fun DashboardScreen(
                     color = JejakColors.SurfaceContainer
                 ) {
                     Text(
-                        text = "Belum ada catatan absensi untuk tanggal $dateStr.",
+                        text = "Belum ada catatan absensi untuk tanggal ${formatShortIsoDate(dateStr)}.",
                         fontSize = 13.sp,
                         color = JejakColors.OnSurfaceVariant,
                         modifier = Modifier.padding(16.dp)
@@ -646,66 +697,107 @@ fun DashboardScreen(
         } else {
             items(recordedEntries, key = { it.first.id }) { (log, stu) ->
                 val timeText = TimeUtils.formatWibTime(log.recordedAt)
-                val editable = stu.mutationTag.isNullOrBlank()
+                val methodLabel = if (log.inputMethod == "BARCODE_SCAN") "Scan Barcode" else "Input Manual"
 
                 Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(24.dp))
-                        .clickable(enabled = editable) {
-                            manualInitialStudent = stu
-                            manualSheetOpen = true
-                        },
+                    modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(24.dp),
                     color = JejakColors.SurfaceContainer
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        InitialsAvatar(stu.fullName)
-                        Column(modifier = Modifier.weight(1f)) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            InitialsAvatar(stu.fullName)
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        text = stu.fullName,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = JejakColors.OnSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f, fill = false)
+                                    )
+                                    if (!stu.mutationTag.isNullOrBlank()) {
+                                        StatusPillBadge(
+                                            stu.mutationTag,
+                                            JejakColors.WarningBg,
+                                            JejakColors.WarningText
+                                        )
+                                    }
+                                }
+                                Text(
+                                    text = "$timeText WIB",
+                                    fontSize = 12.sp,
+                                    color = JejakColors.OnSurfaceVariant,
+                                    style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
+                                )
+                            }
+                            AttendanceStatusBadge(log.status)
+                        }
+
+                        if (!log.note.isNullOrBlank()) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(JejakColors.Surface)
+                                    .padding(horizontal = 10.dp, vertical = 8.dp)
                             ) {
                                 Text(
-                                    text = stu.fullName,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.SemiBold,
+                                    text = log.note,
+                                    fontSize = 12.sp,
                                     color = JejakColors.OnSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f, fill = false)
+                                    lineHeight = 17.sp
                                 )
-                                if (!stu.mutationTag.isNullOrBlank()) {
-                                    StatusPillBadge(
-                                        stu.mutationTag,
-                                        JejakColors.WarningBg,
-                                        JejakColors.WarningText
+                            }
+                        }
+
+                        HorizontalDivider(color = JejakColors.OutlineVariant)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = methodLabel,
+                                fontSize = 12.sp,
+                                color = JejakColors.OnSurfaceVariant
+                            )
+                            if (stu.mutationTag.isNullOrBlank()) {
+                                OutlinedButton(
+                                    onClick = {
+                                        manualInitialStudent = stu
+                                        manualSheetOpen = true
+                                    },
+                                    shape = RoundedCornerShape(10.dp),
+                                    border = BorderStroke(1.dp, JejakColors.OutlineStrong),
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        containerColor = JejakColors.Surface,
+                                        contentColor = JejakColors.OnSurface
+                                    ),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                                    modifier = Modifier.height(44.dp)
+                                ) {
+                                    Text(
+                                        text = "Ubah Status",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold
                                     )
                                 }
                             }
-                            Text(
-                                text = "$timeText WIB · ${
-                                    if (log.inputMethod == "BARCODE_SCAN") "Scan Barcode" else "Input Manual"
-                                }${if (!log.note.isNullOrBlank()) " · Ket: ${log.note}" else ""}",
-                                fontSize = 12.sp,
-                                color = JejakColors.OnSurfaceVariant,
-                                style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        AttendanceStatusBadge(log.status)
-                        if (editable) {
-                            Icon(
-                                imageVector = Icons.Rounded.ChevronRight,
-                                contentDescription = "Ubah presensi",
-                                tint = JejakColors.OnSurfaceVariant,
-                                modifier = Modifier.size(18.dp)
-                            )
                         }
                     }
                 }

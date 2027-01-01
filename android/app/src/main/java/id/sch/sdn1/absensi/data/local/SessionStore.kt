@@ -27,6 +27,8 @@ interface TokenStorage {
     suspend fun setSelectedClassId(classId: String)
     suspend fun getAccountType(): String?
     suspend fun setAccountType(accountType: String)
+    fun getCachedProfileJson(): String? = null
+    suspend fun saveCachedProfileJson(json: String?) {}
 }
 
 class SessionPreferences(private val context: Context) : TokenStorage {
@@ -36,6 +38,7 @@ class SessionPreferences(private val context: Context) : TokenStorage {
         val REFRESH_TOKEN = stringPreferencesKey("refresh_token")
         val SELECTED_CLASS_ID = stringPreferencesKey("selected_class_id")
         val ACCOUNT_TYPE = stringPreferencesKey("account_type")
+        val CACHED_PROFILE = stringPreferencesKey("cached_profile_json")
     }
 
     @Volatile
@@ -43,6 +46,12 @@ class SessionPreferences(private val context: Context) : TokenStorage {
 
     @Volatile
     private var cachedRefreshToken: String? = null
+
+    @Volatile
+    private var cachedSelectedClassId: String? = null
+
+    @Volatile
+    private var cachedProfileJson: String? = null
 
     @Volatile
     private var persistTokens: Boolean = true
@@ -53,10 +62,14 @@ class SessionPreferences(private val context: Context) : TokenStorage {
 
     override fun isPersistentSession(): Boolean = persistTokens
 
+    override fun getCachedProfileJson(): String? = cachedProfileJson
+
     override suspend fun preloadTokens(): Boolean {
         val prefs = context.sessionDataStore.data.first()
         cachedAccessToken = prefs[Keys.ACCESS_TOKEN]
         cachedRefreshToken = prefs[Keys.REFRESH_TOKEN]
+        cachedSelectedClassId = prefs[Keys.SELECTED_CLASS_ID]
+        cachedProfileJson = prefs[Keys.CACHED_PROFILE]
         persistTokens = !cachedAccessToken.isNullOrBlank()
         return persistTokens
     }
@@ -65,6 +78,9 @@ class SessionPreferences(private val context: Context) : TokenStorage {
         cachedAccessToken = tokens.accessToken
         cachedRefreshToken = tokens.refreshToken
         persistTokens = persist
+        if (!persist) {
+            cachedProfileJson = null
+        }
         context.sessionDataStore.edit { prefs ->
             if (persist) {
                 prefs[Keys.ACCESS_TOKEN] = tokens.accessToken
@@ -73,6 +89,19 @@ class SessionPreferences(private val context: Context) : TokenStorage {
                 prefs.remove(Keys.ACCESS_TOKEN)
                 prefs.remove(Keys.REFRESH_TOKEN)
                 prefs.remove(Keys.ACCOUNT_TYPE)
+                prefs.remove(Keys.CACHED_PROFILE)
+            }
+        }
+    }
+
+    override suspend fun saveCachedProfileJson(json: String?) {
+        cachedProfileJson = json
+        if (!persistTokens && json != null) return
+        context.sessionDataStore.edit { prefs ->
+            if (json.isNullOrBlank()) {
+                prefs.remove(Keys.CACHED_PROFILE)
+            } else {
+                prefs[Keys.CACHED_PROFILE] = json
             }
         }
     }
@@ -80,12 +109,15 @@ class SessionPreferences(private val context: Context) : TokenStorage {
     override suspend fun clearTokens() {
         cachedAccessToken = null
         cachedRefreshToken = null
+        cachedSelectedClassId = null
+        cachedProfileJson = null
         persistTokens = true
         context.sessionDataStore.edit { prefs ->
             prefs.remove(Keys.ACCESS_TOKEN)
             prefs.remove(Keys.REFRESH_TOKEN)
             prefs.remove(Keys.SELECTED_CLASS_ID)
             prefs.remove(Keys.ACCOUNT_TYPE)
+            prefs.remove(Keys.CACHED_PROFILE)
         }
     }
 
@@ -93,9 +125,10 @@ class SessionPreferences(private val context: Context) : TokenStorage {
         context.sessionDataStore.data.map { !it[Keys.ACCESS_TOKEN].isNullOrBlank() }
 
     override suspend fun getSelectedClassId(): String? =
-        context.sessionDataStore.data.first()[Keys.SELECTED_CLASS_ID]
+        cachedSelectedClassId ?: context.sessionDataStore.data.first()[Keys.SELECTED_CLASS_ID]
 
     override suspend fun setSelectedClassId(classId: String) {
+        cachedSelectedClassId = classId
         context.sessionDataStore.edit { prefs ->
             prefs[Keys.SELECTED_CLASS_ID] = classId
         }

@@ -12,6 +12,7 @@ import {
   createServerSupabaseClient,
   createServiceRoleSupabaseClient,
 } from "@/lib/supabase/server";
+import type { AdminProfile, ParentProfile } from "@/lib/types";
 
 export async function POST(request: Request) {
   const rl = checkRateLimit(`login:${getClientIp(request)}`, {
@@ -54,6 +55,10 @@ export async function POST(request: Request) {
     const supabase = await createServerSupabaseClient();
 
     let loginEmail = parsed.normalized;
+    let prefetchedAdmin: AdminProfile | null = null;
+    let prefetchedParent: ParentProfile | null = null;
+    let matchedTeacherUserId: string | null = null;
+
     if (parsed.kind === "username") {
       const serviceClient = createServiceRoleSupabaseClient();
       if (!serviceClient) {
@@ -72,23 +77,26 @@ export async function POST(request: Request) {
       if (!isAndroidApp) {
         const { data } = await serviceClient
           .from("admin_users")
-          .select("email")
+          .select("*")
           .eq("username", parsed.normalized)
           .maybeSingle();
-        resolvedEmail = (data?.email as string | undefined) ?? null;
+        prefetchedAdmin = (data as AdminProfile | null) ?? null;
+        resolvedEmail = prefetchedAdmin?.email ?? null;
       } else if (expectedRole === "PARENT") {
         const { data } = await serviceClient
           .from("parent_users")
-          .select("email")
+          .select("*")
           .eq("username", parsed.normalized)
           .maybeSingle();
-        resolvedEmail = (data?.email as string | undefined) ?? null;
+        prefetchedParent = (data as ParentProfile | null) ?? null;
+        resolvedEmail = prefetchedParent?.email ?? null;
       } else if (expectedRole === "TEACHER") {
         const { data } = await serviceClient
           .from("teachers")
-          .select("email")
+          .select("id, email")
           .eq("email_prefix", parsed.normalized)
           .maybeSingle();
+        matchedTeacherUserId = (data?.id as string | undefined) ?? null;
         resolvedEmail = (data?.email as string | undefined) ?? null;
       } else {
         const { data } = await serviceClient.rpc("resolve_login_email", {
@@ -119,18 +127,39 @@ export async function POST(request: Request) {
       );
     }
 
-    const [{ data: adminRow }, { data: parentRow }] = await Promise.all([
-      supabase
+    let adminRow: AdminProfile | null = null;
+    let parentRow: ParentProfile | null = null;
+
+    if (prefetchedAdmin && prefetchedAdmin.user_id === authData.user.id) {
+      adminRow = prefetchedAdmin;
+    } else if (
+      prefetchedParent &&
+      prefetchedParent.user_id === authData.user.id
+    ) {
+      parentRow = prefetchedParent;
+    } else if (matchedTeacherUserId && matchedTeacherUserId === authData.user.id) {
+      const { data } = await supabase
         .from("admin_users")
         .select("*")
         .eq("user_id", authData.user.id)
-        .maybeSingle(),
-      supabase
-        .from("parent_users")
-        .select("*")
-        .eq("user_id", authData.user.id)
-        .maybeSingle(),
-    ]);
+        .maybeSingle();
+      adminRow = (data as AdminProfile | null) ?? null;
+    } else {
+      const [adminRes, parentRes] = await Promise.all([
+        supabase
+          .from("admin_users")
+          .select("*")
+          .eq("user_id", authData.user.id)
+          .maybeSingle(),
+        supabase
+          .from("parent_users")
+          .select("*")
+          .eq("user_id", authData.user.id)
+          .maybeSingle(),
+      ]);
+      adminRow = (adminRes.data as AdminProfile | null) ?? null;
+      parentRow = (parentRes.data as ParentProfile | null) ?? null;
+    }
 
     if (adminRow) {
       if (isAndroidApp) {

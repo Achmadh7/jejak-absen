@@ -140,8 +140,8 @@ function SidebarContent({
                 <p className="truncate text-[13px] font-bold leading-none tracking-[-0.01em] text-[var(--md-on-surface)]">
                   Jejak Absen
                 </p>
-                <p className="mt-0.5 truncate text-[10px] font-semibold text-[var(--md-on-surface-variant)]">
-                  SDS KUSUMA BANGSA II
+                <p className="mt-1 truncate text-[10.5px] font-semibold text-[var(--md-on-surface-variant)]">
+                  {schoolName || "SDS KUSUMA BANGSA II"}
                 </p>
               </div>
             )}
@@ -154,7 +154,7 @@ function SidebarContent({
               aria-expanded={!collapsed}
               aria-label={collapsed ? "Perluas sidebar" : "Ciutkan sidebar"}
               title={collapsed ? "Perluas sidebar" : "Ciutkan sidebar"}
-              className="jh-press grid h-8 w-8 shrink-0 place-items-center rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[var(--md-on-surface-variant)] hover:text-[var(--md-on-surface)]"
+              className="jh-press grid h-9 w-9 shrink-0 place-items-center rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[var(--md-on-surface-variant)] hover:text-[var(--md-on-surface)]"
             >
               {collapsed ? (
                 <PanelLeftOpen className="h-3.5 w-3.5" aria-hidden="true" />
@@ -167,7 +167,7 @@ function SidebarContent({
               type="button"
               onClick={onCloseMobile}
               aria-label="Tutup menu navigasi"
-              className="jh-press grid h-8 w-8 shrink-0 place-items-center rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[var(--md-on-surface-variant)] hover:text-[var(--md-on-surface)]"
+              className="jh-press grid h-11 w-11 shrink-0 place-items-center rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[var(--md-on-surface-variant)] hover:text-[var(--md-on-surface)]"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -178,7 +178,7 @@ function SidebarContent({
           {NAV_GROUPS.map((group) => (
             <div key={group.label} className="space-y-0.5">
               {!collapsed && (
-                <p className="px-2.5 pb-0.5 text-[9.5px] font-semibold uppercase tracking-[0.1em] text-[var(--md-outline)]">
+                <p className="px-2.5 pb-1 text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--md-on-surface-variant)]">
                   {group.label}
                 </p>
               )}
@@ -198,7 +198,7 @@ function SidebarContent({
                       onCloseMobile();
                     }}
                     className={`jh-press flex w-full items-center rounded-full text-[12.5px] transition-colors focus-visible:outline-2 focus-visible:outline-[var(--md-primary)] ${
-                      showCollapseToggle ? "min-h-[36px]" : "min-h-[40px]"
+                      showCollapseToggle ? "min-h-[40px]" : "min-h-[44px]"
                     } ${
                       collapsed
                         ? "justify-center px-0"
@@ -215,12 +215,12 @@ function SidebarContent({
                         strokeWidth={active ? 2.2 : 1.9}
                       />
                       {!collapsed && (
-                        <span className="whitespace-nowrap">{item.label}</span>
+                        <span className="truncate whitespace-nowrap">{item.label}</span>
                       )}
                     </span>
                     {!collapsed && count !== null && (
                       <span
-                        className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold leading-none tabular-nums ${
+                        className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold leading-none tabular-nums ${
                           active
                             ? "bg-white/20 text-white"
                             : "bg-[var(--md-secondary-container)] text-[var(--md-secondary)]"
@@ -240,7 +240,7 @@ function SidebarContent({
       <div className="border-t border-[var(--md-outline-variant)] p-2.5">
         <div
           className={`rounded-2xl border border-[var(--coui-glass-border)] bg-[var(--md-surface)] ${
-            collapsed ? "p-1.5 text-center" : "p-2"
+            collapsed ? "p-1.5 text-center" : "p-2.5"
           }`}
         >
           <div
@@ -248,24 +248,24 @@ function SidebarContent({
               collapsed ? "justify-center" : "gap-2"
             }`}
           >
-            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[var(--md-primary)] text-[11px] font-bold text-white">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[var(--md-primary)] text-[11px] font-bold text-white">
               {initial}
             </span>
             {!collapsed && (
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[11.5px] font-bold leading-tight text-[var(--md-on-surface)]">
+                <p className="truncate text-[12px] font-bold leading-tight text-[var(--md-on-surface)]">
                   @{username || "admin"}
                 </p>
-                <p className="truncate text-[10px] text-[var(--md-on-surface-variant)]">
-                  {schoolName}
+                <p className="truncate text-[10.5px] font-medium text-[var(--md-on-surface-variant)]">
+                  Admin Sekolah
                 </p>
               </div>
             )}
           </div>
 
           <div
-            className={`mt-2 flex ${
-              collapsed ? "flex-col items-center gap-1" : "gap-1.5"
+            className={`mt-2.5 flex ${
+              collapsed ? "flex-col items-center gap-1.5" : "gap-1.5"
             }`}
           >
             <button
@@ -276,11 +276,13 @@ function SidebarContent({
               }}
               title="Ubah kata sandi"
               aria-label="Ubah kata sandi"
-              className={`jh-press inline-flex min-h-[30px] items-center justify-center gap-1 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] text-[10.5px] font-semibold text-[var(--md-on-surface)] hover:border-[var(--md-primary)] hover:text-[var(--md-primary)] ${
-                collapsed ? "w-7 px-0" : "flex-1 px-2"
+              className={`jh-press inline-flex items-center justify-center gap-1 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] text-[11px] font-semibold text-[var(--md-on-surface)] hover:border-[var(--md-primary)] hover:text-[var(--md-primary)] ${
+                showCollapseToggle ? "min-h-[36px]" : "min-h-[44px]"
+              } ${
+                collapsed ? "w-9 px-0" : "flex-1 px-2"
               }`}
             >
-              <KeyRound className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <KeyRound className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {!collapsed && <span>Sandi</span>}
             </button>
             <button
@@ -291,11 +293,13 @@ function SidebarContent({
               }}
               title="Keluar"
               aria-label="Keluar dari portal admin"
-              className={`jh-press inline-flex min-h-[30px] items-center justify-center gap-1 rounded-full border border-[var(--jh-danger-line)] bg-[var(--md-surface-container)] text-[10.5px] font-semibold text-[var(--jh-danger-fg)] hover:bg-[var(--jh-danger-bg)] ${
-                collapsed ? "w-7 px-0" : "flex-1 px-2"
+              className={`jh-press inline-flex items-center justify-center gap-1 rounded-full border border-[var(--jh-danger-line)] bg-[var(--md-surface-container)] text-[11px] font-semibold text-[var(--jh-danger-fg)] hover:bg-[var(--jh-danger-bg)] ${
+                showCollapseToggle ? "min-h-[36px]" : "min-h-[44px]"
+              } ${
+                collapsed ? "w-9 px-0" : "flex-1 px-2"
               }`}
             >
-              <LogOut className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {!collapsed && <span>Keluar</span>}
             </button>
           </div>

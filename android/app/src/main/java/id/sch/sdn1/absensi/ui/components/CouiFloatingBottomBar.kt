@@ -28,7 +28,7 @@ fun <T> CouiFloatingBottomBar(
     selectedKey: T,
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
-    activeContentColor: Color = JejakColors.Primary
+    activeContentColor: Color = JejakColors.OnPrimaryContainer
 ) {
     val itemColors = FloatingNavigationBarDefaults.itemColors(
         selectedColor = activeContentColor,

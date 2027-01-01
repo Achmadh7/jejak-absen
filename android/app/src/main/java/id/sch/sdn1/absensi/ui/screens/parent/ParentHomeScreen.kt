@@ -71,7 +71,8 @@ fun ParentHomeScreen(
     repository: AttendanceRepository,
     student: ParentLinkedStudent,
     onOpenLeaveTab: () -> Unit,
-    onOpenInfoTab: () -> Unit
+    onOpenInfoTab: () -> Unit,
+    externalRefreshTick: Int = 0
 ) {
     var dateStr by remember { mutableStateOf(TimeUtils.todayDateStr()) }
     var refreshTick by remember { mutableIntStateOf(0) }
@@ -83,7 +84,7 @@ fun ParentHomeScreen(
     var leaveRequest by remember { mutableStateOf<LeaveRequestRecord?>(null) }
     var announcements by remember { mutableStateOf<List<SchoolAnnouncement>>(emptyList()) }
 
-    LaunchedEffect(dateStr, refreshTick) {
+    LaunchedEffect(dateStr, refreshTick, externalRefreshTick) {
         val cached = repository.getCachedParentDashboard(dateStr)
         if (cached != null) {
             attendance = cached.attendance

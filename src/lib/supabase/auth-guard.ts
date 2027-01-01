@@ -97,11 +97,18 @@ export async function requireAuthenticatedTeacher(
     };
   }
 
-  const { data: adminRow } = await session.ctx.supabase
-    .from("admin_users")
-    .select("user_id")
-    .eq("user_id", session.ctx.user.id)
-    .maybeSingle();
+  const [{ data: adminRow }, { data: teacherRow }] = await Promise.all([
+    session.ctx.supabase
+      .from("admin_users")
+      .select("user_id")
+      .eq("user_id", session.ctx.user.id)
+      .maybeSingle(),
+    session.ctx.supabase
+      .from("teachers")
+      .select("id")
+      .eq("id", session.ctx.user.id)
+      .maybeSingle(),
+  ]);
 
   if (adminRow) {
     return {
@@ -115,12 +122,6 @@ export async function requireAuthenticatedTeacher(
       ),
     };
   }
-
-  const { data: teacherRow } = await session.ctx.supabase
-    .from("teachers")
-    .select("id")
-    .eq("id", session.ctx.user.id)
-    .maybeSingle();
 
   if (!teacherRow) {
     return {

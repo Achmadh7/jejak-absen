@@ -756,9 +756,9 @@ export default function AdminDashboardPage() {
       />
 
       <main className="min-w-0 flex-1 pb-8">
-        <div className="mx-auto w-full max-w-[1320px] space-y-5 px-0.5 py-0.5 md:px-1 md:py-1">
+        <div className="mx-auto w-full max-w-[1320px] space-y-4 px-0.5 py-0.5 md:px-1 md:py-1">
           <header
-            className={`sticky top-3 z-30 flex flex-wrap items-center justify-between gap-3 rounded-[24px] border border-[var(--coui-glass-border)] px-4 py-2.5 transition-[background-color,box-shadow,backdrop-filter] duration-200 sm:px-5 ${
+            className={`sticky top-3 z-30 flex flex-wrap items-center justify-between gap-3 rounded-[24px] border border-[var(--coui-glass-border)] px-4 py-3 transition-[background-color,box-shadow,backdrop-filter] duration-200 sm:px-5 ${
               isScrolled
                 ? "bg-[var(--coui-glass-bar)] shadow-[0_12px_30px_-14px_rgba(17,24,39,0.18)] backdrop-blur-xl backdrop-saturate-150"
                 : "bg-[var(--md-surface-container)] shadow-[var(--coui-card-shadow)]"
@@ -771,19 +771,35 @@ export default function AdminDashboardPage() {
                 onClick={() => setMobileDrawerOpen(true)}
                 aria-expanded={mobileDrawerOpen}
                 aria-label="Buka menu navigasi"
-                className="jh-press grid h-10 w-10 shrink-0 place-items-center rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[var(--md-on-surface)] md:hidden"
+                className="jh-press grid h-11 w-11 shrink-0 place-items-center rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[var(--md-on-surface)] md:hidden"
               >
                 <Menu className="h-5 w-5" aria-hidden="true" />
               </button>
-              <h1 className="min-w-0 truncate text-[18px] font-bold leading-tight tracking-[-0.02em] sm:text-[21px]">
-                {activeTab === "overview" && "Kehadiran sekolah hari ini"}
-                {activeTab === "teachers" && "Data absen dari setiap guru"}
-                {activeTab === "classes" && "Semua kelas beserta nama siswa"}
-                {activeTab === "parents" &&
-                  "Daftar wali murid beserta data anak"}
-                {activeTab === "export" && "Unduh laporan Excel & PDF"}
-                {activeTab === "accounts" && "Kelola akun guru & wali murid"}
-              </h1>
+              <div className="min-w-0">
+                <h1 className="truncate text-[18px] font-bold leading-tight tracking-[-0.02em] sm:text-[21px]">
+                  {activeTab === "overview" && "Kehadiran sekolah hari ini"}
+                  {activeTab === "teachers" && "Data absen dari setiap guru"}
+                  {activeTab === "classes" && "Semua kelas beserta nama siswa"}
+                  {activeTab === "parents" &&
+                    "Daftar wali murid beserta data anak"}
+                  {activeTab === "export" && "Unduh laporan Excel & PDF"}
+                  {activeTab === "accounts" && "Kelola akun guru & wali murid"}
+                </h1>
+                <p className="mt-0.5 hidden text-xs leading-snug text-[var(--md-on-surface-variant)] sm:block">
+                  {activeTab === "overview" &&
+                    "Pantau capaian presensi seluruh rombel, aktivitas guru, dan siswa yang belum tercatat."}
+                  {activeTab === "teachers" &&
+                    "Rekaman scan barcode & input manual dari aplikasi Android, terisolasi per guru."}
+                  {activeTab === "classes" &&
+                    "Direktori rombel, wali kelas, guru bidang, dan daftar siswa dengan barcode statis."}
+                  {activeTab === "parents" &&
+                    "Cek nama wali murid, nomor WhatsApp, dan relasi anak per kelas."}
+                  {activeTab === "export" &&
+                    "Unduh rekap harian seluruh sekolah atau rekap bulanan per guru."}
+                  {activeTab === "accounts" &&
+                    "Ubah username, reset kata sandi, atau hapus tautan NIS untuk akun guru dan wali murid."}
+                </p>
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -798,31 +814,6 @@ export default function AdminDashboardPage() {
               <LiveClock />
             </div>
           </header>
-
-          <div className="space-y-1 px-1">
-            <span className="jh-eyebrow">
-              {activeTab === "overview" && `Semester Ganjil · ${dateStr}`}
-              {activeTab === "teachers" && "Monitoring Guru"}
-              {activeTab === "classes" && "Kelas & Siswa"}
-              {activeTab === "parents" && "Data Wali Murid"}
-              {activeTab === "export" && `Ekspor Laporan · ${dateStr}`}
-              {activeTab === "accounts" && "Akun Pengguna"}
-            </span>
-            <p className="max-w-[68ch] text-xs leading-relaxed text-[var(--md-on-surface-variant)]">
-            {activeTab === "overview" &&
-              "Pantau capaian presensi seluruh rombel, aktivitas guru, dan siswa yang belum tercatat."}
-            {activeTab === "teachers" &&
-              "Rekaman scan barcode & input manual dari aplikasi Android, terisolasi per guru."}
-            {activeTab === "classes" &&
-              "Direktori rombel, wali kelas, guru bidang, dan daftar siswa dengan barcode statis."}
-            {activeTab === "parents" &&
-              "Cek nama wali murid, nomor WhatsApp, dan relasi anak per kelas."}
-            {activeTab === "export" &&
-              "Unduh rekap harian seluruh sekolah atau rekap bulanan per guru."}
-            {activeTab === "accounts" &&
-              "Ubah username, reset kata sandi, atau hapus tautan NIS untuk akun guru dan wali murid."}
-          </p>
-          </div>
 
             {notice && (
               <CouiTopTips
@@ -1063,10 +1054,10 @@ export default function AdminDashboardPage() {
           )}
 
           {activeTab === "teachers" && (
-            <section className="mt-5 space-y-4">
-              <div className="md3-card p-4 sm:p-5 space-y-4">
-                <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                  <div className="overflow-x-auto pb-0.5">
+            <section className="space-y-4">
+              <div className="md3-card space-y-4 p-4 sm:p-5">
+                <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+                  <div className="max-w-full overflow-x-auto pb-0.5">
                     <SegmentedClipTabs<"ALL" | "HOMEROOM" | "SUBJECT" | "BOTH">
                       ariaLabel="Filter peran guru"
                       variant="segmented"
@@ -1093,7 +1084,7 @@ export default function AdminDashboardPage() {
                     />
                   </div>
 
-                  <label className="flex min-h-[42px] w-full items-center gap-2 rounded-[14px] border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 focus-within:border-[var(--md-primary)] focus-within:outline-2 focus-within:outline-[var(--md-primary)]/20 lg:w-72">
+                  <label className="flex min-h-[42px] w-full items-center gap-2 rounded-[14px] border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 focus-within:border-[var(--md-primary)] focus-within:outline-2 focus-within:outline-[var(--md-primary)]/20 xl:w-72 xl:shrink-0">
                     <span className="sr-only">Cari nama guru atau kelas</span>
                     <Search
                       aria-hidden="true"
@@ -1103,7 +1094,7 @@ export default function AdminDashboardPage() {
                       value={teacherQuery}
                       onChange={(e) => setTeacherQuery(e.target.value)}
                       placeholder="Cari nama guru atau kelas..."
-                      className="w-full bg-transparent text-xs outline-none placeholder:text-[var(--md-on-surface-variant)]/80"
+                      className="w-full bg-transparent text-xs outline-none placeholder:text-[var(--md-on-surface-variant)]/85"
                     />
                   </label>
                 </div>
@@ -1111,7 +1102,7 @@ export default function AdminDashboardPage() {
                 {loading && !overview ? (
                   <AdminTeacherListSkeleton rows={3} />
                 ) : filteredTeachers.length > 0 ? (
-                  <div className="flex items-stretch gap-2.5 overflow-x-auto pb-1">
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
                     {filteredTeachers.map((item) => {
                       const isSelected = selectedTeacherId === item.teacher.id;
                       const pct =
@@ -1128,14 +1119,14 @@ export default function AdminDashboardPage() {
                           key={item.teacher.id}
                           type="button"
                           onClick={() => handleSelectTeacher(item, false)}
-                          className={`jh-press w-[224px] shrink-0 rounded-2xl border p-3 text-left focus-visible:outline-2 focus-visible:outline-[var(--md-primary)] ${
+                          className={`jh-press w-full min-w-0 rounded-2xl border p-3.5 text-left focus-visible:outline-2 focus-visible:outline-[var(--md-primary)] ${
                             isSelected
                               ? "border-[var(--md-primary)] bg-[var(--md-primary-container)]"
                               : "border-[var(--md-outline-variant)] bg-[var(--md-surface)] hover:border-[var(--md-primary)]/60 hover:bg-[var(--md-surface-container)]"
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <p className="truncate text-xs font-bold text-[var(--md-on-surface)]">
+                            <p className="min-w-0 flex-1 truncate text-xs font-bold text-[var(--md-on-surface)]">
                               {item.teacher.name}
                             </p>
                             <span
@@ -1145,7 +1136,7 @@ export default function AdminDashboardPage() {
                                   ? `Total siswa tercatat dari gabungan ${item.classes.length} kelas (Wali Kelas + Bidang)`
                                   : "Siswa tercatat dari total siswa yang diampu"
                               }
-                              className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
+                              className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[10.5px] font-bold tabular-nums ${
                                 isSelected
                                   ? "bg-[var(--md-primary)] text-white"
                                   : "bg-[var(--md-secondary-container)] text-[var(--md-secondary)]"
@@ -1155,10 +1146,10 @@ export default function AdminDashboardPage() {
                               {item.totals.totalStudents} siswa
                             </span>
                           </div>
-                          <p className="mt-0.5 truncate text-[11px] text-[var(--md-on-surface-variant)]">
+                          <p className="mt-1 truncate text-[11px] font-medium text-[var(--md-on-surface-variant)]">
                             {ROLE_LABEL[item.teacher.role_type]}
                           </p>
-                          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/70">
+                          <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full border border-[var(--md-outline-variant)]/70 bg-[var(--md-surface-container)]">
                             <div
                               className={`h-full rounded-full ${
                                 item.totals.recordedCount === 0
@@ -1193,7 +1184,7 @@ export default function AdminDashboardPage() {
                         setRoleFilter("ALL");
                         setTeacherQuery("");
                       }}
-                      className="jh-press inline-flex min-h-[38px] items-center rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-5 text-xs font-semibold text-[var(--md-on-surface)] hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
+                      className="jh-press inline-flex min-h-[40px] items-center rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-5 text-xs font-semibold text-[var(--md-on-surface)] hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
                     >
                       Reset Filter
                     </button>
@@ -1203,18 +1194,18 @@ export default function AdminDashboardPage() {
                 <div className="md3-card min-w-0 p-4 sm:p-5">
                   {!selectedTeacherItem ? (
                     <p className="py-12 text-center text-sm text-[var(--md-on-surface-variant)]">
-                      Pilih salah satu guru di bar atas untuk melihat rekaman scan barcode dan input manual dari aplikasinya.
+                      Pilih salah satu guru di atas untuk melihat rekaman scan barcode dan input manual dari aplikasinya.
                     </p>
                   ) : (
                     <>
                       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--md-outline-variant)] pb-4">
-                        <div>
+                        <div className="min-w-0">
                           <span className="inline-flex items-center rounded-md bg-[var(--md-secondary-container)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--md-on-secondary-container)]">
                             {ROLE_LABEL[selectedTeacherItem.teacher.role_type]}
                           </span>
-                          <h3 className="mt-1.5 text-lg font-bold tracking-tight">
+                          <h2 className="mt-1.5 text-lg font-bold tracking-tight">
                             {selectedTeacherItem.teacher.name}
-                          </h3>
+                          </h2>
                           <p className="text-xs text-[var(--md-on-surface-variant)]">
                             Username: @{selectedTeacherItem.teacher.email_prefix} ·{" "}
                             Tanggal: {dateStr}
@@ -1227,7 +1218,7 @@ export default function AdminDashboardPage() {
                               selectedTeacherItem.teacher.id
                             )
                           }
-                          className="jh-press inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-4 text-xs font-semibold text-[var(--md-on-surface)] hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
+                          className="jh-press inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-4 text-xs font-semibold text-[var(--md-on-surface)] hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
                         >
                           <GraduationCap className="h-4 w-4" aria-hidden="true" />
                           Atur Kelas &amp; Peran
@@ -1242,7 +1233,7 @@ export default function AdminDashboardPage() {
                           }))
                         );
                         return (
-                          <div className="mt-4 flex flex-wrap gap-5">
+                          <div className="mt-4 flex flex-wrap gap-4">
                             {grouped.homeroom.length > 0 && (
                               <div className="space-y-1.5">
                                 <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--md-on-surface-variant)]">
@@ -1263,10 +1254,10 @@ export default function AdminDashboardPage() {
                                             );
                                           }
                                         }}
-                                        className={`jh-press min-h-[36px] rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
+                                        className={`jh-press min-h-[40px] whitespace-nowrap rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
                                           selectedClassId === teacherClass.id
                                             ? "bg-[var(--md-primary)] text-[var(--md-on-primary)]"
-                                            : "border border-[var(--md-outline-variant)] bg-[var(--md-surface)]"
+                                            : "border border-[var(--md-outline-variant)] bg-[var(--md-surface)] hover:border-[var(--md-primary)]/50"
                                         }`}
                                       >
                                         {formatTeacherClassLabel(teacherClass)} (
@@ -1298,10 +1289,10 @@ export default function AdminDashboardPage() {
                                             );
                                           }
                                         }}
-                                        className={`jh-press min-h-[36px] rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
+                                        className={`jh-press min-h-[40px] whitespace-nowrap rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
                                           selectedClassId === teacherClass.id
                                             ? "bg-[var(--md-primary)] text-[var(--md-on-primary)]"
-                                            : "border border-[var(--md-outline-variant)] bg-[var(--md-surface)]"
+                                            : "border border-[var(--md-outline-variant)] bg-[var(--md-surface)] hover:border-[var(--md-primary)]/50"
                                         }`}
                                       >
                                         {formatTeacherClassLabel(teacherClass)} (
@@ -1323,7 +1314,7 @@ export default function AdminDashboardPage() {
                         <>
                           <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-5">
                             <div className="rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] p-2.5 text-center">
-                              <p className="text-[11px] text-[var(--md-on-surface-variant)]">
+                              <p className="whitespace-nowrap text-[11px] font-medium text-[var(--md-on-surface-variant)]">
                                 Hadir
                               </p>
                               <p className="text-xl font-bold tabular-nums text-emerald-700">
@@ -1331,7 +1322,7 @@ export default function AdminDashboardPage() {
                               </p>
                             </div>
                             <div className="rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] p-2.5 text-center">
-                              <p className="text-[11px] text-[var(--md-on-surface-variant)]">
+                              <p className="whitespace-nowrap text-[11px] font-medium text-[var(--md-on-surface-variant)]">
                                 Sakit
                               </p>
                               <p className="text-xl font-bold tabular-nums text-sky-700">
@@ -1339,7 +1330,7 @@ export default function AdminDashboardPage() {
                               </p>
                             </div>
                             <div className="rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] p-2.5 text-center">
-                              <p className="text-[11px] text-[var(--md-on-surface-variant)]">
+                              <p className="whitespace-nowrap text-[11px] font-medium text-[var(--md-on-surface-variant)]">
                                 Izin
                               </p>
                               <p className="text-xl font-bold tabular-nums text-teal-700">
@@ -1347,7 +1338,7 @@ export default function AdminDashboardPage() {
                               </p>
                             </div>
                             <div className="rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] p-2.5 text-center">
-                              <p className="text-[11px] text-[var(--md-on-surface-variant)]">
+                              <p className="whitespace-nowrap text-[11px] font-medium text-[var(--md-on-surface-variant)]">
                                 Alpa
                               </p>
                               <p className="text-xl font-bold tabular-nums text-rose-700">
@@ -1355,7 +1346,7 @@ export default function AdminDashboardPage() {
                               </p>
                             </div>
                             <div className="col-span-2 rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] p-2.5 text-center sm:col-span-1">
-                              <p className="text-[11px] text-[var(--md-on-surface-variant)]">
+                              <p className="whitespace-nowrap text-[11px] font-medium text-[var(--md-on-surface-variant)]">
                                 Belum Scan
                               </p>
                               <p className="text-xl font-bold tabular-nums">
@@ -1364,24 +1355,76 @@ export default function AdminDashboardPage() {
                             </div>
                           </div>
 
-                          <div className="mt-4 overflow-x-auto rounded-2xl border border-[var(--md-outline-variant)]">
-                            <table className="w-full min-w-[680px] table-fixed text-left text-[13px]">
-                              <colgroup>
-                                <col className="w-[56px]" />
-                                <col className="w-[120px]" />
-                                <col className="w-[28%]" />
-                                <col className="w-[116px]" />
-                                <col className="w-[168px]" />
-                                <col />
-                              </colgroup>
+                          <div className="mt-4 space-y-2.5 sm:hidden">
+                            {detail.entries.length === 0 ? (
+                              <div className="rounded-2xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-4 py-8 text-center text-xs text-[var(--md-on-surface-variant)]">
+                                Belum ada siswa terdaftar pada kelas{" "}
+                                {detail.teacherClass.class_name}.
+                              </div>
+                            ) : (
+                              detail.entries.map(({ student, log }, idx) => {
+                                const timeText = log
+                                  ? new Intl.DateTimeFormat("id-ID", {
+                                      timeZone: "Asia/Jakarta",
+                                      hour: "2-digit",
+                                      minute: "2-digit",
+                                      hour12: false,
+                                    }).format(new Date(log.recorded_at))
+                                  : "-";
+                                return (
+                                  <div
+                                    key={student.id}
+                                    className="rounded-2xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] p-3.5"
+                                  >
+                                    <div className="flex items-start justify-between gap-2">
+                                      <div className="min-w-0">
+                                        <p className="truncate text-[13px] font-bold text-[var(--md-on-surface)]">
+                                          {idx + 1}. {student.full_name}
+                                        </p>
+                                        <p className="mt-0.5 text-[11px] font-medium tabular-nums text-[var(--md-on-surface-variant)]">
+                                          NIS {student.nis}
+                                        </p>
+                                      </div>
+                                      {log ? (
+                                        <span
+                                          className={`inline-flex shrink-0 whitespace-nowrap rounded-md border px-2.5 py-0.5 text-[11px] font-semibold ${STATUS_BADGE[log.status]}`}
+                                        >
+                                          {STATUS_LABELS[log.status]}
+                                        </span>
+                                      ) : (
+                                        <span className="inline-flex shrink-0 whitespace-nowrap rounded-md border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--md-on-surface-variant)]">
+                                          Belum Discan
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--md-outline-variant)] pt-2 text-[11.5px] text-[var(--md-on-surface-variant)]">
+                                      <span className="tabular-nums">
+                                        {log
+                                          ? `${log.input_method === "BARCODE_SCAN" ? "Scan" : "Manual"} · ${timeText} WIB`
+                                          : "Belum ada catatan waktu"}
+                                      </span>
+                                      {log?.note && (
+                                        <span className="max-w-full break-words text-[var(--md-on-surface)]">
+                                          {log.note}
+                                        </span>
+                                      )}
+                                    </div>
+                                  </div>
+                                );
+                              })
+                            )}
+                          </div>
+
+                          <div className="mt-4 hidden overflow-x-auto rounded-2xl border border-[var(--md-outline-variant)] sm:block">
+                            <table className="w-full min-w-[600px] table-auto text-left text-[13px]">
                               <thead className="border-b border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--md-on-surface-variant)]">
                                 <tr>
-                                  <th className="px-4 py-3 text-center">No</th>
-                                  <th className="px-4 py-3">NIS</th>
-                                  <th className="px-4 py-3">Nama Siswa</th>
-                                  <th className="px-4 py-3">Status</th>
-                                  <th className="px-4 py-3">Metode / Waktu</th>
-                                  <th className="px-4 py-3">Catatan</th>
+                                  <th className="w-12 whitespace-nowrap px-3 py-3 text-center">No</th>
+                                  <th className="whitespace-nowrap px-3 py-3">NIS</th>
+                                  <th className="px-3 py-3">Nama Siswa</th>
+                                  <th className="whitespace-nowrap px-3 py-3">Status</th>
+                                  <th className="whitespace-nowrap px-3 py-3">Metode / Waktu</th>
+                                  <th className="min-w-[120px] px-3 py-3">Catatan</th>
                                 </tr>
                               </thead>
                               <tbody className="divide-y divide-[var(--md-outline-variant)] bg-[var(--md-surface-container)]">
@@ -1411,34 +1454,34 @@ export default function AdminDashboardPage() {
                                         key={student.id}
                                         className="transition-colors hover:bg-[var(--md-surface)]/70"
                                       >
-                                        <td className="px-4 py-3.5 text-center tabular-nums text-[var(--md-on-surface-variant)]">
+                                        <td className="whitespace-nowrap px-3 py-3 text-center tabular-nums text-[var(--md-on-surface-variant)]">
                                           {idx + 1}
                                         </td>
-                                        <td className="px-4 py-3.5 font-mono-code text-xs text-[var(--md-on-surface-variant)]">
+                                        <td className="whitespace-nowrap px-3 py-3 font-mono-code text-xs text-[var(--md-on-surface-variant)]">
                                           {student.nis}
                                         </td>
-                                        <td className="truncate px-4 py-3.5 font-semibold">
+                                        <td className="max-w-[240px] truncate px-3 py-3 font-semibold">
                                           {student.full_name}
                                         </td>
-                                        <td className="px-4 py-3.5">
+                                        <td className="whitespace-nowrap px-3 py-3">
                                           {log ? (
                                             <span
-                                              className={`inline-flex rounded-md border px-2 py-0.5 text-[11px] font-semibold ${STATUS_BADGE[log.status]}`}
+                                              className={`inline-flex whitespace-nowrap rounded-md border px-2.5 py-0.5 text-[11px] font-semibold ${STATUS_BADGE[log.status]}`}
                                             >
                                               {STATUS_LABELS[log.status]}
                                             </span>
                                           ) : (
-                                            <span className="inline-flex rounded-md border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--md-on-surface-variant)]">
+                                            <span className="inline-flex whitespace-nowrap rounded-md border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--md-on-surface-variant)]">
                                               Belum Discan
                                             </span>
                                           )}
                                         </td>
-                                        <td className="px-4 py-3.5 text-xs tabular-nums text-[var(--md-on-surface-variant)]">
+                                        <td className="whitespace-nowrap px-3 py-3 text-xs tabular-nums text-[var(--md-on-surface-variant)]">
                                           {log
                                             ? `${log.input_method === "BARCODE_SCAN" ? "Scan" : "Manual"} · ${timeText} WIB`
                                             : "-"}
                                         </td>
-                                        <td className="truncate px-4 py-3.5 text-xs text-[var(--md-on-surface-variant)]">
+                                        <td className="px-3 py-3 text-xs text-[var(--md-on-surface-variant)]">
                                           {log?.note || "-"}
                                         </td>
                                       </tr>

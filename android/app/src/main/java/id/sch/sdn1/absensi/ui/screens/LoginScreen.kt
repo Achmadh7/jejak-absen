@@ -170,13 +170,13 @@ fun LoginScreen(
     val backdropAlpha = remember { Animatable(1f) }
 
     LaunchedEffect(Unit) {
-        launch { logoAlpha.animateTo(1f, tween(340, easing = FastOutSlowInEasing)) }
-        logoScale.animateTo(1.06f, tween(380, easing = FastOutSlowInEasing))
-        logoScale.animateTo(1f, tween(180, easing = FastOutSlowInEasing))
-        delay(120L)
-        launch { logoScale.animateTo(2.8f, tween(520, easing = FastOutSlowInEasing)) }
-        launch { logoAlpha.animateTo(0f, tween(460, easing = FastOutSlowInEasing)) }
-        backdropAlpha.animateTo(0f, tween(540, easing = FastOutSlowInEasing))
+        launch { logoAlpha.animateTo(1f, tween(220, easing = FastOutSlowInEasing)) }
+        logoScale.animateTo(1.06f, tween(260, easing = FastOutSlowInEasing))
+        logoScale.animateTo(1f, tween(120, easing = FastOutSlowInEasing))
+        delay(80L)
+        launch { logoScale.animateTo(2.8f, tween(320, easing = FastOutSlowInEasing)) }
+        launch { logoAlpha.animateTo(0f, tween(280, easing = FastOutSlowInEasing)) }
+        backdropAlpha.animateTo(0f, tween(340, easing = FastOutSlowInEasing))
         showSplashOverlay = false
     }
 

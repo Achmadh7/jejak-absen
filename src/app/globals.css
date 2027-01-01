@@ -29,7 +29,7 @@
   --md-surface-container: #FFFFFF;
   --md-surface-container-high: #EEF1F6;
   --md-on-surface: #111827;
-  --md-on-surface-variant: #64748B;
+  --md-on-surface-variant: #526071;
   --md-outline: #94A3B8;
   --md-outline-variant: #E6E9EF;
   --md-error: #DC2626;
@@ -379,7 +379,8 @@ select:disabled {
     color: var(--md-on-surface);
   }
   .jh-input::placeholder {
-    color: var(--md-outline);
+    color: var(--md-on-surface-variant);
+    opacity: 0.85;
   }
   .jh-input:focus {
     outline: none;

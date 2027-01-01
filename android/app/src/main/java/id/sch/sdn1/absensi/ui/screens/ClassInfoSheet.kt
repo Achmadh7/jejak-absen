@@ -31,8 +31,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -59,7 +57,6 @@ import id.sch.sdn1.absensi.data.repository.RepoResult
 import id.sch.sdn1.absensi.ui.components.CouiDatePickerDialog
 import id.sch.sdn1.absensi.ui.theme.JejakColors
 import id.sch.sdn1.absensi.util.TimeUtils
-import io.github.suqi8.coui.kmp.basic.Chip
 import io.github.suqi8.coui.kmp.basic.TopTips
 import io.github.suqi8.coui.kmp.basic.TopTipsDefaults
 import io.github.suqi8.coui.kmp.layout.DialogButtonBar
@@ -116,12 +113,6 @@ fun ClassInfoSheetContent(
         loadingList = false
     }
 
-    val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedContainerColor = JejakColors.Surface,
-        unfocusedContainerColor = JejakColors.Surface,
-        focusedBorderColor = JejakColors.Primary,
-        unfocusedBorderColor = JejakColors.OutlineStrong
-    )
     val canSend = !submitting && title.trim().length >= 3 && body.trim().length >= 5
 
     Column(
@@ -170,46 +161,58 @@ fun ClassInfoSheetContent(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 TEACHER_CATEGORIES.forEach { (key, label) ->
-                    Chip(
-                        selected = category == key,
+                    val selected = category == key
+                    Surface(
                         onClick = {
                             category = key
                             if (key != "TUGAS") dueDate = null
                         },
-                        label = label
-                    )
+                        shape = CircleShape,
+                        color = if (selected) JejakColors.Primary else JejakColors.Surface,
+                        border = BorderStroke(
+                            1.dp,
+                            if (selected) JejakColors.Primary else JejakColors.OutlineStrong
+                        )
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .heightIn(min = 40.dp)
+                                .padding(horizontal = 16.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = label,
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (selected) JejakColors.OnPrimary else JejakColors.OnSurface
+                            )
+                        }
+                    }
                 }
             }
 
-            OutlinedTextField(
+            id.sch.sdn1.absensi.ui.components.JejakLabeledTextField(
+                label = if (category == "TUGAS") "Judul Tugas" else "Judul Info",
                 value = title,
                 onValueChange = {
                     title = it
                     errorMsg = null
                 },
-                label = { Text(if (category == "TUGAS") "Judul Tugas" else "Judul Info") },
-                placeholder = {
-                    Text(if (category == "TUGAS") "Contoh: PR Matematika Hal. 24" else "Contoh: Bawa perlengkapan olahraga")
-                },
-                singleLine = true,
-                shape = RoundedCornerShape(14.dp),
-                colors = fieldColors,
-                modifier = Modifier.fillMaxWidth()
+                placeholder = if (category == "TUGAS") "Contoh: PR Matematika Hal. 24" else "Contoh: Bawa perlengkapan olahraga",
+                singleLine = true
             )
 
-            OutlinedTextField(
+            id.sch.sdn1.absensi.ui.components.JejakLabeledTextField(
+                label = "Isi Pesan",
                 value = body,
                 onValueChange = {
                     body = it
                     errorMsg = null
                 },
-                label = { Text("Isi Pesan") },
-                placeholder = { Text("Tuliskan detail tugas atau informasi untuk wali murid...") },
+                placeholder = "Tuliskan detail tugas atau informasi untuk wali murid...",
+                singleLine = false,
                 minLines = 3,
-                maxLines = 5,
-                shape = RoundedCornerShape(14.dp),
-                colors = fieldColors,
-                modifier = Modifier.fillMaxWidth()
+                maxLines = 5
             )
 
             if (category == "TUGAS") {
