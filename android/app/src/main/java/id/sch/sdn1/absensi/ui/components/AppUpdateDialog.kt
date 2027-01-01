@@ -83,7 +83,7 @@ fun AppUpdateDialog(
                     Text(
                         text = if (mandatory) "Pembaruan Wajib" else "Pembaruan Tersedia",
                         fontSize = 17.sp,
-                        fontWeight = FontWeight.ExtraBold,
+                        fontWeight = FontWeight.Bold,
                         color = JejakColors.OnSurface
                     )
                     Text(
@@ -92,7 +92,7 @@ fun AppUpdateDialog(
                             if (update.sizeLabel.isNotBlank()) append(" · ${update.sizeLabel}")
                             if (update.releaseDate.isNotBlank()) append(" · ${update.releaseDate}")
                         },
-                        fontSize = 11.5.sp,
+                        fontSize = 12.sp,
                         color = JejakColors.OnSurfaceVariantStrong
                     )
                 }
@@ -109,16 +109,35 @@ fun AppUpdateDialog(
                 ) {
                     Text(
                         text = "Yang baru:",
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
                         color = JejakColors.OnSurface
                     )
                     update.changelog.take(5).forEach { note ->
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            Text(
+                                text = "•",
+                                fontSize = 12.sp,
+                                color = JejakColors.OnSurfaceVariantStrong,
+                                lineHeight = 17.sp
+                            )
+                            Text(
+                                text = note,
+                                fontSize = 12.sp,
+                                color = JejakColors.OnSurfaceVariantStrong,
+                                lineHeight = 17.sp
+                            )
+                        }
+                    }
+                    val remaining = update.changelog.size - 5
+                    if (remaining > 0) {
                         Text(
-                            text = "- $note",
+                            text = "+$remaining perubahan lainnya",
                             fontSize = 12.sp,
-                            color = JejakColors.OnSurfaceVariantStrong,
-                            lineHeight = 16.sp
+                            color = JejakColors.OnSurfaceVariant
                         )
                     }
                 }

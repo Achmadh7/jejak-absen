@@ -49,6 +49,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.sch.sdn1.absensi.data.model.SchoolAnnouncement
@@ -61,6 +62,9 @@ import id.sch.sdn1.absensi.util.TimeUtils
 import io.github.suqi8.coui.kmp.basic.Chip
 import io.github.suqi8.coui.kmp.basic.TopTips
 import io.github.suqi8.coui.kmp.basic.TopTipsDefaults
+import io.github.suqi8.coui.kmp.layout.DialogButtonBar
+import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
+import io.github.suqi8.coui.kmp.overlay.OverlayDialog
 import kotlinx.coroutines.launch
 
 private val TEACHER_CATEGORIES = listOf(
@@ -94,6 +98,7 @@ fun ClassInfoSheetContent(
 
     var submitting by remember { mutableStateOf(false) }
     var deletingId by remember { mutableStateOf<String?>(null) }
+    var confirmDeleteItem by remember { mutableStateOf<SchoolAnnouncement?>(null) }
     var loadingList by remember { mutableStateOf(true) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
     var items by remember { mutableStateOf<List<SchoolAnnouncement>>(emptyList()) }
@@ -232,7 +237,9 @@ fun ClassInfoSheetContent(
                             text = dueDate?.let { "Tenggat: $it" } ?: "Atur Tenggat (opsional)",
                             fontSize = 12.5.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = JejakColors.OnSurface
+                            color = JejakColors.OnSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                     if (dueDate != null) {
@@ -265,17 +272,35 @@ fun ClassInfoSheetContent(
             )
 
             if (loadingList) {
-                Text(
-                    text = "Memuat daftar info...",
-                    fontSize = 12.sp,
-                    color = JejakColors.OnSurfaceVariant
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(vertical = 8.dp)
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp,
+                        color = JejakColors.Primary
+                    )
+                    Text(
+                        text = "Memuat daftar info...",
+                        fontSize = 12.sp,
+                        color = JejakColors.OnSurfaceVariant
+                    )
+                }
             } else if (items.isEmpty()) {
-                Text(
-                    text = "Belum ada info atau tugas untuk kelas ini.",
-                    fontSize = 12.sp,
-                    color = JejakColors.OnSurfaceVariant
-                )
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    color = JejakColors.Surface
+                ) {
+                    Text(
+                        text = "Belum ada info atau tugas untuk kelas ini.",
+                        fontSize = 12.sp,
+                        color = JejakColors.OnSurfaceVariant,
+                        modifier = Modifier.padding(14.dp)
+                    )
+                }
             } else {
                 items.forEach { info ->
                     val (catBg, catFg, catLabel) = announcementCategoryStyle(info.category)
@@ -315,7 +340,10 @@ fun ClassInfoSheetContent(
                                             }
                                         },
                                         fontSize = 12.sp,
-                                        color = JejakColors.OnSurfaceVariant
+                                        color = JejakColors.OnSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f, fill = false)
                                     )
                                 }
                                 Text(
@@ -333,21 +361,10 @@ fun ClassInfoSheetContent(
                             if (isOwner) {
                                 IconButton(
                                     enabled = deletingId == null,
-                                    onClick = {
-                                        deletingId = info.id
-                                        scope.launch {
-                                            when (val res = repository.deleteTeacherAnnouncement(info.id)) {
-                                                is RepoResult.Success -> {
-                                                    items = items.filterNot { it.id == info.id }
-                                                }
-                                                is RepoResult.Error -> errorMsg = res.message
-                                            }
-                                            deletingId = null
-                                        }
-                                    },
+                                    onClick = { confirmDeleteItem = info },
                                     modifier = Modifier
                                         .size(44.dp)
-                                        .clip(RoundedCornerShape(12.dp))
+                                        .clip(CircleShape)
                                         .background(JejakColors.DangerSoftBg)
                                 ) {
                                     if (isDeleting) {
@@ -445,4 +462,41 @@ fun ClassInfoSheetContent(
             showDueDatePicker = false
         }
     )
+
+    OverlayDialog(
+        show = confirmDeleteItem != null,
+        title = "Hapus info kelas?",
+        summary = confirmDeleteItem?.let { "\"${it.title}\" akan dihapus dan tidak lagi tampil di aplikasi Wali Murid." },
+        onDismissRequest = { if (deletingId == null) confirmDeleteItem = null }
+    ) {
+        val target = confirmDeleteItem
+        DialogButtonBar(
+            modifier = Modifier.padding(horizontal = 24.dp),
+            negative = DialogButtonBarAction(
+                text = "Batal",
+                enabled = deletingId == null,
+                onClick = { confirmDeleteItem = null }
+            ),
+            positive = null,
+            neutral = DialogButtonBarAction(
+                text = "Hapus",
+                enabled = deletingId == null,
+                onClick = {
+                    if (target != null && deletingId == null) {
+                        confirmDeleteItem = null
+                        deletingId = target.id
+                        scope.launch {
+                            when (val res = repository.deleteTeacherAnnouncement(target.id)) {
+                                is RepoResult.Success -> {
+                                    items = items.filterNot { it.id == target.id }
+                                }
+                                is RepoResult.Error -> errorMsg = res.message
+                            }
+                            deletingId = null
+                        }
+                    }
+                }
+            )
+        )
+    }
 }

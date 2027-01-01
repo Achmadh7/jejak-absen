@@ -31,8 +31,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import id.sch.sdn1.absensi.ui.theme.JejakColors
+import id.sch.sdn1.absensi.ui.theme.cardListItemShape
 
 @Composable
 fun rememberShimmerBrush(): Brush {
@@ -79,25 +82,36 @@ fun StartupSkeletonScreen() {
             .background(JejakColors.Surface)
             .statusBarsPadding()
             .navigationBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .semantics { contentDescription = "Memuat aplikasi" },
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                SkeletonBox(Modifier.size(38.dp), RoundedCornerShape(12.dp), brush)
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    SkeletonBox(Modifier.width(120.dp).height(14.dp), brush = brush)
-                    SkeletonBox(Modifier.width(86.dp).height(10.dp), brush = brush)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    SkeletonBox(Modifier.size(36.dp), CircleShape, brush)
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        SkeletonBox(Modifier.width(120.dp).height(14.dp), brush = brush)
+                        SkeletonBox(Modifier.width(86.dp).height(11.dp), brush = brush)
+                    }
                 }
+                SkeletonBox(Modifier.width(72.dp).height(14.dp), CircleShape, brush)
             }
-            SkeletonBox(Modifier.width(76.dp).height(30.dp), RoundedCornerShape(999.dp), brush)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                SkeletonBox(Modifier.width(116.dp).height(32.dp), CircleShape, brush)
+                SkeletonBox(Modifier.width(76.dp).height(12.dp), CircleShape, brush)
+            }
         }
 
         DashboardSkeleton(brush)
@@ -106,7 +120,10 @@ fun StartupSkeletonScreen() {
 
 @Composable
 fun DashboardSkeleton(brush: Brush = rememberShimmerBrush()) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(
+        modifier = Modifier.semantics { contentDescription = "Memuat ringkasan kehadiran" },
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
@@ -127,32 +144,34 @@ fun DashboardSkeleton(brush: Brush = rememberShimmerBrush()) {
                     SkeletonBox(Modifier.width(140.dp).height(14.dp), brush = brush)
                     SkeletonBox(Modifier.fillMaxWidth(0.8f).height(10.dp), brush = brush)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SkeletonBox(Modifier.width(56.dp).height(24.dp), RoundedCornerShape(999.dp), brush)
-                        SkeletonBox(Modifier.width(56.dp).height(24.dp), RoundedCornerShape(999.dp), brush)
-                        SkeletonBox(Modifier.width(56.dp).height(24.dp), RoundedCornerShape(999.dp), brush)
+                        SkeletonBox(Modifier.width(56.dp).height(24.dp), CircleShape, brush)
+                        SkeletonBox(Modifier.width(56.dp).height(24.dp), CircleShape, brush)
+                        SkeletonBox(Modifier.width(56.dp).height(24.dp), CircleShape, brush)
                     }
                 }
             }
         }
 
-        repeat(4) {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                color = JejakColors.SurfaceContainer
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            repeat(4) { idx ->
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = cardListItemShape(idx, 4),
+                    color = JejakColors.SurfaceContainer
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        SkeletonBox(Modifier.width(160.dp).height(13.dp), brush = brush)
-                        SkeletonBox(Modifier.width(96.dp).height(10.dp), brush = brush)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            SkeletonBox(Modifier.width(160.dp).height(13.dp), brush = brush)
+                            SkeletonBox(Modifier.width(96.dp).height(10.dp), brush = brush)
+                        }
+                        SkeletonBox(Modifier.width(64.dp).height(24.dp), CircleShape, brush)
                     }
-                    SkeletonBox(Modifier.width(64.dp).height(24.dp), RoundedCornerShape(999.dp), brush)
                 }
             }
         }
@@ -161,11 +180,14 @@ fun DashboardSkeleton(brush: Brush = rememberShimmerBrush()) {
 
 @Composable
 fun StudentsSkeleton(brush: Brush = rememberShimmerBrush()) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        repeat(4) {
+    Column(
+        modifier = Modifier.semantics { contentDescription = "Memuat daftar siswa" },
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        repeat(4) { idx ->
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
+                shape = cardListItemShape(idx, 4),
                 color = JejakColors.SurfaceContainer
             ) {
                 Row(

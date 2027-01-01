@@ -63,6 +63,7 @@ import id.sch.sdn1.absensi.data.repository.AttendanceRepository
 import id.sch.sdn1.absensi.ui.AppSessionUiState
 import id.sch.sdn1.absensi.ui.components.CouiFloatingBottomBar
 import id.sch.sdn1.absensi.ui.components.CouiNavItem
+import id.sch.sdn1.absensi.ui.components.FloatingBottomBarInsetBase
 import id.sch.sdn1.absensi.ui.components.LocalPageBackdrop
 import id.sch.sdn1.absensi.ui.components.rememberPageBackdrop
 import id.sch.sdn1.absensi.ui.components.rememberPopupMaterialBlur
@@ -106,7 +107,7 @@ fun MainParentApp(
     var changePwOpen by remember { mutableStateOf(false) }
     val snackbarHostState = remember { CouiSnackbarHostState() }
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val floatingBarInset = 88.dp + navBottom
+    val floatingBarInset = FloatingBottomBarInsetBase + navBottom
     val backdrop = rememberPageBackdrop()
     val popupBlur = rememberPopupMaterialBlur(backdrop)
 
@@ -158,15 +159,15 @@ fun MainParentApp(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = student.fullName,
-                                    fontSize = 13.5.sp,
-                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
                                     color = JejakColors.OnSurface,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
                                     text = "Wali Murid · Kelas ${student.className}",
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     color = JejakColors.OnSurfaceVariant,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -221,14 +222,16 @@ fun MainParentApp(
                                     }
                                     Text(
                                         text = parent.fullName.substringBefore(" "),
-                                        fontSize = 12.5.sp,
+                                        fontSize = 13.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = if (accountMenuOpen) JejakColors.OnPrimaryContainer else JejakColors.OnSurface,
-                                        maxLines = 1
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.widthIn(max = 104.dp)
                                     )
                                     Icon(
                                         imageVector = Icons.Rounded.ExpandMore,
-                                        contentDescription = "Buka menu akun",
+                                        contentDescription = null,
                                         tint = if (accountMenuOpen) JejakColors.Primary else JejakColors.OnSurfaceVariant,
                                         modifier = Modifier
                                             .size(16.dp)
@@ -247,7 +250,7 @@ fun MainParentApp(
                                 ListPopupColumn {
                                     Column(
                                         modifier = Modifier
-                                            .widthIn(min = 216.dp, max = maxPopupWidth)
+                                            .widthIn(min = 220.dp, max = maxPopupWidth)
                                             .padding(8.dp),
                                         verticalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
@@ -264,8 +267,8 @@ fun MainParentApp(
                                             ) {
                                                 Text(
                                                     text = parent.fullName,
-                                                    fontSize = 13.5.sp,
-                                                    fontWeight = FontWeight.ExtraBold,
+                                                    fontSize = 14.sp,
+                                                    fontWeight = FontWeight.Bold,
                                                     color = JejakColors.OnSurface,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis
@@ -285,12 +288,12 @@ fun MainParentApp(
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .heightIn(min = 44.dp)
-                                                .clip(RoundedCornerShape(12.dp))
+                                                .clip(RoundedCornerShape(14.dp))
                                                 .clickable {
                                                     accountMenuOpen = false
                                                     changePwOpen = true
                                                 }
-                                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                                                .padding(horizontal = 12.dp, vertical = 8.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                                         ) {
@@ -312,13 +315,13 @@ fun MainParentApp(
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .heightIn(min = 44.dp)
-                                                .clip(RoundedCornerShape(12.dp))
+                                                .clip(RoundedCornerShape(14.dp))
                                                 .background(JejakColors.DangerSoftBg)
                                                 .clickable {
                                                     accountMenuOpen = false
                                                     onLogout()
                                                 }
-                                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                                                .padding(horizontal = 12.dp, vertical = 8.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                                         ) {
@@ -332,7 +335,7 @@ fun MainParentApp(
                                                 "Keluar Akun",
                                                 fontSize = 13.sp,
                                                 color = JejakColors.Error,
-                                                fontWeight = FontWeight.Bold
+                                                fontWeight = FontWeight.SemiBold
                                             )
                                         }
                                     }
@@ -345,9 +348,10 @@ fun MainParentApp(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .heightIn(min = 44.dp)
                                 .background(JejakColors.WarningBg)
                                 .clickable { changePwOpen = true }
-                                .padding(horizontal = 14.dp, vertical = 7.dp),
+                                .padding(horizontal = 16.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
@@ -358,9 +362,9 @@ fun MainParentApp(
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
-                                text = "Kata sandi baru saja di-reset Admin. Ketuk untuk mengganti sandi pribadi.",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold,
+                                text = "Kata sandi baru saja direset Admin. Ketuk untuk mengganti sandi pribadi.",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
                                 color = JejakColors.WarningText
                             )
                         }

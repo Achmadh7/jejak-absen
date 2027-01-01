@@ -10,6 +10,7 @@ import androidx.camera.core.ImageAnalysis
 import androidx.camera.mlkit.vision.MlKitAnalyzer
 import androidx.camera.view.LifecycleCameraController
 import androidx.camera.view.PreviewView
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -36,6 +37,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.FlashOff
 import androidx.compose.material.icons.rounded.FlashOn
 import androidx.compose.material.icons.rounded.Keyboard
@@ -398,8 +400,8 @@ fun ScannerScreen(
                 ) {
                     Text(
                         text = "${selectedClass?.displayLabel() ?: "Pilih Kelas"} · ${if (paused) "Dijeda" else "Aktif"}",
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
                         color = Color.White,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -407,6 +409,7 @@ fun ScannerScreen(
                 }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val flashEnabled = hasCameraPermission && cameraBound && cameraController != null
                     IconButton(
                         onClick = {
                             val controller = cameraController ?: return@IconButton
@@ -419,16 +422,20 @@ fun ScannerScreen(
                                 scanError = "Lampu flash tidak tersedia: ${err.localizedMessage ?: "gagal"}"
                             }
                         },
-                        enabled = hasCameraPermission && cameraBound && cameraController != null,
+                        enabled = flashEnabled,
                         modifier = Modifier
-                            .size(40.dp)
+                            .size(44.dp)
                             .clip(CircleShape)
-                            .background(Color.Black.copy(alpha = 0.50f))
+                            .background(Color.Black.copy(alpha = 0.62f))
                     ) {
                         Icon(
                             imageVector = if (torchOn) Icons.Rounded.FlashOn else Icons.Rounded.FlashOff,
                             contentDescription = "Lampu Flash",
-                            tint = if (torchOn) JejakColors.ScannerAccent else Color.White,
+                            tint = when {
+                                !flashEnabled -> Color.White.copy(alpha = 0.4f)
+                                torchOn -> JejakColors.ScannerAccent
+                                else -> Color.White
+                            },
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -436,9 +443,9 @@ fun ScannerScreen(
                     IconButton(
                         onClick = { paused = !paused },
                         modifier = Modifier
-                            .size(40.dp)
+                            .size(44.dp)
                             .clip(CircleShape)
-                            .background(Color.Black.copy(alpha = 0.50f))
+                            .background(Color.Black.copy(alpha = 0.62f))
                     ) {
                         Icon(
                             imageVector = if (paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
@@ -462,37 +469,42 @@ fun ScannerScreen(
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .border(
-                                1.dp,
-                                if (latest.duplicate) JejakColors.WarningBorder else JejakColors.OkBorder,
-                                RoundedCornerShape(14.dp)
-                            )
                             .clickable { historySheetOpen = true },
                         shape = RoundedCornerShape(14.dp),
-                        color = if (latest.duplicate) JejakColors.WarningBg else JejakColors.OkContainer
+                        border = BorderStroke(
+                            1.dp,
+                            if (latest.duplicate) JejakColors.WarningBorder else JejakColors.OkBorder
+                        ),
+                        color = JejakColors.ScannerSurface.copy(alpha = 0.94f)
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = latest.student.fullName,
-                                    fontSize = 12.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = JejakColors.OnSurface,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color.White,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
                                     text = "${latest.message} · ${TimeUtils.formatWibTime(latest.log.recordedAt)} WIB",
-                                    fontSize = 11.sp,
-                                    color = if (latest.duplicate) JejakColors.WarningText else JejakColors.Ok,
+                                    fontSize = 12.sp,
+                                    color = if (latest.duplicate) Color(0xFFFCD34D) else Color(0xFF6EE7B7),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
+                            Icon(
+                                imageVector = Icons.Rounded.ChevronRight,
+                                contentDescription = "Lihat riwayat scan",
+                                tint = Color.White.copy(alpha = 0.78f),
+                                modifier = Modifier.size(18.dp)
+                            )
                         }
                     }
                 }
@@ -500,13 +512,13 @@ fun ScannerScreen(
                 Box(
                     modifier = Modifier
                         .clip(CircleShape)
-                        .background(Color.Black.copy(alpha = 0.52f))
-                        .padding(horizontal = 12.dp, vertical = 5.dp)
+                        .background(Color.Black.copy(alpha = 0.62f))
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
                 ) {
                     Text(
                         text = if (paused) "Pemindai Dijeda" else "Arahkan ke QR atau Code 128",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
                         color = Color.White
                     )
                 }
@@ -558,7 +570,7 @@ fun ScannerScreen(
                     if (manualBarcode.isEmpty()) {
                         Text(
                             "Ketik NIS / STD:NIS",
-                            fontSize = 12.sp,
+                            fontSize = 13.sp,
                             color = JejakColors.OnSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -603,7 +615,12 @@ fun ScannerScreen(
                 enabled = !processing && manualBarcode.isNotBlank() && classId.isNotEmpty(),
                 shape = CircleShape,
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = JejakColors.Primary),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = JejakColors.Primary,
+                    contentColor = JejakColors.OnPrimary,
+                    disabledContainerColor = JejakColors.DisabledBg,
+                    disabledContentColor = JejakColors.DisabledFg
+                ),
                 modifier = Modifier.height(48.dp)
             ) {
                 Text("Kirim", fontSize = 12.sp, fontWeight = FontWeight.Bold)

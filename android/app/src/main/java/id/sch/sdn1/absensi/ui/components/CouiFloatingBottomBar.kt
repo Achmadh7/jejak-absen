@@ -5,12 +5,14 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
 import id.sch.sdn1.absensi.ui.theme.JejakColors
 import io.github.suqi8.coui.kmp.basic.FloatingNavigationBar
 import io.github.suqi8.coui.kmp.basic.FloatingNavigationBarDefaults
 import io.github.suqi8.coui.kmp.basic.FloatingNavigationBarItem
 import io.github.suqi8.coui.kmp.effect.LocalMaterialBackdrop
-import io.github.suqi8.coui.kmp.theme.COUITheme
+
+val FloatingBottomBarInsetBase = 88.dp
 
 data class CouiNavItem<T>(
     val key: T,
@@ -26,8 +28,7 @@ fun <T> CouiFloatingBottomBar(
     selectedKey: T,
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
-    @Suppress("UNUSED_PARAMETER") activeBubbleColor: Color = JejakColors.PrimaryContainer,
-    activeContentColor: Color = COUITheme.colorScheme.primary
+    activeContentColor: Color = JejakColors.Primary
 ) {
     val itemColors = FloatingNavigationBarDefaults.itemColors(
         selectedColor = activeContentColor,

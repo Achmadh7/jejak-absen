@@ -204,7 +204,7 @@ fun ParentInfoScreen(
                                 .fillMaxWidth()
                                 .padding(14.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Row(
                                 modifier = Modifier.weight(1f),
@@ -215,14 +215,14 @@ fun ParentInfoScreen(
                                     modifier = Modifier
                                         .size(40.dp)
                                         .clip(CircleShape)
-                                        .background(JejakColors.Primary),
+                                        .background(JejakColors.PrimaryContainer),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
                                         text = contactInitials(t.name),
                                         fontSize = 13.sp,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        color = Color.White
+                                        fontWeight = FontWeight.Bold,
+                                        color = JejakColors.OnPrimaryContainer
                                     )
                                 }
                                 Column(
@@ -232,7 +232,7 @@ fun ParentInfoScreen(
                                     Text(
                                         text = t.name,
                                         fontSize = 14.sp,
-                                        fontWeight = FontWeight.Bold,
+                                        fontWeight = FontWeight.SemiBold,
                                         color = JejakColors.OnSurface,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -249,7 +249,7 @@ fun ParentInfoScreen(
                                 }
                             }
                             if (displayPhone.isNotBlank()) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     ContactIconButton(
                                         icon = Icons.Rounded.ContentCopy,
                                         contentDescription = "Salin nomor ${t.name}",
@@ -290,7 +290,7 @@ fun ParentInfoScreen(
                                         }
                                         .padding(14.dp),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Row(
                                         modifier = Modifier.weight(1f),
@@ -307,18 +307,18 @@ fun ParentInfoScreen(
                                             Text(
                                                 text = contactInitials(t.name),
                                                 fontSize = 13.sp,
-                                                fontWeight = FontWeight.ExtraBold,
+                                                fontWeight = FontWeight.Bold,
                                                 color = JejakColors.OnPrimaryContainer
                                             )
                                         }
                                         Column(
                                             modifier = Modifier.weight(1f),
-                                            verticalArrangement = Arrangement.spacedBy(1.dp)
+                                            verticalArrangement = Arrangement.spacedBy(2.dp)
                                         ) {
                                             Text(
                                                 text = t.name,
-                                                fontSize = 13.5.sp,
-                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 14.sp,
+                                                fontWeight = FontWeight.SemiBold,
                                                 color = JejakColors.OnSurface,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
@@ -326,7 +326,7 @@ fun ParentInfoScreen(
                                             if (!t.subjectName.isNullOrBlank()) {
                                                 Text(
                                                     text = t.subjectName,
-                                                    fontSize = 11.5.sp,
+                                                    fontSize = 12.sp,
                                                     color = JejakColors.OnSurfaceVariant,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis
@@ -335,7 +335,7 @@ fun ParentInfoScreen(
                                             if (displayPhone.isNotBlank()) {
                                                 Text(
                                                     text = displayPhone,
-                                                    fontSize = 11.5.sp,
+                                                    fontSize = 12.sp,
                                                     fontWeight = FontWeight.Medium,
                                                     color = JejakColors.OnSurfaceVariantStrong,
                                                     style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
@@ -345,12 +345,20 @@ fun ParentInfoScreen(
                                         }
                                     }
                                     if (displayPhone.isNotBlank()) {
-                                        ContactIconButton(
-                                            icon = Icons.Rounded.Call,
-                                            contentDescription = "Telepon ${t.name}",
-                                            primary = false,
-                                            onClick = { dialPhone(context, t.phoneNumber) }
-                                        )
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            ContactIconButton(
+                                                icon = Icons.Rounded.ContentCopy,
+                                                contentDescription = "Salin nomor ${t.name}",
+                                                primary = false,
+                                                onClick = { copyPhone(context, t.phoneNumber, t.name) }
+                                            )
+                                            ContactIconButton(
+                                                icon = Icons.Rounded.Call,
+                                                contentDescription = "Telepon ${t.name}",
+                                                primary = true,
+                                                onClick = { dialPhone(context, t.phoneNumber) }
+                                            )
+                                        }
                                     }
                                 }
                                 if (idx < subjectTeachers.lastIndex) {
@@ -374,7 +382,7 @@ fun ParentInfoScreen(
         }
 
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("ALL" to "Semua", "TUGAS" to "Tugas", "INFO" to "Info").forEach { (key, label) ->
                     Chip(
                         selected = infoFilter == key,
@@ -422,14 +430,14 @@ fun ParentInfoScreen(
                                     .background(catBg)
                                     .padding(horizontal = 8.dp, vertical = 2.dp)
                             ) {
-                                Text(catLabel, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = catFg)
+                                Text(catLabel, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = catFg)
                             }
                             if (info.isPinned) {
                                 Icon(
                                     imageVector = Icons.Rounded.PushPin,
                                     contentDescription = "Disematkan",
                                     tint = JejakColors.WarningText,
-                                    modifier = Modifier.size(13.dp)
+                                    modifier = Modifier.size(14.dp)
                                 )
                             }
                             Text(
@@ -438,7 +446,8 @@ fun ParentInfoScreen(
                                     append(" · ")
                                     append(info.publishedAt.take(10))
                                 },
-                                fontSize = 10.5.sp,
+                                fontSize = 12.sp,
+                                style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                 color = JejakColors.OnSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -446,8 +455,8 @@ fun ParentInfoScreen(
                         }
                         Text(
                             text = info.title,
-                            fontSize = 13.5.sp,
-                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
                             color = JejakColors.OnSurface
                         )
                         Text(
@@ -458,8 +467,9 @@ fun ParentInfoScreen(
                         if (!info.dueDate.isNullOrBlank()) {
                             Text(
                                 text = "Tenggat: ${info.dueDate}",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                 color = JejakColors.WarningText
                             )
                         }
@@ -474,9 +484,9 @@ fun ParentInfoScreen(
 private fun SectionOverline(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
-        fontSize = 11.sp,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = 0.5.sp,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = 0.4.sp,
         color = JejakColors.OnSurfaceVariant,
         modifier = modifier.padding(start = 2.dp)
     )
@@ -491,13 +501,8 @@ private fun ContactIconButton(
 ) {
     Box(
         modifier = Modifier
-            .size(34.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .border(
-                1.dp,
-                if (primary) JejakColors.PrimaryBorderTint else JejakColors.OutlineVariant,
-                RoundedCornerShape(10.dp)
-            )
+            .size(44.dp)
+            .clip(CircleShape)
             .background(if (primary) JejakColors.PrimaryContainer else JejakColors.Surface)
             .clickable { onClick() },
         contentAlignment = Alignment.Center
@@ -506,7 +511,7 @@ private fun ContactIconButton(
             imageVector = icon,
             contentDescription = contentDescription,
             tint = if (primary) JejakColors.OnPrimaryContainer else JejakColors.OnSurfaceVariantStrong,
-            modifier = Modifier.size(16.dp)
+            modifier = Modifier.size(18.dp)
         )
     }
 }

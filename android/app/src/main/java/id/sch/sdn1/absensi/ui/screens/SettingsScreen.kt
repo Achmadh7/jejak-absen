@@ -15,13 +15,20 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Phone
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.School
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -37,7 +44,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -49,6 +59,7 @@ import id.sch.sdn1.absensi.data.repository.RepoResult
 import id.sch.sdn1.absensi.ui.theme.JejakColors
 import id.sch.sdn1.absensi.ui.theme.LocalCouiBottomBarInset
 import id.sch.sdn1.absensi.ui.theme.LocalCouiSnackbarHost
+import id.sch.sdn1.absensi.util.TimeUtils
 import id.sch.sdn1.absensi.util.WhatsAppHelper
 import io.github.suqi8.coui.kmp.basic.BasicComponent
 import io.github.suqi8.coui.kmp.basic.Card as CouiCard
@@ -89,6 +100,7 @@ private fun formatDisplayPhone(raw: String): String {
 fun SettingsScreen(
     repository: AttendanceRepository,
     teacher: TeacherProfile,
+    selectedClassId: String = "",
     onSettingsSaved: () -> Unit,
     onLogout: () -> Unit
 ) {
@@ -101,6 +113,7 @@ fun SettingsScreen(
     var editProfileOpen by remember { mutableStateOf(false) }
     var editError by remember { mutableStateOf<String?>(null) }
     var savingProfile by remember { mutableStateOf(false) }
+    var refreshing by remember { mutableStateOf(false) }
     var changePwOpen by remember { mutableStateOf(false) }
 
     val roleLabel = formatRoleSummary(teacher.roleType, teacher.homeroomClassName)
@@ -164,7 +177,7 @@ fun SettingsScreen(
                     Text(
                         text = buildTeacherInitials(teacher.name),
                         fontSize = 17.sp,
-                        fontWeight = FontWeight.ExtraBold,
+                        fontWeight = FontWeight.Bold,
                         color = JejakColors.OnPrimaryContainer
                     )
                 }
@@ -175,7 +188,7 @@ fun SettingsScreen(
                     Text(
                         text = teacher.name.ifBlank { "Guru" },
                         fontSize = 16.sp,
-                        fontWeight = FontWeight.ExtraBold,
+                        fontWeight = FontWeight.Bold,
                         color = JejakColors.OnSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -205,9 +218,9 @@ fun SettingsScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Edit,
-                            contentDescription = "Edit profil",
+                            contentDescription = null,
                             tint = JejakColors.OnPrimaryContainer,
-                            modifier = Modifier.size(14.dp)
+                            modifier = Modifier.size(16.dp)
                         )
                         Text(
                             text = "Edit",
@@ -262,7 +275,7 @@ fun SettingsScreen(
             }
         }
 
-        PreferenceCategory(title = stringResource(R.string.settings_section_security))
+        PreferenceCategory(title = "Akun & Data")
         CouiCard(modifier = Modifier.fillMaxWidth()) {
             CardListGroup {
                 item(key = "change_pw") {
@@ -270,35 +283,113 @@ fun SettingsScreen(
                         title = stringResource(R.string.settings_change_password),
                         summary = stringResource(R.string.settings_change_password_summary),
                         startAction = {
-                            Icon(
-                                imageVector = Icons.Rounded.Key,
-                                contentDescription = null,
-                                tint = JejakColors.Primary,
-                                modifier = Modifier.size(24.dp)
-                            )
+                            Box(
+                                modifier = Modifier.size(24.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Key,
+                                    contentDescription = null,
+                                    tint = JejakColors.Primary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
                         },
                         onClick = { changePwOpen = true }
+                    )
+                }
+                item(key = "refresh_data") {
+                    BasicComponent(
+                        title = "Segarkan Data",
+                        summary = if (refreshing) "Memuat ulang data dari server..." else "Muat ulang profil, kelas, dan presensi hari ini",
+                        enabled = !refreshing,
+                        startAction = {
+                            Box(
+                                modifier = Modifier.size(24.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (refreshing) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(18.dp),
+                                        strokeWidth = 2.dp,
+                                        color = JejakColors.Primary
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Refresh,
+                                        contentDescription = null,
+                                        tint = JejakColors.Primary,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
+                        },
+                        onClick = {
+                            if (!refreshing) {
+                                scope.launch {
+                                    refreshing = true
+                                    notice = null
+                                    errorMsg = null
+                                    val result = if (selectedClassId.isNotBlank()) {
+                                        onSettingsSaved()
+                                        repository.fetchToday(selectedClassId, TimeUtils.todayDateStr())
+                                    } else {
+                                        repository.fetchMe().also { res ->
+                                            if (res is RepoResult.Success) onSettingsSaved()
+                                        }
+                                    }
+                                    when (result) {
+                                        is RepoResult.Success -> {
+                                            val msg = if (selectedClassId.isNotBlank()) {
+                                                "Data akun dan presensi hari ini disegarkan."
+                                            } else {
+                                                "Data akun dan kelas disegarkan."
+                                            }
+                                            if (snackbarHost != null) {
+                                                snackbarHost.showSnackbar(msg)
+                                            } else {
+                                                notice = msg
+                                            }
+                                        }
+                                        is RepoResult.Error -> {
+                                            errorMsg = result.message
+                                        }
+                                    }
+                                    refreshing = false
+                                }
+                            }
+                        }
                     )
                 }
             }
         }
 
-        CouiCard(modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
-            CardListGroup {
-                item(key = "logout") {
-                    BasicComponent(
-                        title = stringResource(R.string.settings_logout),
-                        startAction = {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.Logout,
-                                contentDescription = null,
-                                tint = JejakColors.Error,
-                                modifier = Modifier.size(24.dp)
-                            )
-                        },
-                        onClick = { onLogout() }
-                    )
-                }
+        Surface(
+            onClick = { onLogout() },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(50.dp),
+            shape = CircleShape,
+            color = JejakColors.DangerSoftBg,
+            border = androidx.compose.foundation.BorderStroke(1.dp, JejakColors.ErrorContainer)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxSize(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.Logout,
+                    contentDescription = null,
+                    tint = JejakColors.OnErrorContainer,
+                    modifier = Modifier.size(18.dp)
+                )
+                Text(
+                    text = stringResource(R.string.settings_logout),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = JejakColors.OnErrorContainer
+                )
             }
         }
 
@@ -395,6 +486,7 @@ private fun EditTeacherProfileDialog(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -446,14 +538,20 @@ private fun EditTeacherProfileDialog(
                     placeholder = { Text("Contoh: 081234567890") },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
+                    textStyle = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Phone,
+                        imeAction = ImeAction.Done
+                    ),
                     shape = RoundedCornerShape(14.dp),
                     colors = fieldColors
                 )
                 if (phoneNumber.isNotBlank() && normalizedPhone.isNotBlank()) {
                     Text(
                         text = "Format tersimpan: +$normalizedPhone",
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
+                        style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                         color = JejakColors.OnPrimaryContainer,
                         modifier = Modifier.padding(start = 4.dp)
                     )
@@ -488,11 +586,19 @@ fun ChangePasswordDialog(
     onSuccess: (String) -> Unit
 ) {
     val scope = rememberCoroutineScope()
-    var currentPw by remember { mutableStateOf("") }
-    var newPw by remember { mutableStateOf("") }
-    var confirmPw by remember { mutableStateOf("") }
-    var err by remember { mutableStateOf<String?>(null) }
-    var saving by remember { mutableStateOf(false) }
+    var currentPw by remember(show) { mutableStateOf("") }
+    var newPw by remember(show) { mutableStateOf("") }
+    var confirmPw by remember(show) { mutableStateOf("") }
+    var showCurrent by remember(show) { mutableStateOf(false) }
+    var showNew by remember(show) { mutableStateOf(false) }
+    var err by remember(show) { mutableStateOf<String?>(null) }
+    var saving by remember(show) { mutableStateOf(false) }
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        focusedContainerColor = JejakColors.Surface,
+        unfocusedContainerColor = JejakColors.Surface,
+        focusedBorderColor = JejakColors.Primary,
+        unfocusedBorderColor = JejakColors.OutlineStrong
+    )
 
     OverlayDialog(
         show = show,
@@ -502,39 +608,81 @@ fun ChangePasswordDialog(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            if (!err.isNullOrBlank()) {
+                TopTips(
+                    text = err.orEmpty(),
+                    visible = true,
+                    onClose = { err = null },
+                    colors = TopTipsDefaults.topTipsColors(
+                        containerColor = JejakColors.ErrorContainer,
+                        titleColor = JejakColors.OnErrorContainer,
+                        contentColor = JejakColors.OnErrorContainer,
+                        closeIconColor = JejakColors.OnErrorContainer
+                    )
+                )
+            }
             OutlinedTextField(
                 value = currentPw,
-                onValueChange = { currentPw = it },
+                onValueChange = {
+                    currentPw = it
+                    err = null
+                },
                 label = { Text("Kata Sandi Lama") },
-                visualTransformation = PasswordVisualTransformation(),
+                visualTransformation = if (showCurrent) VisualTransformation.None else PasswordVisualTransformation(),
+                trailingIcon = {
+                    IconButton(onClick = { showCurrent = !showCurrent }) {
+                        Icon(
+                            imageVector = if (showCurrent) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                            contentDescription = if (showCurrent) "Sembunyikan sandi lama" else "Tampilkan sandi lama"
+                        )
+                    }
+                },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Next),
                 singleLine = true,
                 shape = RoundedCornerShape(14.dp),
+                colors = fieldColors,
                 modifier = Modifier.fillMaxWidth()
             )
             OutlinedTextField(
                 value = newPw,
-                onValueChange = { newPw = it },
+                onValueChange = {
+                    newPw = it
+                    err = null
+                },
                 label = { Text("Kata Sandi Baru (min 6 karakter)") },
-                visualTransformation = PasswordVisualTransformation(),
+                visualTransformation = if (showNew) VisualTransformation.None else PasswordVisualTransformation(),
+                trailingIcon = {
+                    IconButton(onClick = { showNew = !showNew }) {
+                        Icon(
+                            imageVector = if (showNew) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                            contentDescription = if (showNew) "Sembunyikan sandi baru" else "Tampilkan sandi baru"
+                        )
+                    }
+                },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Next),
                 singleLine = true,
                 shape = RoundedCornerShape(14.dp),
+                colors = fieldColors,
                 modifier = Modifier.fillMaxWidth()
             )
             OutlinedTextField(
                 value = confirmPw,
-                onValueChange = { confirmPw = it },
+                onValueChange = {
+                    confirmPw = it
+                    err = null
+                },
                 label = { Text("Ulangi Kata Sandi Baru") },
-                visualTransformation = PasswordVisualTransformation(),
+                visualTransformation = if (showNew) VisualTransformation.None else PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
                 singleLine = true,
                 shape = RoundedCornerShape(14.dp),
+                colors = fieldColors,
                 modifier = Modifier.fillMaxWidth()
             )
-            if (!err.isNullOrBlank()) {
-                Text(err!!, fontSize = 12.sp, color = JejakColors.Error, fontWeight = FontWeight.SemiBold)
-            }
             DialogButtonBar(
                 negative = DialogButtonBarAction(
                     text = stringResource(R.string.action_cancel),
@@ -547,7 +695,7 @@ fun ChangePasswordDialog(
                     } else {
                         stringResource(R.string.action_save)
                     },
-                    enabled = !saving && currentPw.isNotEmpty() && newPw.isNotEmpty(),
+                    enabled = !saving && currentPw.isNotEmpty() && newPw.isNotEmpty() && confirmPw.isNotEmpty(),
                     recommended = true,
                     onClick = {
                         if (newPw.length < 6) {

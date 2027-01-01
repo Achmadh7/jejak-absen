@@ -67,6 +67,7 @@ import id.sch.sdn1.absensi.data.repository.AttendanceRepository
 import id.sch.sdn1.absensi.ui.AppSessionUiState
 import id.sch.sdn1.absensi.ui.components.CouiFloatingBottomBar
 import id.sch.sdn1.absensi.ui.components.CouiNavItem
+import id.sch.sdn1.absensi.ui.components.FloatingBottomBarInsetBase
 import id.sch.sdn1.absensi.ui.components.LocalPageBackdrop
 import id.sch.sdn1.absensi.ui.components.rememberPageBackdrop
 import id.sch.sdn1.absensi.ui.components.rememberPopupMaterialBlur
@@ -142,22 +143,9 @@ fun MainTeacherApp(
     var activeTab by remember { mutableStateOf(TeacherTab.DASHBOARD) }
     val snackbarHostState = remember { CouiSnackbarHostState() }
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val floatingBarInset = 88.dp + navBottom
+    val floatingBarInset = FloatingBottomBarInsetBase + navBottom
     val backdrop = rememberPageBackdrop()
     val popupBlur = rememberPopupMaterialBlur(backdrop)
-
-    val lifecycleOwner = LocalLifecycleOwner.current
-    var nowWib by remember { mutableStateOf(ZonedDateTime.now(WIB_ZONE)) }
-
-    // Pause the 1s clock loop when app leaves STARTED state.
-    LaunchedEffect(lifecycleOwner) {
-        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            while (true) {
-                nowWib = ZonedDateTime.now(WIB_ZONE)
-                delay(1000L)
-            }
-        }
-    }
 
     BackHandler(enabled = activeTab != TeacherTab.DASHBOARD) {
         activeTab = TeacherTab.DASHBOARD
@@ -181,8 +169,8 @@ fun MainTeacherApp(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 10.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                            .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -203,8 +191,8 @@ fun MainTeacherApp(
                                 ) {
                                     Text(
                                         text = teacherInitials(teacher.name),
-                                        fontSize = 12.5.sp,
-                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Bold,
                                         color = JejakColors.OnPrimaryContainer
                                     )
                                 }
@@ -214,16 +202,16 @@ fun MainTeacherApp(
                                 ) {
                                     Text(
                                         text = teacher.name,
-                                        fontSize = 13.5.sp,
-                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold,
                                         color = JejakColors.OnSurface,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
                                         text = teacherRoleLabel(teacher.roleType, teacher.homeroomClassName),
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
                                         color = JejakColors.Primary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -233,30 +221,7 @@ fun MainTeacherApp(
 
                             Spacer(modifier = Modifier.width(8.dp))
 
-                            Row(
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .border(1.dp, JejakColors.OutlineVariant, CircleShape)
-                                    .background(JejakColors.Surface)
-                                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Schedule,
-                                    contentDescription = null,
-                                    tint = JejakColors.Primary,
-                                    modifier = Modifier.size(13.5.dp)
-                                )
-                                Text(
-                                    text = nowWib.format(CLOCK_FMT),
-                                    fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = JejakColors.OnSurface,
-                                    style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
-                                    maxLines = 1
-                                )
-                            }
+                            TeacherWibClock()
                         }
 
                         Row(
@@ -299,8 +264,8 @@ fun MainTeacherApp(
                                         Text(
                                             text = sessionState.selectedClass?.displayLabel()
                                                 ?: "Belum ada kelas",
-                                            fontSize = 12.5.sp,
-                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.SemiBold,
                                             color = if (classMenuOpen) JejakColors.OnPrimaryContainer else JejakColors.OnSurface,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
@@ -309,7 +274,7 @@ fun MainTeacherApp(
                                         Spacer(modifier = Modifier.width(4.dp))
                                         Icon(
                                             imageVector = Icons.Rounded.ExpandMore,
-                                            contentDescription = "Pilih kelas",
+                                            contentDescription = null,
                                             modifier = Modifier
                                                 .size(16.dp)
                                                 .rotate(chevronAngle),
@@ -329,7 +294,7 @@ fun MainTeacherApp(
                                         Column(
                                             modifier = Modifier
                                                 .widthIn(min = 220.dp, max = maxPopupWidth)
-                                                .padding(horizontal = 6.dp, vertical = 4.dp),
+                                                .padding(8.dp),
                                             verticalArrangement = Arrangement.spacedBy(2.dp)
                                         ) {
                                             Text(
@@ -394,13 +359,7 @@ fun MainTeacherApp(
 
                             Spacer(modifier = Modifier.width(10.dp))
 
-                            Text(
-                                text = formatShortWibDate(nowWib),
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = JejakColors.OnSurfaceVariant,
-                                maxLines = 1
-                            )
+                            TeacherWibShortDate()
                         }
                     }
                     HorizontalDivider(thickness = 0.5.dp, color = JejakColors.CardHairline)
@@ -461,6 +420,7 @@ fun MainTeacherApp(
                         TeacherTab.AKUN -> SettingsScreen(
                             repository = repository,
                             teacher = teacher,
+                            selectedClassId = sessionState.selectedClass?.id.orEmpty(),
                             onSettingsSaved = onRefreshProfile,
                             onLogout = onLogout
                         )
@@ -475,4 +435,57 @@ fun MainTeacherApp(
         }
     }
     }
+}
+
+@Composable
+private fun rememberWibTime(): ZonedDateTime {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var nowWib by remember { mutableStateOf(ZonedDateTime.now(WIB_ZONE)) }
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                nowWib = ZonedDateTime.now(WIB_ZONE)
+                delay(1000L)
+            }
+        }
+    }
+    return nowWib
+}
+
+@Composable
+private fun TeacherWibClock() {
+    val nowWib = rememberWibTime()
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.Schedule,
+            contentDescription = null,
+            tint = JejakColors.OnSurfaceVariant,
+            modifier = Modifier.size(14.dp)
+        )
+        Text(
+            text = nowWib.format(CLOCK_FMT),
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
+            color = JejakColors.OnSurfaceVariant,
+            style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+private fun TeacherWibShortDate() {
+    val nowWib = rememberWibTime()
+    Text(
+        text = formatShortWibDate(nowWib),
+        fontSize = 12.sp,
+        fontWeight = FontWeight.Medium,
+        color = JejakColors.OnSurfaceVariant,
+        style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis
+    )
 }

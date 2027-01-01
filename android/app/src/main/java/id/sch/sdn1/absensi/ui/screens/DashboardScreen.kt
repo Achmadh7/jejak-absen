@@ -36,7 +36,6 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -45,6 +44,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -253,8 +253,9 @@ fun DashboardScreen(
                 OutlinedButton(
                     onClick = { showDatePicker = true },
                     shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, JejakColors.OutlineVariant),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-                    modifier = Modifier.height(44.dp)
+                    modifier = Modifier.height(48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.CalendarMonth,
@@ -262,7 +263,12 @@ fun DashboardScreen(
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text(dateStr, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        text = dateStr,
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
+                    )
                 }
 
                 Button(
@@ -274,12 +280,14 @@ fun DashboardScreen(
                     shape = CircleShape,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = JejakColors.Primary,
-                        contentColor = JejakColors.OnPrimary
+                        contentColor = JejakColors.OnPrimary,
+                        disabledContainerColor = JejakColors.DisabledBg,
+                        disabledContentColor = JejakColors.DisabledFg
                     ),
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .height(44.dp)
+                        .height(48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.EditNote,
@@ -293,25 +301,6 @@ fun DashboardScreen(
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
-                    )
-                }
-
-                IconButton(
-                    onClick = {
-                        loading = true
-                        refreshTick++
-                    },
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(JejakColors.SurfaceContainer)
-                        .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(14.dp))
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Refresh,
-                        contentDescription = "Segarkan",
-                        tint = JejakColors.OnSurface,
-                        modifier = Modifier.size(19.dp)
                     )
                 }
             }
@@ -340,28 +329,31 @@ fun DashboardScreen(
                             Text(
                                 text = "Kehadiran",
                                 fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.SemiBold,
                                 color = JejakColors.OnPrimaryContainer
                             )
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
                                 text = "${summary.presentPercentage}%",
                                 fontSize = 34.sp,
-                                fontWeight = FontWeight.ExtraBold,
+                                fontWeight = FontWeight.Bold,
                                 color = JejakColors.OnPrimaryContainer,
-                                lineHeight = 36.sp
+                                style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                                lineHeight = 38.sp
                             )
                             Text(
                                 text = "${summary.recordedCount} / ${summary.totalStudents} siswa",
-                                fontSize = 11.5.sp,
-                                color = JejakColors.OnPrimaryContainer.copy(alpha = 0.85f)
+                                fontSize = 12.sp,
+                                style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                                color = JejakColors.OnPrimaryContainer
                             )
                         }
                         Spacer(modifier = Modifier.height(10.dp))
                         Text(
                             text = "H ${summary.hadirCount} · S ${summary.sakitCount} · I ${summary.izinCount} · A ${summary.alpaCount}",
-                            fontSize = 10.5.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
+                            style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                             color = JejakColors.OnPrimaryContainer
                         )
                     }
@@ -377,17 +369,17 @@ fun DashboardScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f),
-                        shape = RoundedCornerShape(20.dp),
+                        shape = RoundedCornerShape(24.dp),
                         color = JejakColors.SurfaceContainer
                     ) {
                         Column(
-                            modifier = Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                             verticalArrangement = Arrangement.Center
                         ) {
                             Text(
                                 text = "Belum Tercatat",
-                                fontSize = 10.5.sp,
-                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
                                 color = JejakColors.OnSurfaceVariant
                             )
                             Row(
@@ -397,14 +389,15 @@ fun DashboardScreen(
                                 Text(
                                     text = "${summary.unrecordedCount}",
                                     fontSize = 22.sp,
-                                    fontWeight = FontWeight.ExtraBold,
+                                    fontWeight = FontWeight.Bold,
+                                    style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                     color = JejakColors.OnSurface
                                 )
                                 Text(
                                     text = "siswa",
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     color = JejakColors.OnSurfaceVariant,
-                                    modifier = Modifier.padding(bottom = 3.dp)
+                                    modifier = Modifier.padding(bottom = 2.dp)
                                 )
                             }
                         }
@@ -414,20 +407,35 @@ fun DashboardScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f)
-                            .clickable(enabled = hasPending) { leaveSheetOpen = true },
-                        shape = RoundedCornerShape(20.dp),
+                            .clip(RoundedCornerShape(24.dp))
+                            .clickable(enabled = isHomeroomClass) { leaveSheetOpen = true },
+                        shape = RoundedCornerShape(24.dp),
                         color = if (hasPending) JejakColors.WarningBg else JejakColors.SurfaceContainer
                     ) {
                         Column(
-                            modifier = Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                             verticalArrangement = Arrangement.Center
                         ) {
-                            Text(
-                                text = "Izin Pending",
-                                fontSize = 10.5.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (hasPending) JejakColors.WarningText else JejakColors.OnSurfaceVariant
-                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Izin Pending",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = if (hasPending) JejakColors.WarningText else JejakColors.OnSurfaceVariant
+                                )
+                                if (isHomeroomClass) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.ChevronRight,
+                                        contentDescription = null,
+                                        tint = if (hasPending) JejakColors.WarningText else JejakColors.OnSurfaceVariant,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            }
                             if (isHomeroomClass) {
                                 Row(
                                     verticalAlignment = Alignment.Bottom,
@@ -436,21 +444,22 @@ fun DashboardScreen(
                                     Text(
                                         text = "${pendingLeaves.size}",
                                         fontSize = 22.sp,
-                                        fontWeight = FontWeight.ExtraBold,
+                                        fontWeight = FontWeight.Bold,
+                                        style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                         color = if (hasPending) JejakColors.WarningText else JejakColors.OnSurface
                                     )
                                     Text(
                                         text = if (hasPending) "tinjau" else "pengajuan",
-                                        fontSize = 11.sp,
-                                        fontWeight = if (hasPending) FontWeight.Bold else FontWeight.Normal,
+                                        fontSize = 12.sp,
+                                        fontWeight = if (hasPending) FontWeight.SemiBold else FontWeight.Normal,
                                         color = if (hasPending) JejakColors.WarningText else JejakColors.OnSurfaceVariant,
-                                        modifier = Modifier.padding(bottom = 3.dp)
+                                        modifier = Modifier.padding(bottom = 2.dp)
                                     )
                                 }
                             } else {
                                 Text(
                                     text = "Khusus wali kelas",
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = JejakColors.OnSurfaceVariant
                                 )
@@ -579,17 +588,18 @@ fun DashboardScreen(
                                     Spacer(modifier = Modifier.height(2.dp))
                                     Text(
                                         text = stu.fullName.trim().substringBefore(" "),
-                                        fontSize = 11.5.sp,
-                                        lineHeight = 14.sp,
-                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 12.sp,
+                                        lineHeight = 16.sp,
+                                        fontWeight = FontWeight.SemiBold,
                                         color = JejakColors.OnSurface,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
                                         text = stu.nis,
-                                        fontSize = 10.sp,
-                                        lineHeight = 12.sp,
+                                        fontSize = 11.sp,
+                                        lineHeight = 14.sp,
+                                        style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                         color = JejakColors.OnSurfaceVariant,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -602,118 +612,100 @@ fun DashboardScreen(
             }
         }
 
+        item {
+            Row(
+                modifier = Modifier.padding(top = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = "Feed Hari Ini",
+                    fontSize = 14.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = JejakColors.OnSurface
+                )
+                StatusPillBadge("${recordedEntries.size}", JejakColors.OkContainer, JejakColors.OnOkContainer)
+            }
+        }
+
         if (recordedEntries.isEmpty()) {
             item {
-                Column(
-                    modifier = Modifier.padding(top = 4.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            text = "Feed Hari Ini",
-                            fontSize = 14.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = JejakColors.OnSurface
-                        )
-                        StatusPillBadge("${recordedEntries.size}", JejakColors.OkContainer, JejakColors.Ok)
-                    }
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(24.dp),
-                        color = JejakColors.SurfaceContainer
-                    ) {
-                        Text(
-                            text = "Belum ada catatan absensi untuk tanggal $dateStr.",
-                            fontSize = 12.5.sp,
-                            color = JejakColors.OnSurfaceVariant,
-                            modifier = Modifier.padding(16.dp)
-                        )
-                    }
-                }
-            }
-        } else {
-            item {
-                Row(
-                    modifier = Modifier.padding(top = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = "Feed Hari Ini",
-                        fontSize = 14.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = JejakColors.OnSurface
-                    )
-                    StatusPillBadge("${recordedEntries.size}", JejakColors.OkContainer, JejakColors.Ok)
-                }
-            }
-            items(recordedEntries, key = { it.first.id }) { (log, stu) ->
-                val timeText = TimeUtils.formatWibTime(log.recordedAt)
-
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(24.dp),
                     color = JejakColors.SurfaceContainer
                 ) {
-                    Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            InitialsAvatar(stu.fullName)
-                            Column(modifier = Modifier.weight(1f)) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Text(
-                                        text = stu.fullName,
-                                        fontSize = 13.5.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = JejakColors.OnSurface
-                                    )
-                                    if (!stu.mutationTag.isNullOrBlank()) {
-                                        StatusPillBadge(
-                                            stu.mutationTag,
-                                            JejakColors.WarningBg,
-                                            JejakColors.WarningText
-                                        )
-                                    }
-                                }
-                                Text(
-                                    text = "$timeText WIB · ${
-                                        if (log.inputMethod == "BARCODE_SCAN") "Scan Barcode" else "Input Manual"
-                                    }${if (!log.note.isNullOrBlank()) " · Ket: ${log.note}" else ""}",
-                                    fontSize = 11.5.sp,
-                                    color = JejakColors.OnSurfaceVariant
-                                )
-                            }
-                            AttendanceStatusBadge(log.status)
-                        }
+                    Text(
+                        text = "Belum ada catatan absensi untuk tanggal $dateStr.",
+                        fontSize = 13.sp,
+                        color = JejakColors.OnSurfaceVariant,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+            }
+        } else {
+            items(recordedEntries, key = { it.first.id }) { (log, stu) ->
+                val timeText = TimeUtils.formatWibTime(log.recordedAt)
+                val editable = stu.mutationTag.isNullOrBlank()
 
-                        if (stu.mutationTag.isNullOrBlank()) {
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(24.dp))
+                        .clickable(enabled = editable) {
+                            manualInitialStudent = stu
+                            manualSheetOpen = true
+                        },
+                    shape = RoundedCornerShape(24.dp),
+                    color = JejakColors.SurfaceContainer
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        InitialsAvatar(stu.fullName)
+                        Column(modifier = Modifier.weight(1f)) {
                             Row(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier.align(Alignment.End)
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                OutlinedButton(
-                                    onClick = {
-                                        manualInitialStudent = stu
-                                        manualSheetOpen = true
-                                    },
-                                    shape = CircleShape,
-                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                                    modifier = Modifier.height(32.dp)
-                                ) {
-                                    Text("Ubah", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    text = stu.fullName,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = JejakColors.OnSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false)
+                                )
+                                if (!stu.mutationTag.isNullOrBlank()) {
+                                    StatusPillBadge(
+                                        stu.mutationTag,
+                                        JejakColors.WarningBg,
+                                        JejakColors.WarningText
+                                    )
                                 }
                             }
+                            Text(
+                                text = "$timeText WIB · ${
+                                    if (log.inputMethod == "BARCODE_SCAN") "Scan Barcode" else "Input Manual"
+                                }${if (!log.note.isNullOrBlank()) " · Ket: ${log.note}" else ""}",
+                                fontSize = 12.sp,
+                                color = JejakColors.OnSurfaceVariant,
+                                style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        AttendanceStatusBadge(log.status)
+                        if (editable) {
+                            Icon(
+                                imageVector = Icons.Rounded.ChevronRight,
+                                contentDescription = "Ubah presensi",
+                                tint = JejakColors.OnSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
+                            )
                         }
                     }
                 }
@@ -852,8 +844,8 @@ fun StatusPillBadge(text: String, bg: Color, fg: Color) {
     ) {
         Text(
             text = text,
-            fontSize = 10.5.sp,
-            fontWeight = FontWeight.Bold,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
             color = fg
         )
     }
@@ -862,10 +854,10 @@ fun StatusPillBadge(text: String, bg: Color, fg: Color) {
 @Composable
 fun AttendanceStatusBadge(status: String) {
     val (bg, fg) = when (AttendanceLabels.normalizeStatusKey(status)) {
-        "H" -> JejakColors.OkContainer to JejakColors.Ok
-        "S" -> JejakColors.SickContainer to JejakColors.Sick
-        "I" -> JejakColors.PermitContainer to JejakColors.Permit
-        "A" -> JejakColors.AbsentContainer to JejakColors.Absent
+        "H" -> JejakColors.OkContainer to JejakColors.OnOkContainer
+        "S" -> JejakColors.SickContainer to JejakColors.OnSickContainer
+        "I" -> JejakColors.PermitContainer to JejakColors.OnPermitContainer
+        "A" -> JejakColors.AbsentContainer to JejakColors.OnAbsentContainer
         else -> JejakColors.Surface to JejakColors.OnSurfaceVariant
     }
     StatusPillBadge(AttendanceLabels.labelOf(status), bg, fg)
@@ -1248,6 +1240,8 @@ private fun ManualAttendanceBottomSheet(
                     )
                 }
             }
+
+            HorizontalDivider(color = JejakColors.OutlineVariant)
 
             Column(
                 modifier = Modifier

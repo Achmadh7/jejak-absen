@@ -32,12 +32,12 @@ export const APP_RELEASE: AppReleaseInfo = {
     `https://github.com/${GITHUB_REPO}/releases/download/v1.0.0/JejakAbsen-v1.0.0.apk`,
   releasesUrl: `https://github.com/${GITHUB_REPO}/releases/tag/v1.0.0`,
   changelog: [
-    "Guru kini dapat mengirim Info & Tugas kelas beserta tanggal tenggat langsung dari Dashboard.",
-    "Notifikasi pop-up kini muncul seketika saat ada presensi, status izin, pengumuman, atau tugas baru.",
-    "Tampilan halaman Akun guru diperbarui menjadi lebih rapi dan mudah digunakan.",
-    "Informasi pembaruan versi aplikasi kini tampil langsung di dalam aplikasi.",
-    "Perbaikan kestabilan agar aplikasi berjalan lancar di lebih banyak perangkat Android.",
-    "Ukuran aplikasi dibuat lebih ringan agar lebih cepat diunduh dan menghemat ruang penyimpanan.",
+    "Halaman masuk diperbarui dengan tampilan lebih sederhana, logo sekolah lebih besar, dan petunjuk reset kata sandi.",
+    "Tombol Segarkan Data dipindahkan ke tab Akun guru agar tombol Tanggal dan Catat Manual di Beranda lebih lega.",
+    "Ketuk langsung baris siswa di Beranda guru untuk mengubah presensi tanpa menekan tombol kecil.",
+    "Banner hasil scan lebih jelas terbaca di ruangan terang maupun mode gelap, dan hapus info kelas sekarang meminta konfirmasi dulu.",
+    "Catatan sesi di Beranda wali murid disatukan dalam satu kartu, tombol telepon dan salin nomor guru lebih besar, dan form izin punya penghitung karakter.",
+    "Tinggi kalender pilih tanggal tetap stabil saat ganti bulan, serta warna teks dan ukuran tombol di seluruh aplikasi dirapikan agar lebih nyaman dipakai.",
   ],
 };
 

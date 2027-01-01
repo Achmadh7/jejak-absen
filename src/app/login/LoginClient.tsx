@@ -1,17 +1,9 @@
 "use client";
 
-import {
-  Eye,
-  EyeOff,
-  Lock,
-  ShieldCheck,
-  Smartphone,
-  User,
-} from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import React, { useState } from "react";
-import { AdminLoginCardFan3D } from "@/components/AdminLoginCardFan3D";
 
 export function LoginClient({ isAndroidApp }: { isAndroidApp: boolean }) {
   const router = useRouter();
@@ -57,98 +49,58 @@ export function LoginClient({ isAndroidApp }: { isAndroidApp: boolean }) {
     }
   }
 
-  const accentWord = isAndroidApp ? "scan kartu." : "dipercaya.";
-
   return (
-    <div
-      className="min-h-screen flex items-center justify-center bg-[var(--md-surface)] p-3 text-[var(--md-on-surface)] sm:p-6"
-      style={{
-        backgroundImage: "radial-gradient(var(--coui-dot-grid) 1px, transparent 1px)",
-        backgroundSize: "22px 22px",
-      }}
-    >
-      <main className="grid w-full max-w-[1180px] overflow-hidden rounded-[24px] border border-[var(--coui-glass-border)] bg-[var(--md-surface-container)] shadow-[0_20px_48px_-22px_rgba(165,27,20,0.22),0_2px_6px_rgba(17,24,39,0.04)] lg:grid-cols-[1.06fr_1fr]">
-        <section className="relative flex flex-col justify-between gap-6 overflow-hidden bg-[#D4281F] px-6 py-7 text-white sm:px-11 sm:py-10 lg:px-12">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0"
-            style={{
-              backgroundImage:
-                "radial-gradient(rgba(255,255,255,0.16) 1px, transparent 1px)",
-              backgroundSize: "24px 24px",
-            }}
-          />
-
-          <div className="relative flex items-center gap-3">
-            <Image
-              src="/school-logo.png"
-              alt="Logo SDS KUSUMA BANGSA II"
-              width={48}
-              height={48}
-              priority
-              className="h-10 w-10 shrink-0 object-contain drop-shadow-sm sm:h-12 sm:w-12"
-            />
-            <div>
-              <strong className="block text-base font-semibold leading-tight tracking-tight text-white sm:text-lg">
-                Jejak Absen
-              </strong>
-              <small className="mt-0.5 block text-xs font-medium text-white/90">
-                SDS KUSUMA BANGSA II
-              </small>
+    <div className="flex min-h-screen items-center justify-center bg-[#F8F6F5] p-4 text-[#111827] sm:p-6">
+      <main className="grid w-full max-w-[920px] gap-4 md:grid-cols-[0.94fr_1.06fr] md:gap-6">
+        <section className="flex flex-col items-center justify-center rounded-[24px] border border-[#EAE5E3] bg-white px-8 py-10 text-center sm:px-10 sm:py-12">
+          <div className="flex h-[136px] w-[136px] items-center justify-center rounded-full border border-[#F9CFCB] bg-white p-2.5">
+            <div className="flex h-full w-full items-center justify-center rounded-full border border-[#FDECEA] bg-white p-1.5">
+              <Image
+                src="/school-logo.png"
+                alt="Logo SDS KUSUMA BANGSA II"
+                width={96}
+                height={96}
+                priority
+                className="h-24 w-24 object-contain"
+              />
             </div>
           </div>
 
-          <div className="relative space-y-2">
-            <h1 className="text-2xl font-semibold leading-tight tracking-tight text-white sm:text-4xl">
-              {isAndroidApp ? (
-                <>
-                  Absensi kelas, cukup dengan{" "}
-                  <em className="not-italic text-[#FECACA]">{accentWord}</em>
-                </>
-              ) : (
-                <>
-                  Kehadiran tertib, data yang{" "}
-                  <em className="not-italic text-[#FECACA]">{accentWord}</em>
-                </>
-              )}
-            </h1>
-
-            <p className="max-w-[40ch] text-sm leading-relaxed text-white/85">
-              {isAndroidApp
-                ? "Scan kartu siswa, catat siswa tidak masuk, dan pantau kehadiran kelas Anda langsung dari ponsel."
-                : "Satu tempat untuk memantau presensi seluruh rombel, aktivitas guru, dan laporan bulanan sekolah."}
-            </p>
-          </div>
-
-          <AdminLoginCardFan3D />
+          <h1 className="mt-5 text-3xl font-semibold tracking-tight text-[#111827] [text-wrap:balance]">
+            Jejak Absen
+          </h1>
+          <p className="mt-1.5 text-sm font-medium text-[#475569] [text-wrap:pretty]">
+            SDS Kusuma Bangsa II Tangerang
+          </p>
+          <p className="mt-4 max-w-[28ch] text-sm leading-relaxed text-[#475569] [text-wrap:pretty]">
+            {isAndroidApp
+              ? "Scan kartu siswa dan kelola kehadiran kelas langsung dari ponsel."
+              : "Ringkasan hadir, kelola kelas, dan ekspor laporan bulanan."}
+          </p>
         </section>
 
-        <section className="flex flex-col justify-center px-6 py-9 sm:px-12 lg:px-14 lg:py-12">
-          <div className="mx-auto w-full max-w-[430px]">
-            <span className="jh-eyebrow">
-              {isAndroidApp ? "Aplikasi Guru" : "Portal Admin"}
-            </span>
-            <h2 className="mt-2.5 text-[26px] font-bold leading-tight tracking-[-0.02em] text-[var(--jh-ink)]">
-              {isAndroidApp ? "Masuk sebagai guru" : "Masuk ke akun Anda"}
+        <section className="flex flex-col justify-center rounded-[24px] border border-[#EAE5E3] bg-white px-6 py-8 sm:px-10 sm:py-12">
+          <div className="mx-auto w-full max-w-[380px]">
+            <h2 className="text-2xl font-semibold tracking-tight text-[#111827] [text-wrap:balance]">
+              {isAndroidApp ? "Masuk guru" : "Masuk admin"}
             </h2>
-            <p className="mt-1.5 text-[12.5px] text-[var(--jh-muted)]">
+            <p className="mt-1.5 text-sm text-[#475569] [text-wrap:pretty]">
               {isAndroidApp
-                ? "Gunakan username guru dan kata sandi pribadi dari admin sekolah."
-                : "Gunakan username dan kata sandi administrator yang terdaftar."}
+                ? "Gunakan username dan kata sandi guru Anda."
+                : "Gunakan kredensial administrator Anda."}
             </p>
 
-            <form onSubmit={handleLogin} className="mt-6 space-y-4">
-              <div>
-                <label
-                  htmlFor="teacher-username"
-                  className="mb-1.5 block text-[11px] font-semibold tracking-wide text-[var(--jh-ink-2)]"
-                >
-                  {isAndroidApp ? "Username Guru" : "Username Admin"}
-                </label>
-                <div className="relative">
-                  <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--jh-muted-2)]" />
+            <form onSubmit={handleLogin} className="mt-6 space-y-5" noValidate>
+              <div className="overflow-hidden rounded-[16px] border border-[#EAE5E3] bg-[#F8F6F5] divide-y divide-[#EFEAE8]">
+                <div className="flex min-h-[76px] flex-col justify-center px-4 py-2 transition-colors duration-200 focus-within:bg-white focus-within:ring-2 focus-within:ring-inset focus-within:ring-[#D4281F]">
+                  <label
+                    htmlFor="login-username"
+                    className="block cursor-text text-xs font-semibold text-[#475569] pt-1"
+                  >
+                    {isAndroidApp ? "Username guru" : "Username admin"}
+                  </label>
                   <input
-                    id="teacher-username"
+                    id="login-username"
                     name="username"
                     type="text"
                     autoComplete="username"
@@ -160,34 +112,33 @@ export function LoginClient({ isAndroidApp }: { isAndroidApp: boolean }) {
                     onChange={(e) => setUsername(e.target.value)}
                     placeholder={
                       isAndroidApp
-                        ? "Masukkan username guru..."
-                        : "Masukkan username admin..."
+                        ? "Masukkan username guru"
+                        : "Masukkan username admin"
                     }
-                    className="jh-input pl-10"
+                    className="min-h-[44px] w-full bg-transparent text-sm font-normal text-[#111827] placeholder:font-normal placeholder:text-[#526071] focus:outline-none"
                   />
                 </div>
-              </div>
 
-              <div>
-                <label
-                  htmlFor="teacher-password"
-                  className="mb-1.5 block text-[11px] font-semibold tracking-wide text-[var(--jh-ink-2)]"
-                >
-                  Kata Sandi
-                </label>
-                <div className="relative">
-                  <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--jh-muted-2)]" />
-                  <input
-                    id="teacher-password"
-                    name="password"
-                    type={showPassword ? "text" : "password"}
-                    autoComplete="current-password"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Masukkan kata sandi..."
-                    className="jh-input pl-10 pr-12"
-                  />
+                <div className="flex min-h-[76px] items-center justify-between gap-2 px-4 py-2 transition-colors duration-200 focus-within:bg-white focus-within:ring-2 focus-within:ring-inset focus-within:ring-[#D4281F]">
+                  <div className="min-w-0 flex-1">
+                    <label
+                      htmlFor="login-password"
+                      className="block cursor-text text-xs font-semibold text-[#475569] pt-1"
+                    >
+                      Kata sandi
+                    </label>
+                    <input
+                      id="login-password"
+                      name="password"
+                      type={showPassword ? "text" : "password"}
+                      autoComplete="current-password"
+                      required
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Masukkan kata sandi"
+                      className="min-h-[44px] w-full bg-transparent text-sm font-normal text-[#111827] placeholder:font-normal placeholder:text-[#526071] focus:outline-none"
+                    />
+                  </div>
                   <button
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
@@ -196,12 +147,12 @@ export function LoginClient({ isAndroidApp }: { isAndroidApp: boolean }) {
                         ? "Sembunyikan kata sandi"
                         : "Tampilkan kata sandi"
                     }
-                    className="absolute right-1 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-lg text-[var(--jh-muted-2)] hover:bg-[var(--jh-canvas)]"
+                    className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full text-[#475569] transition-colors duration-200 hover:bg-[#EFEAE8] hover:text-[#111827] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-[#D4281F]"
                   >
                     {showPassword ? (
-                      <EyeOff className="h-4 w-4" />
+                      <EyeOff className="h-[18px] w-[18px]" aria-hidden="true" />
                     ) : (
-                      <Eye className="h-4 w-4" />
+                      <Eye className="h-[18px] w-[18px]" aria-hidden="true" />
                     )}
                   </button>
                 </div>
@@ -210,7 +161,7 @@ export function LoginClient({ isAndroidApp }: { isAndroidApp: boolean }) {
               {loginError && (
                 <div
                   role="alert"
-                  className="rounded-xl border border-[var(--jh-danger-line)] bg-[var(--jh-danger-bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--jh-danger-fg)]"
+                  className="rounded-xl border border-[#EBC7CC] bg-[#FEE2E2] px-4 py-3 text-xs font-medium text-[#991B1B]"
                 >
                   {loginError}
                 </div>
@@ -219,49 +170,15 @@ export function LoginClient({ isAndroidApp }: { isAndroidApp: boolean }) {
               <button
                 type="submit"
                 disabled={submitting}
-                className="jh-btn jh-btn-primary min-h-[46px] w-full text-[13.5px]"
+                className="flex min-h-[48px] w-full cursor-pointer items-center justify-center rounded-full bg-[#D4281F] px-4 py-3 text-sm font-semibold text-white transition-[background-color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-[#BE231B] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4281F]"
               >
                 {submitting
-                  ? "Memverifikasi Akun..."
+                  ? "Memverifikasi akun..."
                   : isAndroidApp
-                    ? "Masuk ke Aplikasi Guru"
-                    : "Masuk ke Portal Admin"}
+                    ? "Masuk ke aplikasi guru"
+                    : "Masuk ke portal admin"}
               </button>
             </form>
-
-            <div className="my-5 flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--jh-muted-2)]">
-              <span className="h-px flex-1 bg-[var(--jh-line)]" />
-              atau
-              <span className="h-px flex-1 bg-[var(--jh-line)]" />
-            </div>
-
-            <div className="flex items-start gap-2.5 rounded-[14px] border border-[var(--jh-line)] bg-[#F5F6F8] px-3 py-3 text-[11.5px] leading-relaxed text-[var(--jh-muted)]">
-              {isAndroidApp ? (
-                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--jh-brand)]" />
-              ) : (
-                <Smartphone className="mt-0.5 h-4 w-4 shrink-0 text-[var(--jh-brand)]" />
-              )}
-              <div>
-                {isAndroidApp ? (
-                  <>
-                    Setelah masuk, segera ganti kata sandi awal melalui menu{" "}
-                    <strong className="font-semibold text-[var(--jh-ink)]">
-                      Setelan
-                    </strong>{" "}
-                    agar akun pribadi Anda tetap aman.
-                  </>
-                ) : (
-                  <>
-                    Guru? Gunakan aplikasi Android{" "}
-                    <strong className="font-semibold text-[var(--jh-ink)]">
-                      Jejak Absen
-                    </strong>{" "}
-                    untuk memindai kartu siswa. Akun guru tidak dapat masuk ke
-                    portal ini.
-                  </>
-                )}
-              </div>
-            </div>
           </div>
         </section>
       </main>

@@ -48,7 +48,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Button
@@ -105,16 +108,23 @@ import id.sch.sdn1.absensi.data.model.TeacherClass
 import id.sch.sdn1.absensi.data.model.TeacherProfile
 import id.sch.sdn1.absensi.data.repository.AttendanceRepository
 import id.sch.sdn1.absensi.data.repository.RepoResult
-import id.sch.sdn1.absensi.ui.components.LoginHero3D
 import id.sch.sdn1.absensi.ui.theme.InterFontFamily
 import id.sch.sdn1.absensi.ui.theme.JejakColors
 import id.sch.sdn1.absensi.ui.theme.couiScreenTransition
 import io.github.suqi8.coui.kmp.basic.Checkbox as CouiCheckbox
 import io.github.suqi8.coui.kmp.basic.SegmentButton
+import io.github.suqi8.coui.kmp.layout.DialogButtonBar
+import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
+import io.github.suqi8.coui.kmp.overlay.OverlayDialog
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private val A02CanvasColor = Color(0xFFF8F6F5)
+private val BentoBorderColor = Color(0xFFEAE5E3)
+private val BentoDividerColor = Color(0xFFEFEAE8)
+private val BentoRingOuterColor = Color(0xFFF9CFCB)
+private val BentoRingInnerColor = Color(0xFFFDECEA)
+private val BentoPlaceholderColor = Color(0xFF526071)
 private val FormCanvasColor: Color get() = JejakColors.Surface
 private val SubtleLineColor: Color get() = JejakColors.OutlineVariant
 private val LabelTextColor: Color get() = JejakColors.OnSurfaceVariantStrong
@@ -187,6 +197,7 @@ fun LoginScreen(
     var parentWaNumber by remember { mutableStateOf("") }
 
     var loading by remember { mutableStateOf(false) }
+    var forgotPwOpen by remember { mutableStateOf(false) }
     var errorMsg by remember(initialBannerError) { mutableStateOf(initialBannerError) }
 
     BackHandler(enabled = selectedRole != LoginPortalRole.NONE) {
@@ -437,75 +448,75 @@ fun LoginScreen(
                                 .heightIn(min = maxHeight)
                                 .statusBarsPadding()
                                 .navigationBarsPadding()
-                                .padding(horizontal = 24.dp)
-                                .padding(top = 24.dp, bottom = 52.dp),
+                                .padding(horizontal = 24.dp, vertical = 24.dp),
                             verticalArrangement = Arrangement.Center,
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            LoginHero3D(compact = false)
+                            SchoolLogoMedallion(
+                                outerSize = 112.dp,
+                                innerPadding = 8.dp,
+                                logoPadding = 6.dp
+                            )
 
-                            Spacer(modifier = Modifier.height(14.dp))
+                            Spacer(modifier = Modifier.height(16.dp))
 
                             Text(
-                                text = "SDS KUSUMA BANGSA II",
-                                fontSize = 20.sp,
+                                text = "Jejak Absen",
+                                fontSize = 26.sp,
+                                lineHeight = 32.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = JejakColors.OnSurface,
                                 textAlign = TextAlign.Center
                             )
 
-                            Spacer(modifier = Modifier.height(28.dp))
+                            Spacer(modifier = Modifier.height(4.dp))
+
+                            Text(
+                                text = "SDS Kusuma Bangsa II Tangerang",
+                                fontSize = 13.5.sp,
+                                lineHeight = 20.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = JejakColors.OnSurfaceVariantStrong,
+                                textAlign = TextAlign.Center
+                            )
+
+                            Spacer(modifier = Modifier.height(24.dp))
 
                             if (!errorMsg.isNullOrBlank()) {
                                 ErrorBanner(message = errorMsg!!)
                                 Spacer(modifier = Modifier.height(14.dp))
                             }
 
-                            Button(
-                                onClick = {
-                                    selectedRole = LoginPortalRole.TEACHER
-                                    isRegisterMode = false
-                                    errorMsg = null
-                                },
-                                shape = CircleShape,
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = JejakColors.Primary,
-                                    contentColor = JejakColors.OnPrimary
-                                ),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(52.dp)
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(24.dp),
+                                color = Color.White,
+                                border = BorderStroke(1.dp, BentoBorderColor),
+                                tonalElevation = 0.dp
                             ) {
-                                Text(
-                                    text = "Masuk sebagai Guru",
-                                    fontSize = 14.5.sp,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            }
-
-                            Spacer(modifier = Modifier.height(12.dp))
-
-                            OutlinedButton(
-                                onClick = {
-                                    selectedRole = LoginPortalRole.PARENT
-                                    isRegisterMode = false
-                                    errorMsg = null
-                                },
-                                shape = CircleShape,
-                                border = BorderStroke(1.dp, JejakColors.Primary),
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    containerColor = Color.White,
-                                    contentColor = JejakColors.OnPrimaryContainer
-                                ),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(52.dp)
-                            ) {
-                                Text(
-                                    text = "Masuk sebagai Wali Murid",
-                                    fontSize = 14.5.sp,
-                                    fontWeight = FontWeight.SemiBold
-                                )
+                                Column(modifier = Modifier.fillMaxWidth()) {
+                                    RoleChoiceRow(
+                                        icon = Icons.Rounded.QrCodeScanner,
+                                        title = "Masuk Guru",
+                                        subtitle = "Scan kartu dan presensi kelas",
+                                        onClick = {
+                                            selectedRole = LoginPortalRole.TEACHER
+                                            isRegisterMode = false
+                                            errorMsg = null
+                                        }
+                                    )
+                                    HorizontalDivider(color = BentoDividerColor, thickness = 1.dp)
+                                    RoleChoiceRow(
+                                        icon = Icons.Rounded.Person,
+                                        title = "Masuk Wali Murid",
+                                        subtitle = "Cek hadir dan ajukan izin anak",
+                                        onClick = {
+                                            selectedRole = LoginPortalRole.PARENT
+                                            isRegisterMode = false
+                                            errorMsg = null
+                                        }
+                                    )
+                                }
                             }
                         }
                     }
@@ -522,9 +533,7 @@ fun LoginScreen(
                             .imePadding()
                             .verticalScroll(scrollState)
                     ) {
-                        LightStepTopBar(
-                            backLabel = "Kembali",
-                            badgeLabel = if (isParent) "Wali Murid" else "Guru",
+                        BentoLoginTopBar(
                             onBack = {
                                 selectedRole = LoginPortalRole.NONE
                                 isRegisterMode = false
@@ -536,25 +545,44 @@ fun LoginScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 24.dp)
-                                .padding(top = 6.dp, bottom = 24.dp),
-                            verticalArrangement = Arrangement.spacedBy(14.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
+                                .padding(top = 12.dp, bottom = 24.dp),
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
                             AnimatedVisibility(
                                 visible = !isImeVisible,
                                 enter = expandVertically() + fadeIn(),
                                 exit = shrinkVertically() + fadeOut()
                             ) {
-                                LoginHero3D(compact = true)
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                                ) {
+                                    SchoolLogoMedallion(
+                                        outerSize = 68.dp,
+                                        innerPadding = 5.dp,
+                                        logoPadding = 4.dp
+                                    )
+                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(
+                                            text = if (isParent) "Masuk Wali Murid" else "Masuk Guru",
+                                            fontSize = 24.sp,
+                                            lineHeight = 30.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = JejakColors.OnSurface
+                                        )
+                                        Text(
+                                            text = "SDS Kusuma Bangsa II",
+                                            fontSize = 13.sp,
+                                            lineHeight = 18.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            color = JejakColors.OnSurfaceVariantStrong
+                                        )
+                                    }
+                                }
                             }
-
-                            Text(
-                                text = if (isParent) "Masuk Wali Murid" else "Masuk Guru",
-                                fontSize = 20.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = JejakColors.OnSurface,
-                                textAlign = TextAlign.Center
-                            )
 
                             if (!errorMsg.isNullOrBlank()) {
                                 ErrorBanner(message = errorMsg!!)
@@ -563,26 +591,24 @@ fun LoginScreen(
                             Surface(
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(24.dp),
-                                color = JejakColors.SurfaceContainer
+                                color = Color.White,
+                                border = BorderStroke(1.dp, BentoBorderColor),
+                                tonalElevation = 0.dp
                             ) {
-                                Column(
-                                    modifier = Modifier.padding(16.dp),
-                                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                                ) {
-                                    LabeledField(
+                                Column(modifier = Modifier.fillMaxWidth()) {
+                                    GroupedAuthField(
                                         label = "Username atau Email",
                                         value = username,
                                         onValueChange = { username = it },
                                         placeholder = "Masukkan username atau email",
-                                        surfaceColor = FormCanvasColor,
                                         imeAction = ImeAction.Next
                                     )
-                                    LabeledField(
+                                    HorizontalDivider(color = BentoDividerColor, thickness = 1.dp)
+                                    GroupedAuthField(
                                         label = "Kata Sandi",
                                         value = password,
                                         onValueChange = { password = it },
                                         placeholder = "Masukkan kata sandi",
-                                        surfaceColor = FormCanvasColor,
                                         keyboardType = KeyboardType.Password,
                                         imeAction = ImeAction.Done,
                                         onDone = { submitLogin() },
@@ -596,15 +622,16 @@ fun LoginScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 2.dp),
+                                    .padding(horizontal = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Row(
                                     modifier = Modifier
+                                        .heightIn(min = 44.dp)
                                         .clip(RoundedCornerShape(10.dp))
                                         .clickable(role = Role.Checkbox) { keepLoggedIn = !keepLoggedIn }
-                                        .padding(end = 8.dp),
+                                        .padding(vertical = 4.dp, horizontal = 2.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     CouiCheckbox(
@@ -614,34 +641,67 @@ fun LoginScreen(
                                     )
                                     Text(
                                         text = "Tetap login",
-                                        fontSize = 12.5.sp,
-                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Medium,
                                         color = LabelTextColor
                                     )
                                 }
-                                Text(
-                                    text = "Lupa sandi? Hubungi Admin",
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = JejakColors.Primary,
-                                    textAlign = TextAlign.End
-                                )
+                                Box(
+                                    modifier = Modifier
+                                        .heightIn(min = 44.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .clickable { forgotPwOpen = true }
+                                        .padding(horizontal = 6.dp),
+                                    contentAlignment = Alignment.CenterEnd
+                                ) {
+                                    Text(
+                                        text = "Lupa sandi?",
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = JejakColors.OnPrimaryContainer,
+                                        textAlign = TextAlign.End
+                                    )
+                                }
                             }
 
-                            PrimaryAuthButton(
-                                label = "Masuk Sekarang",
-                                loading = loading,
-                                onClick = { submitLogin() }
-                            )
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 4.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                PrimaryAuthButton(
+                                    label = "Masuk Sekarang",
+                                    loading = loading,
+                                    onClick = { submitLogin() }
+                                )
 
-                            ModeSwitchLink(
-                                prefix = if (isParent) "Belum aktivasi akun? " else "Belum punya akun guru? ",
-                                actionLabel = if (isParent) "Aktivasi Wali" else "Daftar",
-                                onClick = {
-                                    isRegisterMode = true
-                                    errorMsg = null
+                                Button(
+                                    onClick = {
+                                        isRegisterMode = true
+                                        errorMsg = null
+                                    },
+                                    enabled = !loading,
+                                    shape = CircleShape,
+                                    elevation = ButtonDefaults.buttonElevation(
+                                        defaultElevation = 0.dp,
+                                        pressedElevation = 0.dp
+                                    ),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = JejakColors.PrimaryContainer,
+                                        contentColor = JejakColors.OnPrimaryContainer
+                                    ),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(50.dp)
+                                ) {
+                                    Text(
+                                        text = if (isParent) "Aktivasi Akun Wali" else "Daftar Akun Guru",
+                                        fontSize = 14.5.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
                                 }
-                            )
+                            }
                         }
                     }
                 }
@@ -657,9 +717,7 @@ fun LoginScreen(
                             .imePadding()
                             .verticalScroll(scrollState)
                     ) {
-                        LightStepTopBar(
-                            backLabel = "Kembali",
-                            badgeLabel = if (isParent) "Akun Wali" else "Akun Guru",
+                        BentoLoginTopBar(
                             onBack = {
                                 isRegisterMode = false
                                 errorMsg = null
@@ -668,14 +726,14 @@ fun LoginScreen(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 20.dp)
-                                .padding(top = 4.dp, bottom = 18.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                                .padding(horizontal = 24.dp)
+                                .padding(top = 4.dp, bottom = 24.dp),
+                            verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
-                            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(
                                     text = if (isParent) "Aktivasi Wali Murid" else "Buat Akun Guru",
-                                    fontSize = 22.sp,
+                                    fontSize = 24.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = JejakColors.OnSurface
                                 )
@@ -738,32 +796,27 @@ fun LoginScreen(
                                     keyboardType = KeyboardType.Email,
                                     imeAction = ImeAction.Next
                                 )
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    LabeledField(
-                                        label = "Username",
-                                        value = username,
-                                        onValueChange = { username = it },
-                                        placeholder = "Min 4 karakter",
-                                        modifier = Modifier.weight(1f),
-                                        imeAction = ImeAction.Next
-                                    )
-                                    LabeledField(
-                                        label = "Kata Sandi",
-                                        value = password,
-                                        onValueChange = { password = it },
-                                        placeholder = "Min 6 karakter",
-                                        modifier = Modifier.weight(1f),
-                                        keyboardType = KeyboardType.Password,
-                                        imeAction = ImeAction.Done,
-                                        onDone = { submitParentRegister() },
-                                        isPassword = true,
-                                        showPassword = showPassword,
-                                        onTogglePassword = { showPassword = !showPassword }
-                                    )
-                                }
+                                LabeledField(
+                                    label = "Username",
+                                    value = username,
+                                    onValueChange = { username = it },
+                                    placeholder = "Min 4 karakter",
+                                    surfaceColor = A02CanvasColor,
+                                    imeAction = ImeAction.Next
+                                )
+                                LabeledField(
+                                    label = "Kata Sandi",
+                                    value = password,
+                                    onValueChange = { password = it },
+                                    placeholder = "Min 6 karakter",
+                                    surfaceColor = A02CanvasColor,
+                                    keyboardType = KeyboardType.Password,
+                                    imeAction = ImeAction.Done,
+                                    onDone = { submitParentRegister() },
+                                    isPassword = true,
+                                    showPassword = showPassword,
+                                    onTogglePassword = { showPassword = !showPassword }
+                                )
                             }
                         } else {
                             FormGroupCard(title = "Data & Akun Guru") {
@@ -782,31 +835,26 @@ fun LoginScreen(
                                     keyboardType = KeyboardType.Email,
                                     imeAction = ImeAction.Next
                                 )
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    LabeledField(
-                                        label = "Username",
-                                        value = username,
-                                        onValueChange = { username = it },
-                                        placeholder = "Min 4 karakter",
-                                        modifier = Modifier.weight(1f),
-                                        imeAction = ImeAction.Next
-                                    )
-                                    LabeledField(
-                                        label = "Kata Sandi",
-                                        value = password,
-                                        onValueChange = { password = it },
-                                        placeholder = "Min 6 karakter",
-                                        modifier = Modifier.weight(1f),
-                                        keyboardType = KeyboardType.Password,
-                                        imeAction = ImeAction.Next,
-                                        isPassword = true,
-                                        showPassword = showPassword,
-                                        onTogglePassword = { showPassword = !showPassword }
-                                    )
-                                }
+                                LabeledField(
+                                    label = "Username",
+                                    value = username,
+                                    onValueChange = { username = it },
+                                    placeholder = "Min 4 karakter",
+                                    surfaceColor = A02CanvasColor,
+                                    imeAction = ImeAction.Next
+                                )
+                                LabeledField(
+                                    label = "Kata Sandi",
+                                    value = password,
+                                    onValueChange = { password = it },
+                                    placeholder = "Min 6 karakter",
+                                    surfaceColor = A02CanvasColor,
+                                    keyboardType = KeyboardType.Password,
+                                    imeAction = ImeAction.Next,
+                                    isPassword = true,
+                                    showPassword = showPassword,
+                                    onTogglePassword = { showPassword = !showPassword }
+                                )
                                 LabeledField(
                                     label = "Kode Sekolah (dari Admin)",
                                     value = registrationCode,
@@ -831,9 +879,9 @@ fun LoginScreen(
                                     if (roleCategory == "BOTH") {
                                         Text(
                                             text = "Wali Kelas",
-                                            fontSize = 11.5.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = JejakColors.Primary
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = JejakColors.OnPrimaryContainer
                                         )
                                     }
                                     LabeledField(
@@ -844,13 +892,14 @@ fun LoginScreen(
                                             homeroomGrade = inferGradeFromClassName(next, homeroomGrade)
                                         },
                                         placeholder = "Contoh: 4A",
+                                        surfaceColor = A02CanvasColor,
                                         imeAction = ImeAction.Next
                                     )
-                                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                         Text(
-                                            text = "Tingkat Kelas (1–6)",
-                                            fontSize = 11.5.sp,
-                                            fontWeight = FontWeight.Bold,
+                                            text = "Tingkat Kelas (1 sampai 6)",
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.SemiBold,
                                             color = LabelTextColor
                                         )
                                         GradeSelectorRow(
@@ -861,26 +910,24 @@ fun LoginScreen(
                                 }
 
                                 if (roleCategory == "BOTH") {
-                                    HorizontalDivider(color = SubtleLineColor)
+                                    HorizontalDivider(color = BentoDividerColor)
                                 }
 
                                 if (roleCategory == "SUBJECT" || roleCategory == "BOTH") {
                                     Text(
                                         text = "Kelas Guru Bidang",
-                                        fontSize = 11.5.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = JejakColors.Primary
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = JejakColors.OnPrimaryContainer
                                     )
 
                                     subjectDrafts.forEachIndexed { idx, draft ->
+                                        if (idx > 0) {
+                                            HorizontalDivider(color = BentoDividerColor)
+                                        }
                                         Column(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .clip(RoundedCornerShape(16.dp))
-                                                .background(FormCanvasColor)
-                                                .border(1.dp, SubtleLineColor, RoundedCornerShape(16.dp))
-                                                .padding(10.dp),
-                                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalArrangement = Arrangement.spacedBy(10.dp)
                                         ) {
                                             Row(
                                                 modifier = Modifier.fillMaxWidth(),
@@ -889,27 +936,27 @@ fun LoginScreen(
                                             ) {
                                                 Text(
                                                     text = "Kelas Bidang #${idx + 1}",
-                                                    fontSize = 11.sp,
-                                                    fontWeight = FontWeight.Bold,
+                                                    fontSize = 12.sp,
+                                                    fontWeight = FontWeight.SemiBold,
                                                     color = SectionTitleColor
                                                 )
                                                 if (subjectDrafts.size > 1) {
                                                     IconButton(
                                                         onClick = { subjectDrafts.removeAt(idx) },
-                                                        modifier = Modifier.size(28.dp)
+                                                        modifier = Modifier.size(44.dp)
                                                     ) {
                                                         Icon(
                                                             Icons.Rounded.DeleteOutline,
                                                             contentDescription = "Hapus baris",
                                                             tint = JejakColors.Error,
-                                                            modifier = Modifier.size(16.dp)
+                                                            modifier = Modifier.size(18.dp)
                                                         )
                                                     }
                                                 }
                                             }
                                             Row(
                                                 modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                horizontalArrangement = Arrangement.spacedBy(10.dp)
                                             ) {
                                                 LabeledField(
                                                     label = "Mata Pelajaran",
@@ -919,7 +966,7 @@ fun LoginScreen(
                                                     },
                                                     placeholder = "PJOK",
                                                     modifier = Modifier.weight(1.2f),
-                                                    surfaceColor = Color.White,
+                                                    surfaceColor = A02CanvasColor,
                                                     imeAction = ImeAction.Next
                                                 )
                                                 LabeledField(
@@ -933,7 +980,7 @@ fun LoginScreen(
                                                     },
                                                     placeholder = "4A",
                                                     modifier = Modifier.weight(0.8f),
-                                                    surfaceColor = Color.White,
+                                                    surfaceColor = A02CanvasColor,
                                                     imeAction = ImeAction.Next
                                                 )
                                             }
@@ -950,22 +997,22 @@ fun LoginScreen(
                                             subjectDrafts.add(SubjectClassDraft(subjectName = lastSubject))
                                         },
                                         shape = CircleShape,
-                                        border = androidx.compose.foundation.BorderStroke(1.dp, SubtleLineColor),
+                                        border = BorderStroke(1.dp, BentoBorderColor),
                                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
                                         modifier = Modifier.height(44.dp)
                                     ) {
                                         Icon(
                                             Icons.Rounded.Add,
                                             contentDescription = null,
-                                            tint = JejakColors.Primary,
-                                            modifier = Modifier.size(15.dp)
+                                            tint = JejakColors.OnPrimaryContainer,
+                                            modifier = Modifier.size(16.dp)
                                         )
-                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Spacer(modifier = Modifier.width(6.dp))
                                         Text(
                                             "Tambah Kelas Bidang",
-                                            fontSize = 11.5.sp,
+                                            fontSize = 12.sp,
                                             fontWeight = FontWeight.SemiBold,
-                                            color = JejakColors.Primary
+                                            color = JejakColors.OnPrimaryContainer
                                         )
                                     }
                                 }
@@ -1015,21 +1062,265 @@ fun LoginScreen(
                         painter = painterResource(id = R.drawable.school_logo),
                         contentDescription = "Logo SDS KUSUMA BANGSA II",
                         contentScale = ContentScale.Fit,
-                        modifier = Modifier.size(92.dp)
+                        modifier = Modifier.size(104.dp)
                     )
                     Text(
                         text = "Jejak Absen",
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.Bold,
                         color = JejakColors.OnSurface
                     )
                     Text(
-                        text = "SDS KUSUMA BANGSA II",
-                        fontSize = 12.sp,
+                        text = "SDS Kusuma Bangsa II Tangerang",
+                        fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = JejakColors.Primary
+                        color = JejakColors.OnPrimaryContainer
                     )
                 }
+            }
+        }
+
+        OverlayDialog(
+            show = forgotPwOpen,
+            title = "Reset Kata Sandi",
+            summary = "Hubungi admin sekolah SDS Kusuma Bangsa II untuk mereset kata sandi akun Anda.",
+            onDismissRequest = { forgotPwOpen = false }
+        ) {
+            DialogButtonBar(
+                modifier = Modifier.padding(horizontal = 24.dp),
+                negative = null,
+                positive = DialogButtonBarAction(
+                    text = "Mengerti",
+                    recommended = true,
+                    onClick = { forgotPwOpen = false }
+                )
+            )
+        }
+    }
+}
+
+@Composable
+private fun SchoolLogoMedallion(
+    outerSize: androidx.compose.ui.unit.Dp,
+    innerPadding: androidx.compose.ui.unit.Dp,
+    logoPadding: androidx.compose.ui.unit.Dp,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .size(outerSize)
+            .clip(CircleShape)
+            .background(Color.White)
+            .border(1.dp, BentoRingOuterColor, CircleShape)
+            .padding(innerPadding),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .clip(CircleShape)
+                .background(Color.White)
+                .border(1.dp, BentoRingInnerColor, CircleShape)
+                .padding(logoPadding),
+            contentAlignment = Alignment.Center
+        ) {
+            Image(
+                painter = painterResource(id = R.drawable.school_logo),
+                contentDescription = "Logo SDS KUSUMA BANGSA II",
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+    }
+}
+
+@Composable
+private fun RoleChoiceRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 76.dp)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .clip(CircleShape)
+                .background(JejakColors.PrimaryContainer),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = JejakColors.OnPrimaryContainer,
+                modifier = Modifier.size(21.dp)
+            )
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = title,
+                fontSize = 16.sp,
+                lineHeight = 22.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = JejakColors.OnSurface
+            )
+            Text(
+                text = subtitle,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+                color = JejakColors.OnSurfaceVariantStrong,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Icon(
+            imageVector = Icons.Rounded.ChevronRight,
+            contentDescription = null,
+            tint = JejakColors.OnSurfaceVariantStrong,
+            modifier = Modifier.size(20.dp)
+        )
+    }
+}
+
+@Composable
+private fun BentoLoginTopBar(
+    onBack: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Start
+    ) {
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .clip(CircleShape)
+                .background(Color.White)
+                .border(1.dp, BentoBorderColor, CircleShape)
+                .clickable(onClick = onBack),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                contentDescription = "Kembali",
+                tint = JejakColors.OnSurface,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun GroupedAuthField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    keyboardType: KeyboardType = KeyboardType.Text,
+    imeAction: ImeAction = ImeAction.Next,
+    onDone: (() -> Unit)? = null,
+    isPassword: Boolean = false,
+    showPassword: Boolean = false,
+    onTogglePassword: (() -> Unit)? = null
+) {
+    var isFocused by remember { mutableStateOf(false) }
+    val rowBg = if (isFocused) Color(0xFFFCFAF9) else Color.White
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 74.dp)
+            .background(rowBg)
+            .padding(start = 16.dp, end = if (isPassword) 6.dp else 16.dp, top = 12.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text(
+                text = label,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = if (isFocused) JejakColors.OnPrimaryContainer else BentoPlaceholderColor
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 24.dp),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                if (value.isEmpty()) {
+                    Text(
+                        text = placeholder,
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp,
+                        fontWeight = FontWeight.Normal,
+                        fontFamily = InterFontFamily,
+                        color = BentoPlaceholderColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                BasicTextField(
+                    value = value,
+                    onValueChange = onValueChange,
+                    singleLine = true,
+                    textStyle = TextStyle(
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp,
+                        fontWeight = FontWeight.Normal,
+                        fontFamily = InterFontFamily,
+                        color = JejakColors.OnSurface
+                    ),
+                    cursorBrush = SolidColor(JejakColors.Primary),
+                    visualTransformation = if (isPassword && !showPassword) {
+                        PasswordVisualTransformation()
+                    } else {
+                        VisualTransformation.None
+                    },
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = keyboardType,
+                        imeAction = imeAction
+                    ),
+                    keyboardActions = KeyboardActions(
+                        onDone = { onDone?.invoke() }
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onFocusChanged { isFocused = it.isFocused }
+                )
+            }
+        }
+        if (isPassword && onTogglePassword != null) {
+            IconButton(
+                onClick = onTogglePassword,
+                modifier = Modifier.size(44.dp)
+            ) {
+                Icon(
+                    imageVector = if (showPassword) {
+                        Icons.Rounded.VisibilityOff
+                    } else {
+                        Icons.Rounded.Visibility
+                    },
+                    contentDescription = if (showPassword) "Sembunyikan sandi" else "Tampilkan sandi",
+                    tint = BentoPlaceholderColor,
+                    modifier = Modifier.size(20.dp)
+                )
             }
         }
     }
@@ -1146,7 +1437,7 @@ private fun ModeSwitchLink(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp),
+            .heightIn(min = 44.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -1155,16 +1446,21 @@ private fun ModeSwitchLink(
             fontSize = 13.sp,
             color = SectionTitleColor
         )
-        Text(
-            text = actionLabel,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Bold,
-            color = JejakColors.Primary,
+        Box(
             modifier = Modifier
-                .clip(RoundedCornerShape(6.dp))
+                .heightIn(min = 44.dp)
+                .clip(RoundedCornerShape(8.dp))
                 .clickable(onClick = onClick)
-                .padding(horizontal = 4.dp, vertical = 2.dp)
-        )
+                .padding(horizontal = 6.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = actionLabel,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = JejakColors.OnPrimaryContainer
+            )
+        }
     }
 }
 
@@ -1176,18 +1472,19 @@ private fun FormGroupCard(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        color = JejakColors.SurfaceContainer,
+        color = Color.White,
+        border = BorderStroke(1.dp, BentoBorderColor),
         tonalElevation = 0.dp
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
                 text = title,
                 fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = SectionTitleColor
+                fontWeight = FontWeight.SemiBold,
+                color = BentoPlaceholderColor
             )
             content()
         }
@@ -1201,7 +1498,7 @@ private fun LabeledField(
     onValueChange: (String) -> Unit,
     placeholder: String,
     modifier: Modifier = Modifier,
-    surfaceColor: Color = JejakColors.Surface,
+    surfaceColor: Color = A02CanvasColor,
     keyboardType: KeyboardType = KeyboardType.Text,
     imeAction: ImeAction = ImeAction.Next,
     onDone: (() -> Unit)? = null,
@@ -1210,7 +1507,7 @@ private fun LabeledField(
     onTogglePassword: (() -> Unit)? = null
 ) {
     var isFocused by remember { mutableStateOf(false) }
-    val borderColor = if (isFocused) JejakColors.Primary else SubtleLineColor
+    val borderColor = if (isFocused) JejakColors.Primary else BentoBorderColor
 
     Column(
         modifier = modifier,
@@ -1218,9 +1515,9 @@ private fun LabeledField(
     ) {
         Text(
             text = label,
-            fontSize = 11.5.sp,
-            fontWeight = FontWeight.Bold,
-            color = LabelTextColor
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = BentoPlaceholderColor
         )
         Box(
             modifier = Modifier
@@ -1229,7 +1526,7 @@ private fun LabeledField(
                 .clip(RoundedCornerShape(14.dp))
                 .background(surfaceColor)
                 .border(if (isFocused) 1.5.dp else 1.dp, borderColor, RoundedCornerShape(14.dp))
-                .padding(horizontal = 12.dp),
+                .padding(start = 12.dp, end = if (isPassword) 4.dp else 12.dp),
             contentAlignment = Alignment.CenterStart
         ) {
             Row(
@@ -1240,9 +1537,12 @@ private fun LabeledField(
                     if (value.isEmpty()) {
                         Text(
                             text = placeholder,
-                            fontSize = 12.5.sp,
-                            color = JejakColors.OnSurfaceVariant,
-                            maxLines = 1
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Normal,
+                            fontFamily = InterFontFamily,
+                            color = BentoPlaceholderColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                     BasicTextField(
@@ -1250,8 +1550,8 @@ private fun LabeledField(
                         onValueChange = onValueChange,
                         singleLine = true,
                         textStyle = TextStyle(
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Medium,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Normal,
                             fontFamily = InterFontFamily,
                             color = JejakColors.OnSurface
                         ),
@@ -1276,7 +1576,7 @@ private fun LabeledField(
                 if (isPassword && onTogglePassword != null) {
                     IconButton(
                         onClick = onTogglePassword,
-                        modifier = Modifier.size(32.dp)
+                        modifier = Modifier.size(44.dp)
                     ) {
                         Icon(
                             imageVector = if (showPassword) {
@@ -1284,8 +1584,8 @@ private fun LabeledField(
                             } else {
                                 Icons.Rounded.Visibility
                             },
-                            contentDescription = "Tampilkan sandi",
-                            tint = SectionTitleColor,
+                            contentDescription = if (showPassword) "Sembunyikan sandi" else "Tampilkan sandi",
+                            tint = BentoPlaceholderColor,
                             modifier = Modifier.size(18.dp)
                         )
                     }

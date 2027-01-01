@@ -9,10 +9,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
@@ -28,6 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -121,7 +123,7 @@ fun CouiDatePickerDialog(
                     Text(
                         text = "${MONTH_FULL_ID[visibleMonth.monthValue - 1]} ${visibleMonth.year}",
                         fontSize = 14.sp,
-                        fontWeight = FontWeight.ExtraBold,
+                        fontWeight = FontWeight.Bold,
                         color = JejakColors.OnSurface
                     )
                     MonthNavButton(
@@ -136,20 +138,20 @@ fun CouiDatePickerDialog(
                             text = label,
                             modifier = Modifier.weight(1f),
                             textAlign = TextAlign.Center,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
                             color = if (idx == 0) JejakColors.Error else JejakColors.OnSurfaceVariant
                         )
                     }
                 }
 
-                // 6 rows keep dialog height steady across months.
+                // Always 6 rows (42 cells) so dialog height stays steady across months.
                 val firstOfMonth = visibleMonth.atDay(1)
                 val leadingEmpty = firstOfMonth.dayOfWeek.value % 7 // Sun=0, Mon=1 ... Sat=6
                 val daysInMonth = visibleMonth.lengthOfMonth()
-                val totalCells = ((leadingEmpty + daysInMonth + 6) / 7) * 7
+                val totalCells = 42
 
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     for (rowStart in 0 until totalCells step 7) {
                         Row(modifier = Modifier.fillMaxWidth()) {
                             for (col in 0 until 7) {
@@ -164,7 +166,17 @@ fun CouiDatePickerDialog(
                                     Box(
                                         modifier = Modifier
                                             .weight(1f)
-                                            .height(38.dp),
+                                            .height(44.dp)
+                                            .clip(CircleShape)
+                                            .clickable { selectedDate = cellDate }
+                                            .semantics {
+                                                stateDescription = when {
+                                                    isSelected && isToday -> "Terpilih, hari ini"
+                                                    isSelected -> "Terpilih"
+                                                    isToday -> "Hari ini"
+                                                    else -> ""
+                                                }
+                                            },
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Box(
@@ -172,10 +184,7 @@ fun CouiDatePickerDialog(
                                                 .size(34.dp)
                                                 .clip(CircleShape)
                                                 .background(
-                                                    when {
-                                                        isSelected -> JejakColors.Primary
-                                                        else -> Color.Transparent
-                                                    }
+                                                    if (isSelected) JejakColors.Primary else Color.Transparent
                                                 )
                                                 .then(
                                                     if (!isSelected && isToday) {
@@ -187,20 +196,19 @@ fun CouiDatePickerDialog(
                                                     } else {
                                                         Modifier
                                                     }
-                                                )
-                                                .clickable { selectedDate = cellDate },
+                                                ),
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Text(
                                                 text = "$dayNum",
-                                                fontSize = 12.5.sp,
+                                                fontSize = 13.sp,
                                                 fontWeight = if (isSelected || isToday) {
-                                                    FontWeight.ExtraBold
+                                                    FontWeight.Bold
                                                 } else {
-                                                    FontWeight.SemiBold
+                                                    FontWeight.Medium
                                                 },
                                                 color = when {
-                                                    isSelected -> Color.White
+                                                    isSelected -> JejakColors.OnPrimary
                                                     isToday -> JejakColors.OnPrimaryContainer
                                                     isSunday -> JejakColors.Error
                                                     else -> JejakColors.OnSurface
@@ -212,7 +220,7 @@ fun CouiDatePickerDialog(
                                     Box(
                                         modifier = Modifier
                                             .weight(1f)
-                                            .height(38.dp)
+                                            .height(44.dp)
                                     )
                                 }
                             }
@@ -243,23 +251,30 @@ private fun QuickDateChip(
 ) {
     Box(
         modifier = Modifier
+            .heightIn(min = 44.dp)
             .clip(CircleShape)
-            .background(if (selected) JejakColors.Primary else JejakColors.Surface)
-            .border(
-                width = 1.dp,
-                color = if (selected) JejakColors.Primary else JejakColors.OutlineVariant,
-                shape = CircleShape
-            )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+            .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = label,
-            fontSize = 11.5.sp,
-            fontWeight = FontWeight.Bold,
-            color = if (selected) Color.White else JejakColors.OnSurfaceVariant
-        )
+        Box(
+            modifier = Modifier
+                .clip(CircleShape)
+                .background(if (selected) JejakColors.Primary else JejakColors.Surface)
+                .border(
+                    width = 1.dp,
+                    color = if (selected) JejakColors.Primary else JejakColors.OutlineVariant,
+                    shape = CircleShape
+                )
+                .padding(horizontal = 14.dp, vertical = 7.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = label,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = if (selected) JejakColors.OnPrimary else JejakColors.OnSurfaceVariant
+            )
+        }
     }
 }
 
@@ -270,22 +285,29 @@ private fun MonthNavButton(
 ) {
     Box(
         modifier = Modifier
-            .size(34.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(JejakColors.Surface)
-            .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(10.dp))
+            .size(44.dp)
+            .clip(CircleShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Icon(
-            imageVector = if (isPrev) {
-                Icons.AutoMirrored.Rounded.KeyboardArrowLeft
-            } else {
-                Icons.AutoMirrored.Rounded.KeyboardArrowRight
-            },
-            contentDescription = if (isPrev) "Bulan sebelumnya" else "Bulan berikutnya",
-            tint = JejakColors.OnSurface,
-            modifier = Modifier.size(20.dp)
-        )
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .clip(CircleShape)
+                .background(JejakColors.Surface)
+                .border(1.dp, JejakColors.OutlineVariant, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = if (isPrev) {
+                    Icons.AutoMirrored.Rounded.KeyboardArrowLeft
+                } else {
+                    Icons.AutoMirrored.Rounded.KeyboardArrowRight
+                },
+                contentDescription = if (isPrev) "Bulan sebelumnya" else "Bulan berikutnya",
+                tint = JejakColors.OnSurface,
+                modifier = Modifier.size(20.dp)
+            )
+        }
     }
 }

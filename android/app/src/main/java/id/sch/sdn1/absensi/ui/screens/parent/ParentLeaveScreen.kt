@@ -20,17 +20,19 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.Send
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -91,15 +93,17 @@ fun ParentLeaveScreen(
     var submitting by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<String?>(null) }
-    var errorMsg by remember { mutableStateOf<String?>(null) }
+    var formError by remember { mutableStateOf<String?>(null) }
+    var listError by remember { mutableStateOf<String?>(null) }
     var requests by remember { mutableStateOf<List<LeaveRequestRecord>>(emptyList()) }
     var refreshTick by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(refreshTick) {
         loading = true
+        listError = null
         when (val res = repository.fetchParentLeaveRequests()) {
             is RepoResult.Success -> requests = res.data
-            is RepoResult.Error -> errorMsg = res.message
+            is RepoResult.Error -> listError = res.message
         }
         loading = false
     }
@@ -107,12 +111,12 @@ fun ParentLeaveScreen(
     fun submit() {
         val cleanReason = reason.trim()
         if (cleanReason.length < 5) {
-            errorMsg = "Tulis keterangan minimal 5 karakter."
+            formError = "Tulis keterangan minimal 5 karakter."
             return
         }
         scope.launch {
             submitting = true
-            errorMsg = null
+            formError = null
             notice = null
             when (val res = repository.submitParentLeaveRequest(requestDate, status, cleanReason)) {
                 is RepoResult.Success -> {
@@ -120,7 +124,7 @@ fun ParentLeaveScreen(
                     notice = res.data.message.ifBlank { "Pengajuan izin berhasil dikirim ke Wali Kelas." }
                     refreshTick++
                 }
-                is RepoResult.Error -> errorMsg = res.message
+                is RepoResult.Error -> formError = res.message
             }
             submitting = false
         }
@@ -136,9 +140,9 @@ fun ParentLeaveScreen(
         item {
             Text(
                 text = "AJUKAN SAKIT / IZIN · ${student.className.uppercase()}",
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.5.sp,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 0.4.sp,
                 color = JejakColors.OnSurfaceVariant,
                 modifier = Modifier.padding(start = 2.dp)
             )
@@ -172,7 +176,7 @@ fun ParentLeaveScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(14.dp))
-                            .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(14.dp))
+                            .border(1.dp, JejakColors.OutlineStrong, RoundedCornerShape(14.dp))
                             .background(JejakColors.Surface)
                             .clickable { showDatePicker = true }
                             .padding(horizontal = 14.dp, vertical = 12.dp),
@@ -182,14 +186,15 @@ fun ParentLeaveScreen(
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
                                 text = "Tanggal tidak masuk",
-                                fontSize = 10.5.sp,
-                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
                                 color = JejakColors.OnSurfaceVariant
                             )
                             Text(
                                 text = formatReadableDate(requestDate),
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                 color = JejakColors.OnSurface
                             )
                         }
@@ -197,20 +202,46 @@ fun ParentLeaveScreen(
                             imageVector = Icons.Rounded.CalendarMonth,
                             contentDescription = "Pilih tanggal",
                             tint = JejakColors.Primary,
-                            modifier = Modifier.size(19.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                     }
 
                     OutlinedTextField(
                         value = reason,
-                        onValueChange = { if (it.length <= 300) reason = it },
+                        onValueChange = {
+                            if (it.length <= 300) {
+                                reason = it
+                                formError = null
+                            }
+                        },
                         label = { Text("Alasan / keterangan") },
                         placeholder = { Text("Contoh: demam sejak semalam, istirahat di rumah.") },
+                        isError = !formError.isNullOrBlank(),
+                        supportingText = {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = "Minimal 5 karakter",
+                                    fontSize = 12.sp,
+                                    color = JejakColors.OnSurfaceVariant
+                                )
+                                Text(
+                                    text = "${reason.length} / 300",
+                                    fontSize = 12.sp,
+                                    style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                                    color = JejakColors.OnSurfaceVariant
+                                )
+                            }
+                        },
                         modifier = Modifier.fillMaxWidth(),
                         minLines = 3,
                         maxLines = 5,
                         shape = RoundedCornerShape(14.dp),
                         colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = JejakColors.Surface,
+                            unfocusedContainerColor = JejakColors.Surface,
                             focusedBorderColor = JejakColors.Primary,
                             unfocusedBorderColor = JejakColors.OutlineStrong
                         )
@@ -223,18 +254,18 @@ fun ParentLeaveScreen(
                             onClose = { notice = null },
                             colors = TopTipsDefaults.topTipsColors(
                                 containerColor = JejakColors.OkContainer,
-                                titleColor = JejakColors.Ok,
-                                contentColor = JejakColors.Ok,
-                                closeIconColor = JejakColors.Ok
+                                titleColor = JejakColors.OnOkContainer,
+                                contentColor = JejakColors.OnOkContainer,
+                                closeIconColor = JejakColors.OnOkContainer
                             )
                         )
                     }
 
-                    if (!errorMsg.isNullOrBlank()) {
+                    if (!formError.isNullOrBlank()) {
                         TopTips(
-                            text = errorMsg.orEmpty(),
+                            text = formError.orEmpty(),
                             visible = true,
-                            onClose = { errorMsg = null },
+                            onClose = { formError = null },
                             colors = TopTipsDefaults.topTipsColors(
                                 containerColor = JejakColors.ErrorContainer,
                                 titleColor = JejakColors.OnErrorContainer,
@@ -251,14 +282,21 @@ fun ParentLeaveScreen(
                             .fillMaxWidth()
                             .height(48.dp),
                         shape = CircleShape,
-                        colors = ButtonDefaults.buttonColors(containerColor = JejakColors.Primary)
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = JejakColors.Primary,
+                            contentColor = JejakColors.OnPrimary
+                        )
                     ) {
                         if (submitting) {
-                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = Color.White)
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp,
+                                color = JejakColors.OnPrimary
+                            )
                         } else {
-                            Icon(Icons.Rounded.Send, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Kirim ke Wali Kelas", fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
+                            Text("Kirim ke Wali Kelas", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -268,17 +306,33 @@ fun ParentLeaveScreen(
         item {
             Text(
                 text = "RIWAYAT PENGAJUAN",
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.5.sp,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 0.4.sp,
                 color = JejakColors.OnSurfaceVariant,
                 modifier = Modifier.padding(start = 2.dp, top = 4.dp)
             )
         }
 
+        if (!listError.isNullOrBlank()) {
+            item {
+                TopTips(
+                    text = listError.orEmpty(),
+                    visible = true,
+                    onClose = { listError = null },
+                    colors = TopTipsDefaults.topTipsColors(
+                        containerColor = JejakColors.ErrorContainer,
+                        titleColor = JejakColors.OnErrorContainer,
+                        contentColor = JejakColors.OnErrorContainer,
+                        closeIconColor = JejakColors.OnErrorContainer
+                    )
+                )
+            }
+        }
+
         if (loading && requests.isEmpty()) {
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     SkeletonBox(Modifier.fillMaxWidth().height(74.dp), RoundedCornerShape(24.dp))
                     SkeletonBox(Modifier.fillMaxWidth().height(74.dp), RoundedCornerShape(24.dp))
                 }
@@ -304,8 +358,8 @@ fun ParentLeaveScreen(
         } else {
             items(requests, key = { it.id }) { req ->
                 val (bg, fg, statusText) = when (req.reviewStatus) {
-                    "APPROVED" -> Triple(JejakColors.OkContainer, JejakColors.Ok, "Disetujui")
-                    "REJECTED" -> Triple(JejakColors.AbsentContainer, JejakColors.Absent, "Ditolak")
+                    "APPROVED" -> Triple(JejakColors.OkContainer, JejakColors.OnOkContainer, "Disetujui")
+                    "REJECTED" -> Triple(JejakColors.AbsentContainer, JejakColors.OnAbsentContainer, "Ditolak")
                     else -> Triple(JejakColors.WarningBg, JejakColors.WarningText, "Menunggu")
                 }
 
@@ -320,22 +374,26 @@ fun ParentLeaveScreen(
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
                                 text = "${formatReadableDate(req.requestDate)} · ${AttendanceLabels.labelOf(req.status)}",
-                                fontSize = 12.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = JejakColors.OnSurface
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                                color = JejakColors.OnSurface,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
                             )
                             Box(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
+                                    .clip(CircleShape)
                                     .background(bg)
-                                    .padding(horizontal = 8.dp, vertical = 3.dp)
+                                    .padding(horizontal = 10.dp, vertical = 4.dp)
                             ) {
-                                Text(statusText, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = fg)
+                                Text(statusText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = fg)
                             }
                         }
                         Text(
@@ -346,8 +404,8 @@ fun ParentLeaveScreen(
                         if (req.reviewNote.isNotBlank()) {
                             Text(
                                 text = "Catatan guru: ${req.reviewNote}",
-                                fontSize = 11.5.sp,
-                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
                                 color = JejakColors.OnSurfaceVariant
                             )
                         }

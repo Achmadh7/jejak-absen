@@ -57,7 +57,7 @@ object JejakColors {
     val Primary: Color
         get() = if (isDarkState) Color(0xFFF87171) else Color(0xFFD4281F)
     val OnPrimary: Color
-        get() = Color(0xFFFFFFFF)
+        get() = if (isDarkState) Color(0xFF1F0909) else Color(0xFFFFFFFF)
     val PrimaryContainer: Color
         get() = if (isDarkState) Color(0x38D4281F) else Color(0xFFFDECEA)
     val OnPrimaryContainer: Color
@@ -88,7 +88,7 @@ object JejakColors {
     val OnSurface: Color
         get() = if (isDarkState) Color(0xFFF3F4F6) else Color(0xFF111827)
     val OnSurfaceVariant: Color
-        get() = if (isDarkState) Color(0xFF9CA3AF) else Color(0xFF64748B)
+        get() = if (isDarkState) Color(0xFF9CA3AF) else Color(0xFF526071)
     val OutlineVariant: Color
         get() = if (isDarkState) Color(0xFF2C3038) else Color(0xFFE6E9EF)
     val CardHairline: Color
@@ -113,25 +113,33 @@ object JejakColors {
         get() = if (isDarkState) Color(0xFFCBD5E1) else Color(0xFF475569)
 
     val Ok: Color
-        get() = if (isDarkState) Color(0xFF34D399) else Color(0xFF059669)
+        get() = if (isDarkState) Color(0xFF34D399) else Color(0xFF046C4E)
     val OkContainer: Color
         get() = if (isDarkState) Color(0x2910B981) else Color(0xFFD1FAE5)
+    val OnOkContainer: Color
+        get() = if (isDarkState) Color(0xFF6EE7B7) else Color(0xFF046C4E)
     val Sick: Color
-        get() = if (isDarkState) Color(0xFF38BDF8) else Color(0xFF0284C7)
+        get() = if (isDarkState) Color(0xFF38BDF8) else Color(0xFF075985)
     val SickContainer: Color
         get() = if (isDarkState) Color(0x2938BDF8) else Color(0xFFE0F2FE)
+    val OnSickContainer: Color
+        get() = if (isDarkState) Color(0xFF7DD3FC) else Color(0xFF075985)
     val Permit: Color
-        get() = if (isDarkState) Color(0xFFA78BFA) else Color(0xFF7C3AED)
+        get() = if (isDarkState) Color(0xFFA78BFA) else Color(0xFF5B21B6)
     val PermitContainer: Color
         get() = if (isDarkState) Color(0x29A78BFA) else Color(0xFFEDE9FE)
+    val OnPermitContainer: Color
+        get() = if (isDarkState) Color(0xFFC4B5FD) else Color(0xFF5B21B6)
     val Absent: Color
-        get() = if (isDarkState) Color(0xFFFB7185) else Color(0xFFE11D48)
+        get() = if (isDarkState) Color(0xFFFB7185) else Color(0xFF9F1239)
     val AbsentContainer: Color
         get() = if (isDarkState) Color(0x29F43F5E) else Color(0xFFFFE4E6)
+    val OnAbsentContainer: Color
+        get() = if (isDarkState) Color(0xFFFDA4AF) else Color(0xFF9F1239)
     val WarningBg: Color
         get() = if (isDarkState) Color(0x29F59E0B) else Color(0xFFFEF3C7)
     val WarningText: Color
-        get() = if (isDarkState) Color(0xFFFCD34D) else Color(0xFFB45309)
+        get() = if (isDarkState) Color(0xFFFCD34D) else Color(0xFF92400E)
     val WarningBorder: Color
         get() = if (isDarkState) Color(0x66F59E0B) else Color(0xFFFCD34D)
     val OkBorder: Color
@@ -238,7 +246,7 @@ private fun buildLightColorScheme() = lightColorScheme(
 
 private fun buildDarkColorScheme(style: CouiDarkStyle) = darkColorScheme(
     primary = Color(0xFFF87171),
-    onPrimary = Color.White,
+    onPrimary = Color(0xFF1F0909),
     primaryContainer = Color(0x38D4281F),
     onPrimaryContainer = Color(0xFFFCA5A5),
     secondary = Color(0xFFCBD5E1),
@@ -259,6 +267,31 @@ private fun buildDarkColorScheme(style: CouiDarkStyle) = darkColorScheme(
     onSurface = Color(0xFFF3F4F6),
     surfaceVariant = Color(0xFF262930),
     onSurfaceVariant = Color(0xFF9CA3AF),
+    surfaceContainerLowest = when (style) {
+        CouiDarkStyle.ENHANCED -> Color(0xFF000000)
+        CouiDarkStyle.MEDIUM -> Color(0xFF14161A)
+        CouiDarkStyle.GENTLE -> Color(0xFF282B32)
+    },
+    surfaceContainerLow = when (style) {
+        CouiDarkStyle.ENHANCED -> Color(0xFF14161A)
+        CouiDarkStyle.MEDIUM -> Color(0xFF1C1E22)
+        CouiDarkStyle.GENTLE -> Color(0xFF2E323A)
+    },
+    surfaceContainer = when (style) {
+        CouiDarkStyle.ENHANCED -> Color(0xFF1C1E22)
+        CouiDarkStyle.MEDIUM -> Color(0xFF22252B)
+        CouiDarkStyle.GENTLE -> Color(0xFF333740)
+    },
+    surfaceContainerHigh = when (style) {
+        CouiDarkStyle.ENHANCED -> Color(0xFF22252B)
+        CouiDarkStyle.MEDIUM -> Color(0xFF282C34)
+        CouiDarkStyle.GENTLE -> Color(0xFF3A3F4A)
+    },
+    surfaceContainerHighest = when (style) {
+        CouiDarkStyle.ENHANCED -> Color(0xFF262930)
+        CouiDarkStyle.MEDIUM -> Color(0xFF2F3540)
+        CouiDarkStyle.GENTLE -> Color(0xFF424754)
+    },
     outline = Color(0xFF374151),
     outlineVariant = Color(0xFF2C3038),
     error = Color(0xFFF87171),

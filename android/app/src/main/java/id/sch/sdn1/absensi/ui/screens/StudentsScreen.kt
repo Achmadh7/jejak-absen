@@ -131,6 +131,8 @@ fun StudentsScreen(
     var savingStudent by remember { mutableStateOf(false) }
     var addStudentError by remember { mutableStateOf<String?>(null) }
     var addClassOpen by remember { mutableStateOf(false) }
+    var savingClass by remember { mutableStateOf(false) }
+    var addClassError by remember { mutableStateOf<String?>(null) }
     var overflowMenuOpen by remember { mutableStateOf(false) }
     var selectedStudent by remember { mutableStateOf<StudentRecord?>(null) }
     var confirmDeactivate by remember { mutableStateOf<StudentRecord?>(null) }
@@ -396,28 +398,9 @@ fun StudentsScreen(
                     } else {
                         "${students.size} siswa · ketuk baris untuk QR"
                     },
-                    fontSize = 11.5.sp,
+                    fontSize = 12.sp,
                     color = JejakColors.OnSurfaceVariant
                 )
-                if (students.isNotEmpty() && selectedClass != null) {
-                    Text(
-                        text = "Cetak A4",
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = JejakColors.OnPrimaryContainer,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable {
-                                CardPrintHelper.printA4Cards(
-                                    context = context,
-                                    schoolName = teacher.schoolName,
-                                    className = selectedClass.className,
-                                    students = students
-                                )
-                            }
-                            .padding(horizontal = 6.dp, vertical = 2.dp)
-                    )
-                }
             }
         }
 
@@ -499,15 +482,16 @@ fun StudentsScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = stu.fullName,
-                                fontSize = 13.5.sp,
-                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
                                 color = JejakColors.OnSurface,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = "NIS ${stu.nis}${if (!stu.parentName.isNullOrBlank()) " · ${stu.parentName}" else ""}",
-                                fontSize = 11.5.sp,
+                                fontSize = 12.sp,
+                                style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                 color = JejakColors.OnSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -515,14 +499,13 @@ fun StudentsScreen(
                         }
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(CircleShape)
                                 .background(JejakColors.Surface)
-                                .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(8.dp))
-                                .padding(horizontal = 8.dp, vertical = 3.dp)
+                                .padding(horizontal = 10.dp, vertical = 4.dp)
                         ) {
                             Text(
                                 text = fmtShort,
-                                fontSize = 10.5.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = JejakColors.OnSurfaceVariant
                             )
@@ -599,7 +582,7 @@ fun StudentsScreen(
                         Text(
                             text = stu.fullName,
                             fontSize = 16.sp,
-                            fontWeight = FontWeight.ExtraBold,
+                            fontWeight = FontWeight.Bold,
                             color = JejakColors.OnSurface
                         )
                         Text(
@@ -692,7 +675,13 @@ fun StudentsScreen(
                     ) {
                         Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Simpan PNG ke Galeri", fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            text = "Simpan PNG ke Galeri",
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
 
                     if (writableHomeroom != null) {
@@ -702,7 +691,7 @@ fun StudentsScreen(
                                 confirmDeactivate = stu
                             },
                             modifier = Modifier
-                                .size(48.dp)
+                                .size(44.dp)
                                 .clip(CircleShape)
                                 .background(JejakColors.DangerSoftBg)
                         ) {
@@ -754,9 +743,20 @@ fun StudentsScreen(
 
     AddClassDialog(
         show = addClassOpen,
-        onDismiss = { addClassOpen = false },
+        saving = savingClass,
+        errorMsg = addClassError,
+        onClearError = { addClassError = null },
+        onDismiss = {
+            if (!savingClass) {
+                addClassOpen = false
+                addClassError = null
+            }
+        },
         onSave = { className, grade, subject, contextType ->
+            if (savingClass) return@AddClassDialog
             scope.launch {
+                savingClass = true
+                addClassError = null
                 when (val res = repository.createClass(className, grade, subject, contextType)) {
                     is RepoResult.Success -> {
                         addClassOpen = false
@@ -764,10 +764,10 @@ fun StudentsScreen(
                         onClassesChanged()
                     }
                     is RepoResult.Error -> {
-                        errorMsg = res.message
-                        addClassOpen = false
+                        addClassError = res.message
                     }
                 }
+                savingClass = false
             }
         }
     )
@@ -1084,58 +1084,110 @@ private fun AddStudentDialog(
 @Composable
 private fun AddClassDialog(
     show: Boolean,
+    saving: Boolean,
+    errorMsg: String?,
+    onClearError: () -> Unit,
     onDismiss: () -> Unit,
     onSave: (className: String, grade: Int, subject: String?, contextType: String) -> Unit
 ) {
     var className by remember(show) { mutableStateOf("") }
     var gradeLevel by remember(show) { mutableIntStateOf(1) }
     var subjectName by remember(show) { mutableStateOf("") }
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        focusedContainerColor = JejakColors.Surface,
+        unfocusedContainerColor = JejakColors.Surface,
+        focusedBorderColor = JejakColors.Primary,
+        unfocusedBorderColor = JejakColors.OutlineStrong
+    )
 
     OverlayDialog(
         show = show,
         title = stringResource(R.string.students_add_class_title),
         summary = "Penetapan Wali Kelas hanya dilakukan oleh Admin sekolah.",
-        onDismissRequest = onDismiss
+        onDismissRequest = { if (!saving) onDismiss() }
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            if (!errorMsg.isNullOrBlank()) {
+                TopTips(
+                    text = errorMsg.orEmpty(),
+                    visible = true,
+                    onClose = onClearError,
+                    colors = TopTipsDefaults.topTipsColors(
+                        containerColor = JejakColors.ErrorContainer,
+                        titleColor = JejakColors.OnErrorContainer,
+                        contentColor = JejakColors.OnErrorContainer,
+                        closeIconColor = JejakColors.OnErrorContainer
+                    )
+                )
+            }
             OutlinedTextField(
                 value = className,
-                onValueChange = { className = it },
+                onValueChange = {
+                    className = it
+                    onClearError()
+                },
                 label = { Text("Nama Kelas (mis. 4A)") },
                 singleLine = true,
                 shape = RoundedCornerShape(14.dp),
+                colors = fieldColors,
                 modifier = Modifier.fillMaxWidth()
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
                 (1..6).forEach { g ->
-                    Chip(
-                        selected = gradeLevel == g,
-                        onClick = { gradeLevel = g },
-                        label = "$g"
-                    )
+                    val active = gradeLevel == g
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(44.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(if (active) JejakColors.Primary else JejakColors.Surface)
+                            .border(
+                                1.dp,
+                                if (active) JejakColors.Primary else JejakColors.OutlineVariant,
+                                RoundedCornerShape(12.dp)
+                            )
+                            .clickable { gradeLevel = g },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "$g",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (active) JejakColors.OnPrimary else JejakColors.OnSurfaceVariantStrong
+                        )
+                    }
                 }
             }
             OutlinedTextField(
                 value = subjectName,
-                onValueChange = { subjectName = it },
+                onValueChange = {
+                    subjectName = it
+                    onClearError()
+                },
                 label = { Text("Mata Pelajaran") },
                 singleLine = true,
                 shape = RoundedCornerShape(14.dp),
+                colors = fieldColors,
                 modifier = Modifier.fillMaxWidth()
             )
             DialogButtonBar(
                 negative = DialogButtonBarAction(
                     text = stringResource(R.string.action_cancel),
+                    enabled = !saving,
                     onClick = onDismiss
                 ),
                 positive = DialogButtonBarAction(
-                    text = stringResource(R.string.action_add),
-                    enabled = className.isNotBlank() && subjectName.isNotBlank(),
+                    text = if (saving) stringResource(R.string.action_saving) else stringResource(R.string.action_add),
+                    enabled = !saving && className.isNotBlank() && subjectName.isNotBlank(),
                     recommended = true,
                     onClick = {
                         onSave(
