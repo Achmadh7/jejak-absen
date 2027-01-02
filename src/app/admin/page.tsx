@@ -31,10 +31,7 @@ import {
   AdminStudentModal,
   type AdminStudentModalMode,
 } from "@/components/AdminStudentModal";
-import {
-  AdminManagementPanel,
-  type ManagementSubTab,
-} from "@/components/AdminManagementPanel";
+import { AdminManagementPanel } from "@/components/AdminManagementPanel";
 import { AdminAnnouncementsPanel } from "@/components/AdminAnnouncementsPanel";
 import { AdminParentAccountModal } from "@/components/AdminParentAccountModal";
 import { AdminParentDetailModal } from "@/components/AdminParentDetailModal";
@@ -68,7 +65,8 @@ import type {
 type AdminSectionTab =
   | "overview"
   | "teachers"
-  | "management"
+  | "classes"
+  | "teacher_roles"
   | "parents"
   | "export"
   | "accounts";
@@ -151,7 +149,8 @@ function formatShortDateId(isoDate: string): string {
 const TAB_ORDER: ReadonlyArray<AdminSectionTab> = [
   "overview",
   "teachers",
-  "management",
+  "classes",
+  "teacher_roles",
   "parents",
   "export",
   "accounts",
@@ -219,8 +218,7 @@ export default function AdminDashboardPage() {
   const [selectedClassId, setSelectedClassId] = useState("");
 
   const [selectedSchoolClassId, setSelectedSchoolClassId] = useState("");
-  const [managementSubTab, setManagementSubTab] =
-    useState<ManagementSubTab>("students");
+  const [roleTeacherQuery, setRoleTeacherQuery] = useState("");
 
   const [detailLoading, setDetailLoading] = useState(false);
   const [detail, setDetail] = useState<TeacherAttendanceDetail | null>(null);
@@ -618,8 +616,12 @@ export default function AdminDashboardPage() {
 
   function handleSelectClassFromChart(schoolClassId: string) {
     setSelectedSchoolClassId(schoolClassId);
-    setManagementSubTab("students");
-    setActiveTab("management");
+    setActiveTab("classes");
+  }
+
+  function handleJumpToTeacherRoles(teacherName: string) {
+    setRoleTeacherQuery(teacherName);
+    setActiveTab("teacher_roles");
   }
 
   function handleClassCreated(created: SchoolClassOverviewItem["schoolClass"]) {
@@ -754,8 +756,8 @@ export default function AdminDashboardPage() {
                 <h1 className="truncate text-[18px] font-bold leading-tight tracking-[-0.02em] sm:text-[21px]">
                   {activeTab === "overview" && "Kehadiran sekolah hari ini"}
                   {activeTab === "teachers" && "Data absen dari setiap guru"}
-                  {activeTab === "management" &&
-                    "Atur siswa per kelas & peran guru"}
+                  {activeTab === "classes" && "Kelola kelas & siswa"}
+                  {activeTab === "teacher_roles" && "Atur kelas & peran guru"}
                   {activeTab === "parents" &&
                     "Daftar wali murid beserta data anak"}
                   {activeTab === "export" && "Unduh laporan Excel & PDF"}
@@ -766,8 +768,10 @@ export default function AdminDashboardPage() {
                     "Pantau capaian presensi seluruh rombel, aktivitas guru, dan siswa yang belum tercatat."}
                   {activeTab === "teachers" &&
                     "Rekaman scan barcode & input manual dari aplikasi Android, terisolasi per guru."}
-                  {activeTab === "management" &&
-                    "Buat kelas baru, kelola siswa di tiap rombel, dan atur Wali Kelas maupun Guru Bidang."}
+                  {activeTab === "classes" &&
+                    "Buat kelas baru, tambah siswa per rombel, edit, pindah kelas, atau tandai keluar."}
+                  {activeTab === "teacher_roles" &&
+                    "Tetapkan Wali Kelas dan Guru Bidang untuk setiap guru."}
                   {activeTab === "parents" &&
                     "Cek nama wali murid, nomor WhatsApp, dan relasi anak per kelas."}
                   {activeTab === "export" &&
@@ -1465,15 +1469,17 @@ export default function AdminDashboardPage() {
             )
           )}
 
-          {activeTab === "management" && (
+          {(activeTab === "classes" || activeTab === "teacher_roles") && (
             <AdminManagementPanel
-              subTab={managementSubTab}
-              onChangeSubTab={setManagementSubTab}
+              view={activeTab === "teacher_roles" ? "teachers" : "students"}
               loading={loading}
               schoolClassesOverview={overview?.schoolClassesOverview ?? []}
               teachers={overview?.teachers ?? []}
               selectedSchoolClassId={selectedSchoolClassId}
               onSelectSchoolClassId={setSelectedSchoolClassId}
+              teacherQuery={roleTeacherQuery}
+              onChangeTeacherQuery={setRoleTeacherQuery}
+              onJumpToTeacher={handleJumpToTeacherRoles}
               parentByStudentId={parentByStudentId}
               reactivatingId={reactivatingId}
               onOpenStudentModal={openStudentModal}
@@ -2238,7 +2244,7 @@ export default function AdminDashboardPage() {
                                   <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-[var(--md-on-surface-variant)]">
                                     {hasFilter
                                       ? "Coba ubah kata kunci atau pilih kelas lain."
-                                      : "Tambahkan data siswa beserta nomor WhatsApp orang tua di tab Atur Siswa & Guru."}
+                                      : "Tambahkan data siswa beserta nomor WhatsApp orang tua di tab Kelas & Siswa."}
                                   </p>
                                   {hasFilter && (
                                     <button

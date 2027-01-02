@@ -13,10 +13,10 @@ import {
   X,
 } from "lucide-react";
 import React, { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import type { AdminStudentModalMode } from "@/components/AdminStudentModal";
 import { AdminTableSkeleton } from "@/components/AdminSkeletons";
 import { CouiEmptyState, CouiSelect } from "@/components/CouiPrimitives";
-import { SegmentedClipTabs } from "@/components/SegmentedClipTabs";
 import { formatTeacherClassLabel } from "@/lib/attendance-rules";
 import { splitClassesByContext } from "@/lib/teacher-role-sync";
 import type {
@@ -30,7 +30,7 @@ import type {
   TeacherRole,
 } from "@/lib/types";
 
-export type ManagementSubTab = "students" | "teachers";
+export type ManagementView = "students" | "teachers";
 
 export interface AdminTeacherManagementItem {
   teacher: TeacherProfile;
@@ -41,13 +41,15 @@ export interface AdminTeacherManagementItem {
 }
 
 interface AdminManagementPanelProps {
-  subTab: ManagementSubTab;
-  onChangeSubTab: (tab: ManagementSubTab) => void;
+  view: ManagementView;
   loading: boolean;
   schoolClassesOverview: SchoolClassOverviewItem[];
   teachers: AdminTeacherManagementItem[];
   selectedSchoolClassId: string;
   onSelectSchoolClassId: (id: string) => void;
+  teacherQuery: string;
+  onChangeTeacherQuery: (q: string) => void;
+  onJumpToTeacher: (teacherName: string) => void;
   parentByStudentId: Map<string, AdminParentListItem>;
   reactivatingId: string | null;
   onOpenStudentModal: (
@@ -74,13 +76,15 @@ function inferGradeFromName(raw: string, fallback: number): number {
 }
 
 export function AdminManagementPanel({
-  subTab,
-  onChangeSubTab,
+  view,
   loading,
   schoolClassesOverview,
   teachers,
   selectedSchoolClassId,
   onSelectSchoolClassId,
+  teacherQuery,
+  onChangeTeacherQuery,
+  onJumpToTeacher,
   parentByStudentId,
   reactivatingId,
   onOpenStudentModal,
@@ -92,7 +96,6 @@ export function AdminManagementPanel({
   const [classQuery, setClassQuery] = useState("");
   const [showInactiveStudents, setShowInactiveStudents] = useState(false);
 
-  const [teacherQuery, setTeacherQuery] = useState("");
   const [teacherRoleFilter, setTeacherRoleFilter] =
     useState<TeacherRoleFilter>("ALL");
 
@@ -107,8 +110,13 @@ export function AdminManagementPanel({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setCreateClassOpen(false);
     };
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKey);
+    };
   }, [createClassOpen]);
 
   const filteredSchoolClasses = useMemo(() => {
@@ -226,8 +234,7 @@ export function AdminManagementPanel({
 
   function jumpToTeacher(name: string) {
     setTeacherRoleFilter("ALL");
-    setTeacherQuery(name);
-    onChangeSubTab("teachers");
+    onJumpToTeacher(name);
   }
 
   const unassignedCount = useMemo(
@@ -236,51 +243,32 @@ export function AdminManagementPanel({
   );
 
   return (
-    <section className="mt-4 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <SegmentedClipTabs<ManagementSubTab>
-          ariaLabel="Mode pengaturan siswa dan guru"
-          activeKey={subTab}
-          onChange={onChangeSubTab}
-          items={[
-            {
-              key: "students",
-              label: `Siswa per Kelas (${schoolClassesOverview.length})`,
-            },
-            {
-              key: "teachers",
-              label: `Kelas & Peran Guru (${teachers.length})`,
-            },
-          ]}
-        />
-
-        {subTab === "students" && (
-          <button
-            type="button"
-            onClick={() => {
-              setCreateClassError(null);
-              setCreateClassOpen(true);
-            }}
-            className="jh-press inline-flex min-h-[38px] items-center gap-1.5 rounded-[10px] border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-3.5 text-xs font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
-          >
-            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-            Buat Kelas Baru
-          </button>
-        )}
-      </div>
-
-      {subTab === "students" ? (
+    <section className="mt-4">
+      {view === "students" ? (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[310px_minmax(0,1fr)]">
           <div className="md3-card min-w-0 p-4">
-            <h3 className="flex items-center gap-2 text-sm font-bold">
-              <BookOpen
-                className="h-4 w-4 text-[var(--md-primary)]"
-                aria-hidden="true"
-              />
-              Daftar Kelas ({filteredSchoolClasses.length})
-            </h3>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="flex items-center gap-2 text-sm font-bold">
+                <BookOpen
+                  className="h-4 w-4 text-[var(--md-primary)]"
+                  aria-hidden="true"
+                />
+                Daftar kelas ({filteredSchoolClasses.length})
+              </h3>
+              <button
+                type="button"
+                onClick={() => {
+                  setCreateClassError(null);
+                  setCreateClassOpen(true);
+                }}
+                className="jh-press inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-[10px] border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-2.5 text-xs font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                Buat kelas
+              </button>
+            </div>
 
-            <div className="mt-3 flex items-center gap-2 rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3 py-2">
+            <div className="mt-3 flex items-center gap-2 rounded-[10px] border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3 py-2">
               <Search
                 className="h-4 w-4 shrink-0 text-[var(--md-on-surface-variant)]"
                 aria-hidden="true"
@@ -391,11 +379,11 @@ export function AdminManagementPanel({
                     {activeSchoolClass.assignedTeachers.length === 0 ? (
                       <button
                         type="button"
-                        onClick={() => onChangeSubTab("teachers")}
+                        onClick={() => jumpToTeacher("")}
                         className="inline-flex min-h-[34px] items-center gap-1.5 rounded-[8px] border border-dashed border-[var(--jh-line-strong)] bg-[var(--md-surface)] px-3 text-xs font-semibold text-[var(--md-on-surface-variant)] hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
                       >
                         <GraduationCap className="h-3.5 w-3.5" aria-hidden="true" />
-                        Belum ada guru. Tetapkan di Kelas &amp; Peran Guru
+                        Belum ada guru. Tetapkan di tab Peran Guru
                       </button>
                     ) : (
                       (() => {
@@ -685,14 +673,14 @@ export function AdminManagementPanel({
               />
               <input
                 value={teacherQuery}
-                onChange={(e) => setTeacherQuery(e.target.value)}
+                onChange={(e) => onChangeTeacherQuery(e.target.value)}
                 placeholder="Cari nama, username, atau kelas..."
                 className="w-full bg-transparent text-xs outline-none"
               />
               {teacherQuery && (
                 <button
                   type="button"
-                  onClick={() => setTeacherQuery("")}
+                  onClick={() => onChangeTeacherQuery("")}
                   aria-label="Hapus pencarian guru"
                   className="text-[var(--md-on-surface-variant)] hover:text-[var(--md-on-surface)]"
                 >
@@ -809,95 +797,119 @@ export function AdminManagementPanel({
         </div>
       )}
 
-      {createClassOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--coui-scrim)] p-4 backdrop-blur-md"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setCreateClassOpen(false);
-          }}
-        >
-          <div className="w-full max-w-sm rounded-[24px] border border-[var(--coui-glass-border)] bg-[var(--md-surface-container)] p-5 shadow-2xl">
-            <div className="flex items-start justify-between gap-3 border-b border-[var(--md-outline-variant)] pb-3">
-              <div>
-                <h3 className="text-base font-bold tracking-tight">
-                  Buat Kelas Baru
-                </h3>
-                <p className="mt-0.5 text-xs text-[var(--md-on-surface-variant)]">
-                  Tambahkan rombel baru agar dapat diisi siswa dan guru pengampu.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setCreateClassOpen(false)}
-                aria-label="Tutup dialog"
-                className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)]"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-
-            <form onSubmit={handleCreateClass} className="mt-4 space-y-3.5">
-              <div>
-                <label className="mb-1 block text-[11px] font-bold text-[var(--md-on-surface-variant)]">
-                  Nama Kelas
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={newClassName}
-                  onChange={(e) => {
-                    const next = e.target.value;
-                    setNewClassName(next);
-                    setNewGradeLevel((prev) =>
-                      String(inferGradeFromName(next, Number(prev)))
-                    );
-                  }}
-                  placeholder="Contoh: 1B, 4C"
-                  className="jh-input text-xs"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1 block text-[11px] font-bold text-[var(--md-on-surface-variant)]">
-                  Tingkat Kelas (SD 1 sampai 6)
-                </label>
-                <CouiSelect
-                  ariaLabel="Tingkat Kelas"
-                  value={newGradeLevel}
-                  onChange={setNewGradeLevel}
-                  options={[1, 2, 3, 4, 5, 6].map((g) => ({
-                    value: String(g),
-                    label: `Kelas ${g}`,
-                  }))}
-                />
-              </div>
-
-              {createClassError && (
-                <div className="rounded-xl border border-[var(--jh-danger-line)] bg-[var(--jh-danger-bg)] px-3 py-2 text-xs font-semibold text-[var(--jh-danger-fg)]">
-                  {createClassError}
+      {/* Portal avoids trapping fixed backdrop inside the transformed tab panel. */}
+      {createClassOpen &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--coui-scrim)] p-4 backdrop-blur-sm"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setCreateClassOpen(false);
+            }}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="create-class-title"
+              className="w-full max-w-sm rounded-[20px] border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] p-5 shadow-2xl"
+            >
+              <div className="flex items-start justify-between gap-3 border-b border-[#EEF1F6] pb-3.5">
+                <div>
+                  <h3
+                    id="create-class-title"
+                    className="text-base font-bold tracking-tight text-[var(--md-on-surface)]"
+                  >
+                    Buat kelas baru
+                  </h3>
+                  <p className="mt-0.5 text-xs leading-relaxed text-[var(--md-on-surface-variant)]">
+                    Tambahkan rombel baru agar dapat diisi siswa dan guru pengampu.
+                  </p>
                 </div>
-              )}
-
-              <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:items-center sm:justify-end">
                 <button
                   type="button"
                   onClick={() => setCreateClassOpen(false)}
-                  className="min-h-[38px] w-full rounded-[10px] border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-4 text-xs font-semibold sm:w-auto"
+                  aria-label="Tutup dialog"
+                  className="jh-press grid h-9 w-9 shrink-0 place-items-center rounded-[10px] text-[var(--md-on-surface-variant)] transition hover:bg-[var(--md-surface)] hover:text-[var(--md-on-surface)]"
                 >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={creatingClass}
-                  className="min-h-[38px] w-full rounded-[10px] bg-[var(--md-primary)] px-5 text-xs font-semibold text-white transition hover:bg-[#BE231B] disabled:opacity-50 sm:w-auto"
-                >
-                  {creatingClass ? "Menyimpan..." : "Simpan kelas"}
+                  <X className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
-            </form>
-          </div>
-        </div>
-      )}
+
+              <form onSubmit={handleCreateClass} className="mt-4 space-y-3.5">
+                <div>
+                  <label
+                    htmlFor="create-class-name"
+                    className="mb-1.5 block text-xs font-semibold text-[var(--md-secondary)]"
+                  >
+                    Nama kelas
+                  </label>
+                  <input
+                    id="create-class-name"
+                    type="text"
+                    required
+                    autoFocus
+                    value={newClassName}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setNewClassName(next);
+                      setNewGradeLevel((prev) =>
+                        String(inferGradeFromName(next, Number(prev)))
+                      );
+                    }}
+                    placeholder="Contoh: 1B, 4C"
+                    className="jh-input text-xs"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="create-class-grade"
+                    className="mb-1.5 block text-xs font-semibold text-[var(--md-secondary)]"
+                  >
+                    Tingkat kelas (SD 1 sampai 6)
+                  </label>
+                  <CouiSelect
+                    id="create-class-grade"
+                    ariaLabel="Tingkat kelas"
+                    value={newGradeLevel}
+                    onChange={setNewGradeLevel}
+                    options={[1, 2, 3, 4, 5, 6].map((g) => ({
+                      value: String(g),
+                      label: `Kelas ${g}`,
+                    }))}
+                  />
+                </div>
+
+                {createClassError && (
+                  <div
+                    role="alert"
+                    className="rounded-[10px] border border-[var(--jh-danger-line)] bg-[var(--jh-danger-bg)] px-3 py-2 text-xs font-semibold text-[var(--jh-danger-fg)]"
+                  >
+                    {createClassError}
+                  </div>
+                )}
+
+                <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:items-center sm:justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setCreateClassOpen(false)}
+                    className="jh-press min-h-[38px] w-full rounded-[10px] border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-4 text-xs font-semibold text-[var(--md-on-surface)] transition hover:bg-[var(--md-surface)] sm:w-auto"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={creatingClass}
+                    className="jh-press min-h-[38px] w-full rounded-[10px] bg-[var(--md-primary)] px-5 text-xs font-semibold text-white transition hover:bg-[#BE231B] disabled:opacity-50 sm:w-auto"
+                  >
+                    {creatingClass ? "Menyimpan..." : "Simpan kelas"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body
+        )}
     </section>
   );
 }

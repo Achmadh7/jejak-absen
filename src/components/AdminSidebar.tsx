@@ -3,6 +3,7 @@
 import {
   BarChart3,
   Download,
+  GraduationCap,
   KeyRound,
   LogOut,
   PanelLeftClose,
@@ -18,7 +19,8 @@ import React, { useEffect, useRef } from "react";
 export type AdminNavKey =
   | "overview"
   | "teachers"
-  | "management"
+  | "classes"
+  | "teacher_roles"
   | "parents"
   | "export"
   | "accounts";
@@ -58,7 +60,7 @@ const NAV_GROUPS: ReadonlyArray<{
   {
     label: "Pemantauan",
     items: [
-      { key: "overview", label: "Ringkasan", icon: BarChart3 },
+      { key: "overview", label: "Dashboard", icon: BarChart3 },
       {
         key: "teachers",
         label: "Monitoring Guru",
@@ -71,10 +73,16 @@ const NAV_GROUPS: ReadonlyArray<{
     label: "Direktori",
     items: [
       {
-        key: "management",
-        label: "Atur Siswa & Guru",
-        icon: UserCog,
+        key: "classes",
+        label: "Kelas & Siswa",
+        icon: GraduationCap,
         countKey: "classes",
+      },
+      {
+        key: "teacher_roles",
+        label: "Peran Guru",
+        icon: UserCog,
+        countKey: "teachers",
       },
       {
         key: "parents",

@@ -71,12 +71,12 @@ export function AttendanceTrafficChart({
   const labelStride = trafficSeries.length > 15 ? 4 : trafficSeries.length > 10 ? 2 : 1;
 
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(290px,1fr)]">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(300px,1fr)]">
       <div className="md3-card flex min-w-0 flex-col justify-between p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-base font-bold tracking-tight">
-              Grafik Trafik Kehadiran Siswa
+            <h2 className="text-[15px] font-bold tracking-tight">
+              Grafik trafik kehadiran siswa
             </h2>
             <p className="mt-0.5 text-xs text-[var(--md-on-surface-variant)]">
               Rekap harian status scan &amp; input manual guru dalam {rangeDays} hari terakhir.
@@ -92,38 +92,44 @@ export function AttendanceTrafficChart({
             }}
             items={([7, 14, 30] as const).map((days) => ({
               key: String(days) as "7" | "14" | "30",
-              label: `${days} Hari`,
+              label: `${days} hari`,
             }))}
             buttonClassName="min-h-[32px] px-3"
           />
         </div>
 
-        <div className="mt-3 flex flex-col items-start justify-between gap-2 rounded-2xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 py-2.5 text-xs sm:flex-row sm:flex-wrap sm:items-center">
+        <div className="mt-3 flex flex-col items-start justify-between gap-2 border-y border-[#EEF1F6] py-2.5 text-xs sm:flex-row sm:flex-wrap sm:items-center">
           {activePoint ? (
             <>
-              <div className="flex flex-wrap items-center gap-2 font-semibold">
-                <span className="rounded-lg bg-[var(--md-primary-container)] px-2 py-0.5 text-[var(--md-on-primary-container)]">
-                  {activePoint.label} ({activePoint.date})
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="font-semibold text-[var(--md-on-surface)] tabular-nums">
+                  {activePoint.label}{" "}
+                  <span className="font-normal text-[var(--md-on-surface-variant)]">
+                    ({activePoint.date})
+                  </span>
                 </span>
                 <span className="tabular-nums text-[var(--md-on-surface-variant)]">
-                  Total Log: <strong className="text-[var(--md-on-surface)]">{activePoint.totalLogs}</strong>
+                  Total log:{" "}
+                  <strong className="font-semibold text-[var(--md-on-surface)]">
+                    {activePoint.totalLogs}
+                  </strong>
                 </span>
               </div>
-              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 tabular-nums">
-                <span className="text-emerald-700">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 tabular-nums">
+                <span className="text-[var(--jh-ok-fg)]">
                   Hadir: <strong>{activePoint.hadir}</strong>
                 </span>
-                <span className="text-sky-700">
+                <span className="text-[var(--jh-info-fg)]">
                   Sakit: <strong>{activePoint.sakit}</strong>
                 </span>
-                <span className="text-teal-700">
+                <span className="text-[var(--jh-violet-fg)]">
                   Izin: <strong>{activePoint.izin}</strong>
                 </span>
-                <span className="text-rose-700">
+                <span className="text-[var(--jh-danger-fg)]">
                   Alpa: <strong>{activePoint.alpa}</strong>
                 </span>
-                <span className="rounded-md bg-[var(--md-secondary-container)] px-2 py-0.5 font-semibold text-[var(--md-on-secondary-container)]">
-                  {activePoint.presentRate}% Hadir
+                <span className="rounded-[6px] bg-[var(--md-secondary-container)] px-2 py-0.5 font-semibold text-[var(--md-on-surface)]">
+                  {activePoint.presentRate}% hadir
                 </span>
               </div>
             </>
@@ -158,18 +164,18 @@ export function AttendanceTrafficChart({
                   />
                   <text
                     x={PAD_LEFT - 8}
-                    y={y + 3.5}
+                    y={y + 4}
                     textAnchor="end"
-                    fontSize="10"
+                    fontSize="11"
                     fill="var(--md-on-surface-variant)"
                   >
                     {val}
                   </text>
                   <text
                     x={CHART_WIDTH - PAD_RIGHT + 8}
-                    y={y + 3.5}
+                    y={y + 4}
                     textAnchor="start"
-                    fontSize="10"
+                    fontSize="11"
                     fill="var(--md-on-surface-variant)"
                   >
                     {pct}%
@@ -210,7 +216,7 @@ export function AttendanceTrafficChart({
                     height={innerH}
                     rx={4}
                     fill={isSelected ? "var(--md-primary)" : "transparent"}
-                    fillOpacity={isSelected ? 0.08 : 0}
+                    fillOpacity={isSelected ? 0.05 : 0}
                   />
 
                   {pt.totalLogs === 0 ? (
@@ -247,11 +253,11 @@ export function AttendanceTrafficChart({
                       x={cx}
                       y={CHART_HEIGHT - 10}
                       textAnchor="middle"
-                      fontSize="10"
+                      fontSize="11"
                       fontWeight={isSelected ? "700" : "500"}
                       fill={
                         isSelected
-                          ? "var(--md-primary)"
+                          ? "var(--md-on-primary-container)"
                           : "var(--md-on-surface-variant)"
                       }
                     >
@@ -306,41 +312,36 @@ export function AttendanceTrafficChart({
           )}
         </div>
 
-        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-[var(--md-outline-variant)] pt-2.5 text-[11px] text-[var(--md-on-surface-variant)]">
+        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-[#EEF1F6] pt-3 text-xs text-[var(--md-on-surface-variant)]">
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-sm bg-[#12746A]" /> Hadir
+            <span className="h-2.5 w-2.5 rounded-[3px] bg-[#12746A]" /> Hadir
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-sm bg-[#2F7FA8]" /> Sakit
+            <span className="h-2.5 w-2.5 rounded-[3px] bg-[#2F7FA8]" /> Sakit
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-sm bg-[#6C5CB0]" /> Izin
+            <span className="h-2.5 w-2.5 rounded-[3px] bg-[#6C5CB0]" /> Izin
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-sm bg-[#B03A4A]" /> Alpa
+            <span className="h-2.5 w-2.5 rounded-[3px] bg-[#B03A4A]" /> Alpa
           </span>
-          <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--md-primary)]">
-            <span className="h-0.5 w-4 rounded-full bg-[var(--md-primary)]" /> Garis Tren % Hadir
+          <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--md-on-primary-container)]">
+            <span className="h-0.5 w-4 rounded-full bg-[var(--md-primary)]" /> Garis tren % hadir
           </span>
         </div>
       </div>
 
-      <div className="md3-card flex min-w-0 flex-col p-4 sm:p-5">
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <h2 className="text-base font-bold tracking-tight">
-              Kehadiran Per Kelas
-            </h2>
-            <p className="mt-0.5 text-xs text-[var(--md-on-surface-variant)]">
-              Rasio siswa hadir per rombel pada tanggal aktif.
-            </p>
-          </div>
-          <span className="shrink-0 rounded-full bg-[var(--md-secondary-container)] px-2.5 py-1 text-[11px] font-semibold text-[var(--md-on-surface-variant)]">
-            {schoolClassesOverview.length} Kelas
-          </span>
+      <div className="md3-card flex min-w-0 flex-col overflow-hidden">
+        <div className="border-b border-[#EEF1F6] px-5 py-4">
+          <h2 className="text-[15px] font-bold tracking-tight">
+            Kehadiran per kelas
+          </h2>
+          <p className="mt-0.5 text-xs text-[var(--md-on-surface-variant)]">
+            Rasio siswa hadir per rombel pada tanggal aktif.
+          </p>
         </div>
 
-        <div className="mt-3 max-h-[296px] space-y-2.5 overflow-y-auto pr-1">
+        <div className="divide-y divide-[#EEF1F6] overflow-y-auto lg:max-h-[380px]">
           {schoolClassesOverview.map((item) => {
             const { schoolClass, todaySummary, students } = item;
             const total = todaySummary.totalStudents;
@@ -356,19 +357,19 @@ export function AttendanceTrafficChart({
                 key={schoolClass.id}
                 type="button"
                 onClick={() => onSelectClass?.(schoolClass.id)}
-                className="w-full rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] p-2.5 text-left transition hover:border-[var(--md-primary)] focus-visible:outline-2 focus-visible:outline-[var(--md-primary)]"
+                className="flex min-h-[60px] w-full flex-col justify-center gap-2 px-5 py-3 text-left transition hover:bg-[#FAFBFD] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--md-primary)]"
               >
                 <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="font-bold">
+                  <span className="font-semibold text-[var(--md-on-surface)]">
                     Kelas {schoolClass.class_name}
                   </span>
                   <span className="tabular-nums text-[var(--md-on-surface-variant)]">
                     {students.length === 0
                       ? "0 siswa"
-                      : `${todaySummary.recordedCount}/${total} discan (${presentRatio}% hadir)`}
+                      : `${todaySummary.recordedCount}/${total} discan · ${presentRatio}% hadir`}
                   </span>
                 </div>
-                <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-[var(--md-surface-container)]">
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--md-secondary-container)]">
                   <div
                     className="h-full rounded-full bg-[var(--md-primary)] transition-all"
                     style={{
