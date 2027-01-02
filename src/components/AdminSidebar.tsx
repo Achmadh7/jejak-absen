@@ -3,11 +3,11 @@
 import {
   BarChart3,
   Download,
-  GraduationCap,
   KeyRound,
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
+  UserCog,
   Users,
   UsersRound,
   X,
@@ -18,7 +18,7 @@ import React, { useEffect, useRef } from "react";
 export type AdminNavKey =
   | "overview"
   | "teachers"
-  | "classes"
+  | "management"
   | "parents"
   | "export"
   | "accounts";
@@ -71,9 +71,9 @@ const NAV_GROUPS: ReadonlyArray<{
     label: "Direktori",
     items: [
       {
-        key: "classes",
-        label: "Kelas & Siswa",
-        icon: GraduationCap,
+        key: "management",
+        label: "Atur Siswa & Guru",
+        icon: UserCog,
         countKey: "classes",
       },
       {
@@ -365,7 +365,7 @@ export function AdminSidebar(props: AdminSidebarProps) {
           role="dialog"
           aria-modal="true"
           aria-label="Menu Navigasi Admin"
-          className={`absolute left-3 top-3 flex h-fit max-h-[calc(100vh-24px)] w-[228px] max-w-[calc(100vw-24px)] flex-col rounded-[24px] border border-[var(--coui-glass-border)] bg-[var(--md-surface-container)] shadow-[0_18px_40px_-14px_rgba(17,24,39,0.28)] ${
+          className={`absolute left-3 top-3 flex h-fit max-h-[calc(100vh-24px)] w-[236px] max-w-[calc(100vw-24px)] flex-col rounded-[20px] border border-[var(--coui-glass-border)] bg-[var(--md-surface-container)] shadow-[0_18px_40px_-14px_rgba(17,24,39,0.28)] ${
             mobileOpen ? "translate-x-0" : "-translate-x-[calc(100%+20px)]"
           }`}
           style={{

@@ -6,8 +6,8 @@
   --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out-strong: cubic-bezier(0.77, 0, 0.175, 1);
 
-  --coui-card-radius: 24px;
-  --coui-control-radius: 14px;
+  --coui-card-radius: 20px;
+  --coui-control-radius: 10px;
   --coui-pill-radius: 9999px;
   --coui-glass-bar: rgba(255, 255, 255, 0.72);
   --coui-glass-border: rgba(17, 24, 39, 0.08);
@@ -245,35 +245,10 @@ select:disabled {
     letter-spacing: -0.02em;
   }
   .jh-label {
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.13em;
-    text-transform: uppercase;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0;
     color: var(--jh-muted);
-  }
-  .jh-eyebrow {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: var(--jh-brand);
-  }
-  .jh-eyebrow::before {
-    content: "";
-    width: 18px;
-    height: 1px;
-    background: currentColor;
-    opacity: 0.6;
-    flex: none;
-  }
-  .jh-card {
-    background: var(--md-surface-container);
-    border: 1px solid var(--coui-glass-border);
-    border-radius: var(--coui-card-radius);
-    box-shadow: var(--coui-card-shadow);
   }
   .md3-card {
     background: var(--md-surface-container);
@@ -286,13 +261,13 @@ select:disabled {
     align-items: center;
     justify-content: center;
     gap: 8px;
-    min-height: 40px;
-    padding: 0 18px;
-    border-radius: var(--coui-pill-radius);
+    min-height: 38px;
+    padding: 0 16px;
+    border-radius: var(--coui-control-radius);
     border: 1px solid transparent;
     font-size: 12.5px;
     font-weight: 600;
-    letter-spacing: 0.01em;
+    letter-spacing: 0;
     cursor: pointer;
     transition: background 0.15s, border-color 0.15s, transform 0.15s var(--ease-out-strong);
   }
@@ -332,11 +307,11 @@ select:disabled {
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    padding: 2.5px 9px;
-    border-radius: 999px;
-    font-size: 10.5px;
-    font-weight: 700;
-    letter-spacing: 0.03em;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0;
     border: 1px solid transparent;
     white-space: nowrap;
   }

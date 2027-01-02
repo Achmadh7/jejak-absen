@@ -1,11 +1,11 @@
-import { Download, ShieldCheck, Smartphone } from "lucide-react";
+import { Download, ShieldCheck } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
 export default function AppOnlyNoticePage() {
   return (
-    <div className="min-h-screen bg-[var(--md-surface)] text-[var(--md-on-surface)] flex items-center justify-center p-4">
-      <main className="max-w-md w-full rounded-[24px] bg-[var(--md-surface-container)] border border-[var(--coui-glass-border)] p-6 space-y-4 shadow-[var(--coui-card-shadow)]">
+    <div className="flex min-h-screen items-center justify-center bg-[var(--md-surface)] p-4 text-[var(--md-on-surface)]">
+      <main className="w-full max-w-md space-y-5 rounded-[20px] border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] p-6 shadow-[var(--coui-card-shadow)] sm:p-7">
         <div className="flex items-center gap-3">
           <Image
             src="/school-logo.png"
@@ -17,34 +17,32 @@ export default function AppOnlyNoticePage() {
           <div>
             <p className="text-sm font-bold leading-tight">Jejak Absen</p>
             <p className="text-xs font-medium text-[var(--md-on-surface-variant)]">
-              SDS KUSUMA BANGSA II
+              SDS Kusuma Bangsa II
             </p>
           </div>
         </div>
-        <div className="inline-flex items-center gap-2 rounded-md bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)] px-3 py-1.5 text-xs font-semibold">
-          <Smartphone className="w-4 h-4" />
-          <span>Aplikasi Android Jejak Absen</span>
+        <div className="space-y-2.5">
+          <h1 className="text-xl font-bold leading-snug tracking-tight">
+            Halaman guru hanya tersedia di aplikasi Android
+          </h1>
+          <p className="text-sm leading-relaxed text-[var(--md-on-surface-variant)]">
+            Website browser ini dikhususkan untuk <strong>Admin Sekolah</strong>. Guru (Wali Kelas maupun Guru Bidang) menggunakan aplikasi Android <strong>Jejak Absen</strong> untuk scan barcode, input manual, dan ekspor Excel kelas.
+          </p>
         </div>
-        <h1 className="text-xl font-bold tracking-tight">
-          Halaman Guru Hanya Tersedia di Aplikasi Android
-        </h1>
-        <p className="text-sm text-[var(--md-on-surface-variant)] leading-relaxed">
-          Website browser ini dikhususkan untuk <strong>Admin Sekolah</strong>. Untuk guru (Wali Kelas maupun Guru Bidang), silakan buka aplikasi Android <strong>Jejak Absen</strong> di ponsel Anda untuk melakukan scan barcode, input manual, dan ekspor Excel kelas.
-        </p>
         <div className="space-y-2.5">
           <Link
             href="/download"
-            className="min-h-[44px] w-full inline-flex items-center justify-center gap-2 rounded-full bg-[var(--md-primary)] text-[var(--md-on-primary)] text-sm font-semibold"
+            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[12px] bg-[var(--md-primary)] text-sm font-semibold text-[var(--md-on-primary)] transition hover:bg-[#BE231B]"
           >
-            <Download className="w-4 h-4" />
-            Unduh Aplikasi Android
+            <Download className="h-4 w-4" aria-hidden="true" />
+            Unduh aplikasi Android
           </Link>
           <Link
             href="/login"
-            className="min-h-[44px] w-full inline-flex items-center justify-center gap-2 rounded-full border border-[var(--md-outline-variant)] text-[var(--md-on-surface)] text-sm font-semibold"
+            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[12px] border border-[var(--md-outline-variant)] text-sm font-semibold text-[var(--md-on-surface)] transition hover:bg-[var(--md-surface)]"
           >
-            <ShieldCheck className="w-4 h-4" />
-            Masuk Sebagai Admin Website
+            <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+            Masuk admin website
           </Link>
         </div>
       </main>

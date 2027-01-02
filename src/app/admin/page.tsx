@@ -1,25 +1,14 @@
 "use client";
 
 import {
-  ArrowRightLeft,
-  BarChart3,
-  BookOpen,
-  Database,
   Eye,
   FileSpreadsheet,
   FileText,
-  GraduationCap,
   KeyRound,
   Menu,
-  Pencil,
   Phone,
-  Plus,
-  RotateCcw,
   Search,
-  ShieldCheck,
-  UserMinus,
   Users,
-  UsersRound,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -42,6 +31,10 @@ import {
   AdminStudentModal,
   type AdminStudentModalMode,
 } from "@/components/AdminStudentModal";
+import {
+  AdminManagementPanel,
+  type ManagementSubTab,
+} from "@/components/AdminManagementPanel";
 import { AdminAnnouncementsPanel } from "@/components/AdminAnnouncementsPanel";
 import { AdminParentAccountModal } from "@/components/AdminParentAccountModal";
 import { AdminParentDetailModal } from "@/components/AdminParentDetailModal";
@@ -75,7 +68,7 @@ import type {
 type AdminSectionTab =
   | "overview"
   | "teachers"
-  | "classes"
+  | "management"
   | "parents"
   | "export"
   | "accounts";
@@ -158,7 +151,7 @@ function formatShortDateId(isoDate: string): string {
 const TAB_ORDER: ReadonlyArray<AdminSectionTab> = [
   "overview",
   "teachers",
-  "classes",
+  "management",
   "parents",
   "export",
   "accounts",
@@ -226,7 +219,8 @@ export default function AdminDashboardPage() {
   const [selectedClassId, setSelectedClassId] = useState("");
 
   const [selectedSchoolClassId, setSelectedSchoolClassId] = useState("");
-  const [classRosterQuery, setClassRosterQuery] = useState("");
+  const [managementSubTab, setManagementSubTab] =
+    useState<ManagementSubTab>("students");
 
   const [detailLoading, setDetailLoading] = useState(false);
   const [detail, setDetail] = useState<TeacherAttendanceDetail | null>(null);
@@ -239,7 +233,6 @@ export default function AdminDashboardPage() {
   const [editingStudent, setEditingStudent] = useState<StudentRecord | null>(
     null
   );
-  const [showInactiveStudents, setShowInactiveStudents] = useState(false);
   const [reactivatingId, setReactivatingId] = useState<string | null>(null);
   const [accountQuery, setAccountQuery] = useState("");
   const [accountSubTab, setAccountSubTab] = useState<"teachers" | "parents">(
@@ -528,58 +521,16 @@ export default function AdminDashboardPage() {
     );
   }, [overview, selectedTeacherId]);
 
-  const filteredSchoolClasses = useMemo(() => {
-    if (!overview) return [];
-    const q = classRosterQuery.trim().toLowerCase();
-    if (!q) return overview.schoolClassesOverview;
-    return overview.schoolClassesOverview.filter((item) => {
-      if (item.schoolClass.class_name.toLowerCase().includes(q)) return true;
-      if (
-        item.assignedTeachers.some((t) =>
-          t.teacherName.toLowerCase().includes(q)
-        )
-      ) {
-        return true;
-      }
-      return item.students.some(
-        (s) =>
-          s.full_name.toLowerCase().includes(q) ||
-          s.nis.toLowerCase().includes(q)
-      );
-    });
-  }, [overview, classRosterQuery]);
-
   const activeSchoolClass = useMemo(() => {
     if (!overview) return null;
     return (
       overview.schoolClassesOverview.find(
         (c) => c.schoolClass.id === selectedSchoolClassId
       ) ??
-      filteredSchoolClasses[0] ??
       overview.schoolClassesOverview[0] ??
       null
     );
-  }, [overview, selectedSchoolClassId, filteredSchoolClasses]);
-
-  const filteredClassStudents = useMemo(() => {
-    if (!activeSchoolClass) return [];
-    const q = classRosterQuery.trim().toLowerCase();
-    if (!q) return activeSchoolClass.students;
-    if (activeSchoolClass.schoolClass.class_name.toLowerCase().includes(q)) {
-      return activeSchoolClass.students;
-    }
-    return activeSchoolClass.students.filter(
-      (s) =>
-        s.full_name.toLowerCase().includes(q) ||
-        s.nis.toLowerCase().includes(q) ||
-        s.barcode_value.toLowerCase().includes(q)
-    );
-  }, [activeSchoolClass, classRosterQuery]);
-
-  const inactiveClassStudents = useMemo(
-    () => activeSchoolClass?.inactiveStudents ?? [],
-    [activeSchoolClass]
-  );
+  }, [overview, selectedSchoolClassId]);
 
   function openStudentModal(
     mode: AdminStudentModalMode,
@@ -667,7 +618,16 @@ export default function AdminDashboardPage() {
 
   function handleSelectClassFromChart(schoolClassId: string) {
     setSelectedSchoolClassId(schoolClassId);
-    setActiveTab("classes");
+    setManagementSubTab("students");
+    setActiveTab("management");
+  }
+
+  function handleClassCreated(created: SchoolClassOverviewItem["schoolClass"]) {
+    setSelectedSchoolClassId(created.id);
+    setNotice(
+      `Kelas ${created.class_name} berhasil dibuat dan siap diisi siswa maupun guru pengampu.`
+    );
+    setRefreshTick((t) => t + 1);
   }
 
   function handleRangeChange(days: 7 | 14 | 30) {
@@ -773,7 +733,7 @@ export default function AdminDashboardPage() {
       <main className="min-w-0 flex-1 pb-8">
         <div className="mx-auto w-full max-w-[1320px] space-y-4 px-0.5 py-0.5 md:px-1 md:py-1">
           <header
-            className={`sticky top-3 z-30 flex flex-wrap items-center justify-between gap-3 rounded-[24px] border border-[var(--coui-glass-border)] px-4 py-3 transition-[background-color,box-shadow,backdrop-filter] duration-200 sm:px-5 ${
+            className={`sticky top-3 z-30 flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-[var(--coui-glass-border)] px-4 py-3 transition-[background-color,box-shadow,backdrop-filter] duration-200 sm:px-5 ${
               isScrolled
                 ? "bg-[var(--coui-glass-bar)] shadow-[0_12px_30px_-14px_rgba(17,24,39,0.18)] backdrop-blur-xl backdrop-saturate-150"
                 : "bg-[var(--md-surface-container)] shadow-[var(--coui-card-shadow)]"
@@ -786,7 +746,7 @@ export default function AdminDashboardPage() {
                 onClick={() => setMobileDrawerOpen(true)}
                 aria-expanded={mobileDrawerOpen}
                 aria-label="Buka menu navigasi"
-                className="jh-press grid h-11 w-11 shrink-0 place-items-center rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[var(--md-on-surface)] md:hidden"
+                className="jh-press grid h-11 w-11 shrink-0 place-items-center rounded-[10px] border border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[var(--md-on-surface)] md:hidden"
               >
                 <Menu className="h-5 w-5" aria-hidden="true" />
               </button>
@@ -794,7 +754,8 @@ export default function AdminDashboardPage() {
                 <h1 className="truncate text-[18px] font-bold leading-tight tracking-[-0.02em] sm:text-[21px]">
                   {activeTab === "overview" && "Kehadiran sekolah hari ini"}
                   {activeTab === "teachers" && "Data absen dari setiap guru"}
-                  {activeTab === "classes" && "Semua kelas beserta nama siswa"}
+                  {activeTab === "management" &&
+                    "Atur siswa per kelas & peran guru"}
                   {activeTab === "parents" &&
                     "Daftar wali murid beserta data anak"}
                   {activeTab === "export" && "Unduh laporan Excel & PDF"}
@@ -805,8 +766,8 @@ export default function AdminDashboardPage() {
                     "Pantau capaian presensi seluruh rombel, aktivitas guru, dan siswa yang belum tercatat."}
                   {activeTab === "teachers" &&
                     "Rekaman scan barcode & input manual dari aplikasi Android, terisolasi per guru."}
-                  {activeTab === "classes" &&
-                    "Direktori rombel, wali kelas, guru bidang, dan daftar siswa dengan barcode statis."}
+                  {activeTab === "management" &&
+                    "Buat kelas baru, kelola siswa di tiap rombel, dan atur Wali Kelas maupun Guru Bidang."}
                   {activeTab === "parents" &&
                     "Cek nama wali murid, nomor WhatsApp, dan relasi anak per kelas."}
                   {activeTab === "export" &&
@@ -862,93 +823,68 @@ export default function AdminDashboardPage() {
             {activeTab === "overview" && loading && !overview ? (
               <AdminOverviewSkeleton />
             ) : activeTab === "overview" && (
-              <div className="mt-5 space-y-5">
-              <section className="grid grid-cols-2 gap-3 sm:grid-cols-6 sm:gap-3.5 md:grid-cols-2 lg:grid-cols-6 xl:grid-cols-5">
-                <article className="md3-card min-w-0 p-3.5 sm:col-span-2 sm:p-4 md:col-span-1 lg:col-span-2 xl:col-span-1">
-                  <div className="flex items-start justify-between gap-2">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.13em] text-[var(--md-on-surface-variant)]">
-                      Total Guru
-                    </p>
-                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[var(--md-primary)]">
-                      <Users className="h-3.5 w-3.5" />
-                    </span>
-                  </div>
-                  <p className="mt-2.5 text-[28px] font-bold leading-none tabular-nums">
+              <div className="mt-4 space-y-4">
+              <section className="md3-card grid grid-cols-2 overflow-hidden sm:grid-cols-3 xl:grid-cols-5">
+                <div className="min-w-0 border-b border-r border-[#EEF1F6] px-5 py-4 xl:border-b-0">
+                  <p className="text-xs font-medium text-[var(--md-on-surface-variant)]">
+                    Total guru
+                  </p>
+                  <p className="mt-1.5 text-[28px] font-bold leading-none tabular-nums">
                     {overview?.schoolTotals.totalTeachers ?? "-"}
                   </p>
-                  <p className="mt-2.5 text-[11px] text-[var(--md-on-surface-variant)]">
+                  <p className="mt-1.5 text-[11.5px] text-[var(--md-on-surface-variant)]">
                     Wali &amp; Guru Bidang aktif
                   </p>
-                </article>
+                </div>
 
-                <article className="md3-card min-w-0 p-3.5 sm:col-span-2 sm:p-4 md:col-span-1 lg:col-span-2 xl:col-span-1">
-                  <div className="flex items-start justify-between gap-2">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.13em] text-[var(--md-on-surface-variant)]">
-                      Kelas Sekolah
-                    </p>
-                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[var(--md-primary)]">
-                      <GraduationCap className="h-3.5 w-3.5" />
-                    </span>
-                  </div>
-                  <p className="mt-2.5 text-[28px] font-bold leading-none tabular-nums">
+                <div className="min-w-0 border-b border-[#EEF1F6] px-5 py-4 sm:border-r xl:border-b-0">
+                  <p className="text-xs font-medium text-[var(--md-on-surface-variant)]">
+                    Kelas sekolah
+                  </p>
+                  <p className="mt-1.5 text-[28px] font-bold leading-none tabular-nums">
                     {overview?.schoolTotals.totalClasses ?? "-"}
                   </p>
-                  <p className="mt-2.5 text-[11px] text-[var(--md-on-surface-variant)]">
+                  <p className="mt-1.5 text-[11.5px] text-[var(--md-on-surface-variant)]">
                     {overview?.schoolTotals.totalAssignments ?? 0} penugasan guru
                   </p>
-                </article>
+                </div>
 
-                <article className="md3-card min-w-0 p-3.5 sm:col-span-2 sm:p-4 md:col-span-1 lg:col-span-2 xl:col-span-1">
-                  <div className="flex items-start justify-between gap-2">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.13em] text-[var(--md-on-surface-variant)]">
-                      Siswa Terdaftar
-                    </p>
-                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[var(--md-primary)]">
-                      <Database className="h-3.5 w-3.5" />
-                    </span>
-                  </div>
-                  <p className="mt-2.5 text-[28px] font-bold leading-none tabular-nums">
+                <div className="min-w-0 border-b border-r border-[#EEF1F6] px-5 py-4 sm:border-r-0 xl:border-b-0 xl:border-r">
+                  <p className="text-xs font-medium text-[var(--md-on-surface-variant)]">
+                    Siswa terdaftar
+                  </p>
+                  <p className="mt-1.5 text-[28px] font-bold leading-none tabular-nums">
                     {overview?.schoolTotals.totalUniqueStudents ?? "-"}
                   </p>
-                  <p className="mt-2.5 text-[11px] text-[var(--md-on-surface-variant)]">
+                  <p className="mt-1.5 text-[11.5px] text-[var(--md-on-surface-variant)]">
                     Barcode statis aktif
                   </p>
-                </article>
+                </div>
 
-                <article className="md3-card min-w-0 p-3.5 sm:col-span-3 sm:p-4 md:col-span-1 lg:col-span-3 xl:col-span-1">
-                  <div className="flex items-start justify-between gap-2">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.13em] text-[var(--md-on-surface-variant)]">
-                      Log Scan ({dateStr})
-                    </p>
-                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[var(--md-primary)]">
-                      <BarChart3 className="h-3.5 w-3.5" />
-                    </span>
-                  </div>
-                  <p className="mt-2.5 text-[28px] font-bold leading-none tabular-nums text-[var(--md-primary)]">
+                <div className="min-w-0 border-b border-[#EEF1F6] px-5 py-4 sm:border-b-0 sm:border-r">
+                  <p className="text-xs font-medium text-[var(--md-on-surface-variant)]">
+                    Log scan ({formatShortDateId(dateStr)})
+                  </p>
+                  <p className="mt-1.5 text-[28px] font-bold leading-none tabular-nums text-[var(--md-primary)]">
                     {overview?.schoolTotals.totalLogsToday ?? 0}
                   </p>
-                  <p className="mt-2.5 text-[11px] text-[var(--md-on-surface-variant)]">
+                  <p className="mt-1.5 text-[11.5px] text-[var(--md-on-surface-variant)]">
                     {overview?.schoolTotals.totalScansToday ?? 0} barcode ·{" "}
                     {overview?.schoolTotals.totalManualToday ?? 0} manual
                   </p>
-                </article>
+                </div>
 
-                <article className="md3-card col-span-2 min-w-0 p-3.5 sm:col-span-3 sm:p-4 md:col-span-2 lg:col-span-3 xl:col-span-1">
-                  <div className="flex items-start justify-between gap-2">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.13em] text-[var(--md-on-surface-variant)]">
-                      Persentase Hadir
-                    </p>
-                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[var(--md-primary)]">
-                      <ShieldCheck className="h-3.5 w-3.5" />
-                    </span>
-                  </div>
-                  <p className="mt-2.5 text-[28px] font-bold leading-none tabular-nums text-emerald-700">
+                <div className="col-span-2 min-w-0 px-5 py-4 sm:col-span-2 xl:col-span-1">
+                  <p className="text-xs font-medium text-[var(--md-on-surface-variant)]">
+                    Persentase hadir
+                  </p>
+                  <p className="mt-1.5 text-[28px] font-bold leading-none tabular-nums text-[var(--jh-ok-fg)]">
                     {schoolAttendanceRate}%
                   </p>
-                  <p className="mt-2.5 text-[11px] text-[var(--md-on-surface-variant)]">
-                    Rasio Hadir pada {dateStr}
+                  <p className="mt-1.5 text-[11.5px] text-[var(--md-on-surface-variant)]">
+                    Rasio hadir pada {formatShortDateId(dateStr)}
                   </p>
-                </article>
+                </div>
               </section>
 
               <AttendanceTrafficChart
@@ -959,11 +895,11 @@ export default function AdminDashboardPage() {
                 onSelectClass={handleSelectClassFromChart}
               />
 
-              <section className="md3-card overflow-hidden p-4 sm:p-5">
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
+              <section className="md3-card overflow-hidden">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EEF1F6] px-5 py-4">
                   <div>
-                    <h3 className="text-[15px] font-semibold tracking-tight">
-                      Ringkasan Aktivitas Scan Guru ({dateStr})
+                    <h3 className="text-[15px] font-bold tracking-tight">
+                      Ringkasan aktivitas scan guru ({formatShortDateId(dateStr)})
                     </h3>
                     <p className="mt-0.5 text-xs text-[var(--md-on-surface-variant)]">
                       Klik nama guru untuk memeriksa daftar siswa yang sudah discan dari aplikasi Android guru tersebut.
@@ -972,25 +908,25 @@ export default function AdminDashboardPage() {
                     <button
                       type="button"
                       onClick={() => setActiveTab("teachers")}
-                      className="jh-press min-h-[36px] rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-4 text-xs font-semibold hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
+                      className="jh-press min-h-[36px] rounded-[10px] border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-3.5 text-xs font-semibold hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
                     >
-                      Lihat Direktori Guru
+                      Lihat Monitoring Guru
                     </button>
                   </div>
 
-                  <div className="overflow-x-auto rounded-2xl border border-[var(--md-outline-variant)]">
-                    <table className="w-full min-w-[760px] text-left text-xs">
-                      <thead className="bg-[var(--md-surface)] text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--md-on-surface-variant)]">
+                  <div className="overflow-x-auto">
+                    <table className="w-full min-w-[740px] text-left text-xs">
+                      <thead className="border-b border-[var(--md-outline-variant)] bg-[#FAFBFD] text-xs font-semibold text-[var(--md-on-surface-variant)]">
                       <tr>
-                        <th className="p-3">Nama Guru</th>
-                        <th className="p-3">Peran</th>
-                        <th className="p-3">Kelas Ampuan</th>
-                        <th className="p-3">Progres Scan</th>
-                        <th className="p-3">Rincian H / S / I / A</th>
-                        <th className="p-3 text-right">Aksi</th>
+                        <th className="px-4 py-3">Nama guru</th>
+                        <th className="px-4 py-3">Peran</th>
+                        <th className="px-4 py-3">Kelas ampuan</th>
+                        <th className="px-4 py-3">Progres scan</th>
+                        <th className="px-4 py-3">Rincian H / S / I / A</th>
+                        <th className="px-4 py-3 text-right">Aksi</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[var(--md-outline-variant)]">
+                    <tbody className="divide-y divide-[#EEF1F6]">
                       {(overview?.teachers ?? []).map((item) => {
                         const pct =
                           item.totals.totalStudents > 0
@@ -1003,33 +939,33 @@ export default function AdminDashboardPage() {
                         return (
                           <tr
                             key={item.teacher.id}
-                            className="transition hover:bg-[var(--md-surface)]"
+                            className="transition hover:bg-[#FAFBFD]"
                           >
-                            <td className="p-3">
+                            <td className="px-4 py-3">
                               <button
                                 type="button"
                                 onClick={() => handleSelectTeacher(item, true)}
-                                className="text-left font-bold text-[var(--md-primary)] hover:underline"
+                                className="text-left font-semibold text-[var(--md-on-primary-container)] hover:underline"
                               >
                                 {item.teacher.name}
                               </button>
-                              <p className="text-[11px] text-[var(--md-on-surface-variant)]">
+                              <p className="text-xs text-[var(--md-on-surface-variant)]">
                                 @{item.teacher.email_prefix}
                               </p>
                             </td>
-                            <td className="p-3">
-                              <span className="rounded-full bg-[var(--md-surface)] px-2.5 py-0.5 text-[11px] font-semibold">
+                            <td className="px-4 py-3">
+                              <span className="rounded-[6px] bg-[var(--md-secondary-container)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--md-secondary)]">
                                 {ROLE_LABEL[item.teacher.role_type]}
                               </span>
                             </td>
-                            <td className="p-3 text-[var(--md-on-surface-variant)]">
+                            <td className="px-4 py-3 text-[var(--md-on-surface-variant)]">
                               {item.classes
                                 .map((c) => c.teacherClass.class_name)
                                 .join(", ") || "-"}
                             </td>
-                            <td className="p-3 tabular-nums">
+                            <td className="px-4 py-3 tabular-nums">
                               <div className="flex items-center gap-2">
-                                <div className="h-1.5 w-20 overflow-hidden rounded-full bg-[var(--md-surface)]">
+                                <div className="h-1.5 w-20 overflow-hidden rounded-full bg-[var(--md-secondary-container)]">
                                   <div
                                     className="h-full rounded-full bg-[var(--md-primary)]"
                                     style={{ width: `${pct}%` }}
@@ -1041,19 +977,19 @@ export default function AdminDashboardPage() {
                                 </span>
                               </div>
                             </td>
-                            <td className="p-3 tabular-nums text-[var(--md-on-surface-variant)]">
+                            <td className="px-4 py-3 tabular-nums text-[var(--md-on-surface-variant)]">
                               H:{item.totals.hadirCount} · S:
                               {item.totals.sakitCount} · I:
                               {item.totals.izinCount} · A:
                               {item.totals.alpaCount}
                             </td>
-                            <td className="p-3 text-right">
+                            <td className="px-4 py-3 text-right">
                               <button
                                 type="button"
                                 onClick={() => handleSelectTeacher(item, true)}
-                                className="jh-press min-h-[34px] rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 text-[11.5px] font-semibold hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
+                                className="jh-press min-h-[34px] rounded-[10px] border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-3 text-xs font-semibold hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
                               >
-                                Buka Absen
+                                Buka absen
                               </button>
                             </td>
                           </tr>
@@ -1274,18 +1210,6 @@ export default function AdminDashboardPage() {
                             {formatShortDateId(dateStr)}
                           </p>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setManagingClassesTeacherId(
-                              selectedTeacherItem.teacher.id
-                            )
-                          }
-                          className="jh-press inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-[10px] border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-3.5 text-xs font-semibold text-[var(--md-on-surface)] hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
-                        >
-                          <GraduationCap className="h-4 w-4" aria-hidden="true" />
-                          Atur Kelas &amp; Peran
-                        </button>
                       </div>
 
                       {(() => {
@@ -1541,370 +1465,23 @@ export default function AdminDashboardPage() {
             )
           )}
 
-          {activeTab === "classes" && (
-            <section className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[340px_minmax(0,1fr)]">
-              <div className="md3-card min-w-0 p-4">
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="flex items-center gap-2 text-sm font-bold">
-                    <BookOpen className="h-4 w-4 text-[var(--md-primary)]" />
-                    Semua Kelas ({filteredSchoolClasses.length})
-                  </h3>
-                </div>
-
-                <div className="mt-3 flex items-center gap-2 rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3 py-2">
-                  <Search className="h-4 w-4 text-[var(--md-on-surface-variant)]" />
-                  <input
-                    value={classRosterQuery}
-                    onChange={(e) => setClassRosterQuery(e.target.value)}
-                    placeholder="Cari kelas, guru, nama siswa, atau NIS..."
-                    className="w-full bg-transparent text-xs outline-none"
-                  />
-                </div>
-
-                <div className="mt-3 grid max-h-[260px] grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3 lg:max-h-[640px] lg:grid-cols-2">
-                  {filteredSchoolClasses.map((item) => {
-                    const isSelected =
-                      activeSchoolClass?.schoolClass.id ===
-                      item.schoolClass.id;
-                    return (
-                      <button
-                        key={item.schoolClass.id}
-                        type="button"
-                        onClick={() =>
-                          setSelectedSchoolClassId(item.schoolClass.id)
-                        }
-                        className={`rounded-2xl border p-3 text-left transition ${
-                          isSelected
-                            ? "border-[var(--md-primary)] bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)]"
-                            : "border-[var(--md-outline-variant)] bg-[var(--md-surface)] hover:border-[var(--md-primary)]"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-1">
-                          <span className="text-sm font-extrabold">
-                            Kelas {item.schoolClass.class_name}
-                          </span>
-                          <span className="rounded-full bg-[var(--md-surface-container)] px-2 py-0.5 text-[10px] font-bold text-[var(--md-on-surface)]">
-                            {item.students.length} siswa
-                          </span>
-                        </div>
-                        <p className="mt-1 truncate text-[11px] opacity-80">
-                          {item.assignedTeachers
-                            .find((t) => t.contextType === "HOMEROOM")
-                            ?.teacherName ?? "Belum ada wali"}
-                        </p>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="md3-card min-w-0 p-4 sm:p-5">
-                {loading && !overview ? (
-                  <AdminTableSkeleton rows={6} cols={5} />
-                ) : !activeSchoolClass ? (
-                  <p className="py-12 text-center text-sm text-[var(--md-on-surface-variant)]">
-                    Belum ada kelas yang dipilih.
-                  </p>
-                ) : (
-                  <>
-                    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--md-outline-variant)] pb-4">
-                      <div>
-                        <p className="text-xs font-semibold text-[var(--md-primary)]">
-                          Tingkat SD Kelas {activeSchoolClass.schoolClass.grade_level}
-                        </p>
-                        <h3 className="text-lg font-extrabold tracking-tight">
-                          Kelas {activeSchoolClass.schoolClass.class_name} (
-                          {activeSchoolClass.students.length} Siswa Aktif)
-                        </h3>
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => openStudentModal("create", null)}
-                          className="jh-press inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[var(--md-primary)] px-4 text-xs font-semibold text-[var(--md-on-primary)] transition hover:opacity-90"
-                        >
-                          <Plus className="h-3.5 w-3.5" />
-                          Tambah Siswa
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setShowInactiveStudents((prev) => !prev)
-                          }
-                          className={`jh-press inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-4 text-xs font-semibold transition ${
-                            showInactiveStudents
-                              ? "border-[var(--md-primary)] bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)]"
-                              : "border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[var(--md-on-surface)] hover:border-[var(--md-primary)]"
-                          }`}
-                        >
-                          <UserMinus className="h-3.5 w-3.5" />
-                          Siswa Keluar ({inactiveClassStudents.length})
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="mt-4">
-                      <p className="text-xs font-bold text-[var(--md-on-surface-variant)]">
-                        Guru Pengampu Kelas Ini:
-                      </p>
-                      <div className="mt-2 flex flex-wrap gap-2">
-                        {activeSchoolClass.assignedTeachers.length === 0 ? (
-                          <span className="text-xs text-[var(--md-on-surface-variant)]">
-                            Belum ada guru terhubung ke kelas ini.
-                          </span>
-                        ) : (
-                          (() => {
-                            const roleCounts = new Map<string, number>();
-                            for (const row of activeSchoolClass.assignedTeachers) {
-                              roleCounts.set(
-                                row.teacherId,
-                                (roleCounts.get(row.teacherId) ?? 0) + 1
-                              );
-                            }
-                            return activeSchoolClass.assignedTeachers.map(
-                              (t, idx) => (
-                                <span
-                                  key={`${t.teacherId}-${t.contextType}-${idx}`}
-                                  className="inline-flex items-center gap-1.5 rounded-md border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-2.5 py-1 text-xs"
-                                >
-                                  <strong className="text-[var(--md-primary)]">
-                                    {t.contextType === "HOMEROOM"
-                                      ? "Wali Kelas"
-                                      : t.subjectName || "Guru Bidang"}
-                                    :
-                                  </strong>
-                                  <span>{t.teacherName}</span>
-                                  {(roleCounts.get(t.teacherId) ?? 0) > 1 && (
-                                    <span className="rounded-full bg-[var(--md-primary-container)] px-2 py-0.5 text-[10px] font-semibold text-[var(--md-on-primary-container)]">
-                                      rangkap
-                                    </span>
-                                  )}
-                                </span>
-                              )
-                            );
-                          })()
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
-                      <div className="rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] p-2 text-center">
-                        <p className="text-[10px] text-[var(--md-on-surface-variant)]">
-                          Hadir
-                        </p>
-                        <p className="text-base font-extrabold tabular-nums text-emerald-700">
-                          {activeSchoolClass.todaySummary.hadirCount}
-                        </p>
-                      </div>
-                      <div className="rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] p-2 text-center">
-                        <p className="text-[10px] text-[var(--md-on-surface-variant)]">
-                          Sakit
-                        </p>
-                        <p className="text-base font-extrabold tabular-nums text-sky-700">
-                          {activeSchoolClass.todaySummary.sakitCount}
-                        </p>
-                      </div>
-                      <div className="rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] p-2 text-center">
-                        <p className="text-[10px] text-[var(--md-on-surface-variant)]">
-                          Izin
-                        </p>
-                        <p className="text-base font-extrabold tabular-nums text-teal-700">
-                          {activeSchoolClass.todaySummary.izinCount}
-                        </p>
-                      </div>
-                      <div className="rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] p-2 text-center">
-                        <p className="text-[10px] text-[var(--md-on-surface-variant)]">
-                          Alpa
-                        </p>
-                        <p className="text-base font-extrabold tabular-nums text-rose-700">
-                          {activeSchoolClass.todaySummary.alpaCount}
-                        </p>
-                      </div>
-                      <div className="col-span-2 rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface)] p-2 text-center sm:col-span-1">
-                        <p className="text-[10px] text-[var(--md-on-surface-variant)]">
-                          Belum Scan
-                        </p>
-                        <p className="text-base font-extrabold tabular-nums">
-                          {activeSchoolClass.todaySummary.unrecordedCount}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="mt-4 overflow-x-auto rounded-2xl border border-[var(--md-outline-variant)]">
-                      <table className="w-full min-w-[720px] text-left text-xs">
-                        <thead className="bg-[var(--md-surface)] text-[11px] uppercase text-[var(--md-on-surface-variant)]">
-                          <tr>
-                            <th className="p-3 w-12">No</th>
-                            <th className="p-3">NIS</th>
-                            <th className="p-3">Nama Siswa</th>
-                            <th className="p-3">Barcode Statis</th>
-                            <th className="p-3">Kontak Orang Tua</th>
-                            <th className="p-3 text-right">Aksi</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-[var(--md-outline-variant)] bg-[var(--md-surface)]">
-                          {filteredClassStudents.length === 0 ? (
-                            <tr>
-                              <td
-                                colSpan={6}
-                                className="p-6 text-center text-[var(--md-on-surface-variant)]"
-                              >
-                                {activeSchoolClass.students.length === 0
-                                  ? `Belum ada siswa aktif terdaftar di Kelas ${activeSchoolClass.schoolClass.class_name}.`
-                                  : "Tidak ada siswa yang cocok dengan kata kunci pencarian."}
-                              </td>
-                            </tr>
-                          ) : (
-                            filteredClassStudents.map((student, idx) => (
-                              <tr key={student.id}>
-                                <td className="p-3 tabular-nums text-[var(--md-on-surface-variant)]">
-                                  {idx + 1}
-                                </td>
-                                <td className="p-3 font-mono-code text-[var(--md-on-surface-variant)]">
-                                  {student.nis}
-                                </td>
-                                <td className="p-3 font-semibold">
-                                  {student.full_name}
-                                </td>
-                                <td className="p-3 font-mono-code text-[11px]">
-                                  <span className="rounded bg-[var(--md-surface-container)] px-2 py-0.5">
-                                    {student.barcode_value}
-                                  </span>
-                                </td>
-                                <td className="p-3 text-[var(--md-on-surface-variant)]">
-                                  <div>
-                                    {student.parent_name || "-"}{" "}
-                                    {student.parent_wa_number
-                                      ? `(${student.parent_wa_number})`
-                                      : ""}
-                                  </div>
-                                  {(() => {
-                                    const linkedParent = parentByStudentId.get(
-                                      student.id
-                                    );
-                                    if (!linkedParent) {
-                                      return (
-                                        <span className="mt-1 inline-flex rounded-md border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-2 py-0.5 text-[10px] font-medium text-[var(--md-on-surface-variant)]">
-                                          Belum ada akun wali
-                                        </span>
-                                      );
-                                    }
-                                    return (
-                                      <button
-                                        type="button"
-                                        onClick={() =>
-                                          setDetailParent(linkedParent)
-                                        }
-                                        className="mt-1 inline-flex items-center gap-1 rounded-full border border-[var(--coui-glass-border)] bg-[var(--md-primary-container)] px-2 py-0.5 text-[10px] font-semibold text-[var(--md-on-primary-container)] transition hover:brightness-95"
-                                      >
-                                        <UsersRound className="h-2.5 w-2.5" />
-                                        Akun: {linkedParent.username}
-                                      </button>
-                                    );
-                                  })()}
-                                </td>
-                                <td className="p-3 text-right">
-                                  <div className="inline-flex items-center gap-1 rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] p-0.5">
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        openStudentModal("edit", student)
-                                      }
-                                      title="Edit data siswa"
-                                      className="inline-flex min-h-[30px] items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold text-[var(--md-on-surface)] transition hover:bg-[var(--md-surface)]"
-                                    >
-                                      <Pencil className="h-3 w-3 text-[var(--md-primary)]" />
-                                      Edit
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        openStudentModal("transfer", student)
-                                      }
-                                      title="Pindah kelas siswa"
-                                      className="inline-flex min-h-[30px] items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold text-[var(--md-on-surface)] transition hover:bg-[var(--md-surface)]"
-                                    >
-                                      <ArrowRightLeft className="h-3 w-3 text-sky-700" />
-                                      Pindah
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        openStudentModal("deactivate", student)
-                                      }
-                                      title="Tandai keluar sekolah"
-                                      className="inline-flex min-h-[30px] items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold text-rose-700 transition hover:bg-rose-50"
-                                    >
-                                      <UserMinus className="h-3 w-3" />
-                                      Keluar
-                                    </button>
-                                  </div>
-                                </td>
-                              </tr>
-                            ))
-                          )}
-                        </tbody>
-                      </table>
-                    </div>
-
-                    {showInactiveStudents && (
-                      <div className="mt-4 rounded-[20px] bg-[var(--md-surface)] p-4">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div>
-                            <h4 className="text-xs font-bold uppercase tracking-[0.08em] text-[var(--md-on-surface-variant)]">
-                              Siswa Keluar / Nonaktif · Kelas{" "}
-                              {activeSchoolClass.schoolClass.class_name}
-                            </h4>
-                            <p className="mt-0.5 text-[11px] text-[var(--md-on-surface-variant)]">
-                              Siswa di bawah tidak muncul di scanner &amp; daftar aktif guru, tetapi riwayat absensinya tetap tersimpan.
-                            </p>
-                          </div>
-                        </div>
-
-                        {inactiveClassStudents.length === 0 ? (
-                          <p className="mt-3 text-xs text-[var(--md-on-surface-variant)]">
-                            Tidak ada siswa keluar/nonaktif pada kelas ini.
-                          </p>
-                        ) : (
-                          <div className="mt-3 divide-y divide-[var(--md-outline-variant)] overflow-hidden rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)]">
-                            {inactiveClassStudents.map((stu) => (
-                              <div
-                                key={stu.id}
-                                className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 text-xs"
-                              >
-                                <div className="min-w-0">
-                                  <p className="font-semibold">
-                                    {stu.full_name}{" "}
-                                    <span className="ml-1 rounded-full border border-[var(--jh-danger-line)] bg-[var(--jh-danger-bg)] px-2 py-0.5 text-[10px] font-bold text-[var(--jh-danger-fg)]">
-                                      Keluar
-                                    </span>
-                                  </p>
-                                  <p className="mt-0.5 font-mono-code text-[11px] text-[var(--md-on-surface-variant)]">
-                                    NIS {stu.nis} · {stu.barcode_value}
-                                  </p>
-                                </div>
-                                <button
-                                  type="button"
-                                  disabled={reactivatingId === stu.id}
-                                  onClick={() => handleReactivateStudent(stu)}
-                                  className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3 py-1 text-[11px] font-semibold text-[var(--md-primary)] transition hover:border-[var(--md-primary)] disabled:opacity-50"
-                                >
-                                  <RotateCcw className="h-3 w-3" />
-                                  {reactivatingId === stu.id
-                                    ? "Mengaktifkan..."
-                                    : "Aktifkan Lagi"}
-                                </button>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </>
-                )}
-              </div>
-            </section>
+          {activeTab === "management" && (
+            <AdminManagementPanel
+              subTab={managementSubTab}
+              onChangeSubTab={setManagementSubTab}
+              loading={loading}
+              schoolClassesOverview={overview?.schoolClassesOverview ?? []}
+              teachers={overview?.teachers ?? []}
+              selectedSchoolClassId={selectedSchoolClassId}
+              onSelectSchoolClassId={setSelectedSchoolClassId}
+              parentByStudentId={parentByStudentId}
+              reactivatingId={reactivatingId}
+              onOpenStudentModal={openStudentModal}
+              onReactivateStudent={handleReactivateStudent}
+              onManageTeacherClasses={setManagingClassesTeacherId}
+              onOpenParentDetail={setDetailParent}
+              onClassCreated={handleClassCreated}
+            />
           )}
 
           {activeTab === "export" &&
@@ -1936,12 +1513,12 @@ export default function AdminDashboardPage() {
                 teacherExcelUrl && teacherPdfUrl
               );
               const primaryActionClass =
-                "jh-press inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-full bg-[var(--md-primary)] px-4 text-xs font-semibold text-[var(--md-on-primary)] whitespace-nowrap transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-primary)] focus-visible:ring-offset-2 sm:min-w-[168px] sm:flex-none";
+                "jh-press inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-[10px] bg-[var(--md-primary)] px-4 text-xs font-semibold text-[var(--md-on-primary)] whitespace-nowrap transition hover:bg-[#BE231B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-primary)] focus-visible:ring-offset-2 sm:min-w-[160px] sm:flex-none";
               const secondaryActionClass =
-                "jh-press inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-4 text-xs font-semibold text-[var(--md-on-surface)] whitespace-nowrap transition hover:border-[var(--md-primary)] hover:text-[var(--md-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-primary)] focus-visible:ring-offset-2 sm:min-w-[168px] sm:flex-none";
+                "jh-press inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-[10px] border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-4 text-xs font-semibold text-[var(--md-on-surface)] whitespace-nowrap transition hover:border-[var(--md-primary)] hover:text-[var(--md-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-primary)] focus-visible:ring-offset-2 sm:min-w-[160px] sm:flex-none";
 
               return (
-                <section className="mt-5 md3-card divide-y divide-[var(--md-outline-variant)]">
+                <section className="mt-4 md3-card divide-y divide-[#EEF1F6]">
                   <div className="flex flex-col gap-4 p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
                     <div className="min-w-0 space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2">
@@ -2437,27 +2014,27 @@ export default function AdminDashboardPage() {
                 {parentLoading && parentAccounts.length === 0 ? (
                   <AdminTableSkeleton rows={5} cols={5} />
                 ) : parentDirectoryMode === "linked" ? (
-                  <div
-                    key="parent-linked"
-                    className="jh-tab-panel-left overflow-x-auto rounded-2xl border border-[var(--md-outline-variant)]"
-                  >
-                    <table className="w-full min-w-[680px] table-fixed text-left text-[13px]">
-                      <colgroup>
-                        <col className="w-[60px]" />
-                        <col className="w-[28%]" />
-                        <col className="w-[24%]" />
-                        <col className="w-[30%]" />
-                        <col className="w-[140px]" />
-                      </colgroup>
-                      <thead className="border-b border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--md-on-surface-variant)]">
-                        <tr>
-                          <th className="px-4 py-3.5 text-center">No</th>
-                          <th className="px-4 py-3.5">Nama Wali Murid</th>
-                          <th className="px-4 py-3.5">Nomor WhatsApp</th>
-                          <th className="px-4 py-3.5">Nama Anak &amp; Kelas</th>
-                          <th className="px-4 py-3.5 text-right">Aksi</th>
-                        </tr>
-                      </thead>
+                    <div
+                      key="parent-linked"
+                      className="jh-tab-panel-left -mx-4 overflow-x-auto border-t border-[#EEF1F6] sm:-mx-5"
+                    >
+                      <table className="w-full min-w-[680px] table-fixed text-left text-[13px]">
+                        <colgroup>
+                          <col className="w-[60px]" />
+                          <col className="w-[28%]" />
+                          <col className="w-[24%]" />
+                          <col className="w-[30%]" />
+                          <col className="w-[140px]" />
+                        </colgroup>
+                        <thead className="border-b border-[var(--md-outline-variant)] bg-[#FAFBFD] text-xs font-semibold text-[var(--md-on-surface-variant)]">
+                          <tr>
+                            <th className="px-4 py-3 text-center">No</th>
+                            <th className="px-4 py-3">Nama wali murid</th>
+                            <th className="px-4 py-3">Nomor WhatsApp</th>
+                            <th className="px-4 py-3">Nama anak &amp; kelas</th>
+                            <th className="px-4 py-3 text-right">Aksi</th>
+                          </tr>
+                        </thead>
                       <tbody className="divide-y divide-[var(--md-outline-variant)] bg-[var(--md-surface-container)]">
                         {(() => {
                           const q = parentDirectoryQuery.trim().toLowerCase();
@@ -2813,19 +2390,19 @@ export default function AdminDashboardPage() {
                   {parentLoading ? (
                     <AdminTableSkeleton rows={4} cols={6} />
                   ) : (
-                    <div className="overflow-x-auto rounded-2xl border border-[var(--md-outline-variant)]">
+                    <div className="-mx-4 overflow-x-auto border-t border-[#EEF1F6] sm:-mx-5">
                       <table className="w-full min-w-[760px] text-left text-xs">
-                        <thead className="bg-[var(--md-surface)] text-[11px] uppercase text-[var(--md-on-surface-variant)]">
+                        <thead className="border-b border-[var(--md-outline-variant)] bg-[#FAFBFD] text-xs font-semibold text-[var(--md-on-surface-variant)]">
                           <tr>
-                            <th className="p-3 w-12">No</th>
-                            <th className="p-3">Nama Wali</th>
-                            <th className="p-3">Username / Email</th>
-                            <th className="p-3">Anak &amp; Kelas</th>
-                            <th className="p-3">Status Sandi</th>
-                            <th className="p-3 text-right">Aksi</th>
+                            <th className="w-12 px-4 py-3">No</th>
+                            <th className="px-4 py-3">Nama wali</th>
+                            <th className="px-4 py-3">Username / email</th>
+                            <th className="px-4 py-3">Anak &amp; kelas</th>
+                            <th className="px-4 py-3">Status sandi</th>
+                            <th className="px-4 py-3 text-right">Aksi</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[var(--md-outline-variant)] bg-[var(--md-surface)]">
+                        <tbody className="divide-y divide-[#EEF1F6]">
                           {(() => {
                             const q = accountQuery.trim().toLowerCase();
                             const rows = parentAccounts.filter((p) => {
@@ -2864,42 +2441,42 @@ export default function AdminDashboardPage() {
                                     </div>
                                   )}
                                 </td>
-                                <td className="p-3">
-                                  <span className="rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-2.5 py-0.5 font-mono-code text-[11px] font-semibold">
-                                    {p.username}
+                                <td className="px-4 py-3">
+                                  <span className="font-mono-code text-xs font-semibold text-[var(--md-on-surface)]">
+                                    @{p.username}
                                   </span>
-                                  <div className="mt-0.5 text-[10.5px] text-[var(--md-on-surface-variant)]">
+                                  <div className="mt-0.5 text-[11px] text-[var(--md-on-surface-variant)]">
                                     {p.email}
                                   </div>
                                 </td>
-                                <td className="p-3">
-                                  <div className="font-semibold text-[var(--md-primary)]">
+                                <td className="px-4 py-3">
+                                  <div className="font-semibold text-[var(--md-on-primary-container)]">
                                     {p.student_name}
                                   </div>
-                                  <div className="mt-0.5 text-[10.5px] text-[var(--md-on-surface-variant)]">
+                                  <div className="mt-0.5 text-[11px] text-[var(--md-on-surface-variant)]">
                                     NIS {p.student_nis} · Kelas {p.class_name}
                                     {!p.student_is_active ? " (Nonaktif)" : ""}
                                   </div>
                                 </td>
-                                <td className="p-3">
+                                <td className="px-4 py-3">
                                   {p.is_default_password ? (
-                                    <span className="inline-flex rounded-md border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[10.5px] font-semibold text-amber-800">
-                                      Reset Admin
+                                    <span className="inline-flex rounded-[6px] bg-[var(--jh-warn-bg)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--jh-warn-fg)]">
+                                      Reset admin
                                     </span>
                                   ) : (
-                                    <span className="inline-flex rounded-md border border-emerald-300 bg-emerald-50 px-2.5 py-0.5 text-[10.5px] font-semibold text-emerald-800">
-                                      Sandi Pribadi
+                                    <span className="inline-flex rounded-[6px] bg-[var(--jh-ok-bg)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--jh-ok-fg)]">
+                                      Sandi pribadi
                                     </span>
                                   )}
                                 </td>
-                                <td className="p-3 text-right">
+                                <td className="px-4 py-3 text-right">
                                   <button
                                     type="button"
                                     onClick={() => setEditingAccountParent(p)}
-                                    className="jh-press inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-3.5 text-xs font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
+                                    className="jh-press inline-flex min-h-[36px] items-center gap-1.5 rounded-[10px] border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-3.5 text-xs font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
                                   >
-                                    <KeyRound className="h-3 w-3 text-[var(--md-primary)]" />
-                                    Kelola Akun
+                                    <KeyRound className="h-3.5 w-3.5 text-[var(--md-primary)]" aria-hidden="true" />
+                                    Kelola akun
                                   </button>
                                 </td>
                               </tr>
@@ -3048,38 +2625,26 @@ export default function AdminDashboardPage() {
                                 : "Belum ada kelas"}
                             </div>
                           </td>
-                          <td className="p-3">
+                          <td className="px-4 py-3">
                             {item.teacher.is_default_password ? (
-                              <span className="inline-flex rounded-md border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[10.5px] font-semibold text-amber-800">
-                                Default / Reset
+                              <span className="inline-flex rounded-[6px] bg-[var(--jh-warn-bg)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--jh-warn-fg)]">
+                                Default / reset
                               </span>
                             ) : (
-                              <span className="inline-flex rounded-md border border-emerald-300 bg-emerald-50 px-2.5 py-0.5 text-[10.5px] font-semibold text-emerald-800">
-                                Sandi Pribadi
+                              <span className="inline-flex rounded-[6px] bg-[var(--jh-ok-bg)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--jh-ok-fg)]">
+                                Sandi pribadi
                               </span>
                             )}
                           </td>
-                          <td className="p-3 text-right">
-                            <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setManagingClassesTeacherId(item.teacher.id)
-                                }
-                                className="jh-press inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-3.5 text-xs font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
-                              >
-                                <GraduationCap className="h-3.5 w-3.5 text-[var(--md-primary)]" aria-hidden="true" />
-                                Atur Kelas
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setEditingAccountTeacher(item.teacher)}
-                                className="jh-press inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-3.5 text-xs font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
-                              >
-                                <KeyRound className="h-3 w-3 text-[var(--md-primary)]" aria-hidden="true" />
-                                Kelola Akun
-                              </button>
-                            </div>
+                          <td className="px-4 py-3 text-right">
+                            <button
+                              type="button"
+                              onClick={() => setEditingAccountTeacher(item.teacher)}
+                              className="jh-press inline-flex min-h-[36px] items-center gap-1.5 rounded-[10px] border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] px-3.5 text-xs font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
+                            >
+                              <KeyRound className="h-3.5 w-3.5 text-[var(--md-primary)]" aria-hidden="true" />
+                              Kelola akun
+                            </button>
                           </td>
                         </tr>
                       ));
