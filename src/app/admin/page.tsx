@@ -1525,7 +1525,7 @@ export default function AdminDashboardPage() {
                         <h3 className="text-sm font-bold text-[var(--md-on-surface)]">
                           Rekap Sekolah Harian
                         </h3>
-                        <span className="whitespace-nowrap rounded-full bg-[var(--md-primary-container)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--md-on-primary-container)]">
+                        <span className="whitespace-nowrap rounded-[6px] bg-[var(--md-primary-container)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--md-on-primary-container)]">
                           {exportDateLabel}
                         </span>
                       </div>
@@ -1569,7 +1569,7 @@ export default function AdminDashboardPage() {
                           <h3 className="text-sm font-bold text-[var(--md-on-surface)]">
                             Rekap Bulanan per Guru
                           </h3>
-                          <span className="whitespace-nowrap rounded-full bg-[var(--md-secondary-container)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--md-on-surface-variant)]">
+                          <span className="whitespace-nowrap rounded-[6px] bg-[var(--md-secondary-container)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--md-on-surface-variant)]">
                             {exportMonthLabel}
                           </span>
                         </div>
@@ -1700,7 +1700,7 @@ export default function AdminDashboardPage() {
                           Full Rekap Guru (Rentang Tanggal)
                         </h3>
                         {!recapRangeError && (
-                          <span className="whitespace-nowrap rounded-full bg-[var(--md-primary-container)] px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-[var(--md-on-primary-container)]">
+                          <span className="whitespace-nowrap rounded-[6px] bg-[var(--md-primary-container)] px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-[var(--md-on-primary-container)]">
                             {recapDayCount} hari
                           </span>
                         )}
@@ -1741,21 +1741,21 @@ export default function AdminDashboardPage() {
                         <button
                           type="button"
                           onClick={() => applyRecapPreset(6)}
-                          className="jh-press min-h-[38px] rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 text-[11.5px] font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
+                          className="jh-press min-h-[38px] rounded-[10px] border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 text-xs font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
                         >
                           7 Hari
                         </button>
                         <button
                           type="button"
                           onClick={() => applyRecapPreset(29)}
-                          className="jh-press min-h-[38px] rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 text-[11.5px] font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
+                          className="jh-press min-h-[38px] rounded-[10px] border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 text-xs font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
                         >
                           30 Hari
                         </button>
                         <button
                           type="button"
                           onClick={() => applyRecapPreset("month")}
-                          className="jh-press min-h-[38px] rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 text-[11.5px] font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
+                          className="jh-press min-h-[38px] rounded-[10px] border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 text-xs font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
                         >
                           Bulan Ini
                         </button>
@@ -1908,49 +1908,49 @@ export default function AdminDashboardPage() {
           {activeTab === "parents" && parentLoading && parentAccounts.length === 0 ? (
             <AdminParentDirectorySkeleton rows={5} />
           ) : activeTab === "parents" && (
-            <section className="mt-5 space-y-5">
-              <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-                <div className="md3-card px-5 py-4">
+            <section className="mt-4 space-y-4">
+              <div className="md3-card grid grid-cols-2 overflow-hidden lg:grid-cols-4">
+                <div className="border-b border-r border-[#EEF1F6] px-5 py-4 lg:border-b-0">
                   <p className="text-xs font-medium text-[var(--md-on-surface-variant)]">
                     Total akun wali
                   </p>
                   <p className="mt-1.5 text-[28px] font-bold leading-none tabular-nums text-[var(--md-primary)]">
                     {parentAccounts.length}
                   </p>
-                  <p className="mt-1.5 text-[11px] text-[var(--md-on-surface-variant)]">
+                  <p className="mt-1.5 text-[11.5px] text-[var(--md-on-surface-variant)]">
                     Aktif di aplikasi Android
                   </p>
                 </div>
-                <div className="md3-card px-5 py-4">
+                <div className="border-b border-[#EEF1F6] px-5 py-4 lg:border-b-0 lg:border-r">
                   <p className="text-xs font-medium text-[var(--md-on-surface-variant)]">
                     Belum aktivasi
                   </p>
                   <p className="mt-1.5 text-[28px] font-bold leading-none tabular-nums text-[var(--md-on-surface)]">
                     {unlinkedStudents.length}
                   </p>
-                  <p className="mt-1.5 text-[11px] text-[var(--md-on-surface-variant)]">
+                  <p className="mt-1.5 text-[11.5px] text-[var(--md-on-surface-variant)]">
                     Siswa aktif tanpa akun wali
                   </p>
                 </div>
-                <div className="md3-card px-5 py-4">
+                <div className="border-r border-[#EEF1F6] px-5 py-4">
                   <p className="text-xs font-medium text-[var(--md-on-surface-variant)]">
                     Cakupan aktivasi
                   </p>
                   <p className="mt-1.5 text-[28px] font-bold leading-none tabular-nums text-[var(--md-on-surface)]">
                     {parentCoveragePct}%
                   </p>
-                  <p className="mt-1.5 text-[11px] text-[var(--md-on-surface-variant)]">
+                  <p className="mt-1.5 text-[11.5px] text-[var(--md-on-surface-variant)]">
                     {linkedActiveStudentsCount} dari {totalActiveStudentsCount} siswa aktif
                   </p>
                 </div>
-                <div className="md3-card px-5 py-4">
+                <div className="px-5 py-4">
                   <p className="text-xs font-medium text-[var(--md-on-surface-variant)]">
                     Sandi reset admin
                   </p>
                   <p className="mt-1.5 text-[28px] font-bold leading-none tabular-nums text-[var(--md-on-surface)]">
                     {parentResetPasswordCount}
                   </p>
-                  <p className="mt-1.5 text-[11px] text-[var(--md-on-surface-variant)]">
+                  <p className="mt-1.5 text-[11.5px] text-[var(--md-on-surface-variant)]">
                     Dikelola lewat tab Akun
                   </p>
                 </div>
@@ -2085,7 +2085,7 @@ export default function AdminDashboardPage() {
                                         setParentClassFilter("ALL");
                                         setParentDirectoryQuery("");
                                       }}
-                                      className="jh-press mt-4 inline-flex min-h-[38px] items-center rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-4 text-xs font-semibold text-[var(--md-on-surface)] hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
+                                      className="jh-press mt-4 inline-flex min-h-[38px] items-center rounded-[10px] border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-4 text-xs font-semibold text-[var(--md-on-surface)] hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
                                     >
                                       Reset Filter
                                     </button>
@@ -2122,7 +2122,7 @@ export default function AdminDashboardPage() {
                                       @{p.username}
                                     </span>
                                     {p.is_default_password && (
-                                      <span className="rounded-md border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
+                                      <span className="rounded-[6px] bg-[var(--jh-warn-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--jh-warn-fg)]">
                                         Reset admin
                                       </span>
                                     )}
@@ -2161,7 +2161,7 @@ export default function AdminDashboardPage() {
                                   <button
                                     type="button"
                                     onClick={() => setDetailParent(p)}
-                                    className="jh-press inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-4 text-xs font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)] hover:text-[var(--md-primary)] focus-visible:outline-2 focus-visible:outline-[var(--md-primary)]"
+                                    className="jh-press inline-flex min-h-[36px] items-center gap-1.5 rounded-[10px] border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-3.5 text-xs font-semibold text-[var(--md-on-surface)] transition hover:border-[var(--md-primary)] hover:text-[var(--md-primary)] focus-visible:outline-2 focus-visible:outline-[var(--md-primary)]"
                                   >
                                     <Eye
                                       aria-hidden="true"
@@ -2180,7 +2180,7 @@ export default function AdminDashboardPage() {
                 ) : (
                   <div
                     key="parent-unlinked"
-                    className="jh-tab-panel-right overflow-x-auto rounded-2xl border border-[var(--md-outline-variant)]"
+                    className="jh-tab-panel-right -mx-4 overflow-x-auto border-t border-[#EEF1F6] sm:-mx-5"
                   >
                     <table className="w-full min-w-[680px] table-fixed text-left text-[13px]">
                       <colgroup>
@@ -2190,16 +2190,16 @@ export default function AdminDashboardPage() {
                         <col className="w-[30%]" />
                         <col className="w-[140px]" />
                       </colgroup>
-                      <thead className="border-b border-[var(--md-outline-variant)] bg-[var(--md-surface)] text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--md-on-surface-variant)]">
+                      <thead className="border-b border-[var(--md-outline-variant)] bg-[#FAFBFD] text-xs font-semibold text-[var(--md-on-surface-variant)]">
                         <tr>
-                          <th className="px-4 py-3.5 text-center">No</th>
-                          <th className="px-4 py-3.5">Nama Wali Murid</th>
-                          <th className="px-4 py-3.5">Nomor WhatsApp</th>
-                          <th className="px-4 py-3.5">Nama Anak &amp; Kelas</th>
-                          <th className="px-4 py-3.5 text-right">Status</th>
+                          <th className="px-4 py-3 text-center">No</th>
+                          <th className="px-4 py-3">Nama wali murid</th>
+                          <th className="px-4 py-3">Nomor WhatsApp</th>
+                          <th className="px-4 py-3">Nama anak &amp; kelas</th>
+                          <th className="px-4 py-3 text-right">Status</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[var(--md-outline-variant)] bg-[var(--md-surface-container)]">
+                      <tbody className="divide-y divide-[#EEF1F6] bg-[var(--md-surface-container)]">
                         {(() => {
                           const q = parentDirectoryQuery.trim().toLowerCase();
                           const rows = unlinkedStudents.filter((item) => {
@@ -2238,7 +2238,7 @@ export default function AdminDashboardPage() {
                                   <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-[var(--md-on-surface-variant)]">
                                     {hasFilter
                                       ? "Coba ubah kata kunci atau pilih kelas lain."
-                                      : "Tambahkan data siswa beserta nomor WhatsApp orang tua di tab Kelas & Siswa."}
+                                      : "Tambahkan data siswa beserta nomor WhatsApp orang tua di tab Atur Siswa & Guru."}
                                   </p>
                                   {hasFilter && (
                                     <button
@@ -2247,7 +2247,7 @@ export default function AdminDashboardPage() {
                                         setParentClassFilter("ALL");
                                         setParentDirectoryQuery("");
                                       }}
-                                      className="jh-press mt-4 inline-flex min-h-[38px] items-center rounded-full border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-4 text-xs font-semibold text-[var(--md-on-surface)] hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
+                                      className="jh-press mt-4 inline-flex min-h-[38px] items-center rounded-[10px] border border-[var(--md-outline-variant)] bg-[var(--md-surface)] px-4 text-xs font-semibold text-[var(--md-on-surface)] hover:border-[var(--md-primary)] hover:text-[var(--md-primary)]"
                                     >
                                       Reset Filter
                                     </button>
@@ -2529,20 +2529,20 @@ export default function AdminDashboardPage() {
               {loading && !overview ? (
                 <AdminTableSkeleton rows={5} cols={7} />
               ) : (
-              <div className="overflow-x-auto rounded-2xl border border-[var(--md-outline-variant)]">
+              <div className="-mx-4 overflow-x-auto border-t border-[#EEF1F6] sm:-mx-5">
                 <table className="w-full min-w-[760px] text-left text-xs">
-                  <thead className="bg-[var(--md-surface)] text-[11px] uppercase text-[var(--md-on-surface-variant)]">
+                  <thead className="border-b border-[var(--md-outline-variant)] bg-[#FAFBFD] text-xs font-semibold text-[var(--md-on-surface-variant)]">
                     <tr>
-                      <th className="p-3 w-12">No</th>
-                      <th className="p-3">Nama Guru</th>
-                      <th className="p-3">Username Login</th>
-                      <th className="p-3">Email</th>
-                      <th className="p-3">Peran &amp; Kelas</th>
-                      <th className="p-3">Status Sandi</th>
-                      <th className="p-3 text-right">Aksi</th>
+                      <th className="w-12 px-4 py-3">No</th>
+                      <th className="px-4 py-3">Nama guru</th>
+                      <th className="px-4 py-3">Username login</th>
+                      <th className="px-4 py-3">Email</th>
+                      <th className="px-4 py-3">Peran &amp; kelas</th>
+                      <th className="px-4 py-3">Status sandi</th>
+                      <th className="px-4 py-3 text-right">Aksi</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[var(--md-outline-variant)] bg-[var(--md-surface)]">
+                  <tbody className="divide-y divide-[#EEF1F6]">
                     {(() => {
                       const q = accountQuery.trim().toLowerCase();
                       const rows = [...(overview?.teachers ?? [])]
@@ -2583,14 +2583,14 @@ export default function AdminDashboardPage() {
                         );
                       }
                       return rows.map((item, idx) => (
-                        <tr key={item.teacher.id}>
-                          <td className="p-3 tabular-nums text-[var(--md-on-surface-variant)]">
+                        <tr key={item.teacher.id} className="transition hover:bg-[#FAFBFD]">
+                          <td className="px-4 py-3 tabular-nums text-[var(--md-on-surface-variant)]">
                             {idx + 1}
                           </td>
-                          <td className="p-3">
+                          <td className="px-4 py-3">
                             <div className="font-semibold">{item.teacher.name}</div>
                             {item.teacher.created_at && (
-                              <div className="mt-0.5 text-[10.5px] text-[var(--md-on-surface-variant)]">
+                              <div className="mt-0.5 text-[11px] text-[var(--md-on-surface-variant)]">
                                 Terdaftar:{" "}
                                 {new Date(item.teacher.created_at).toLocaleDateString(
                                   "id-ID",
@@ -2603,16 +2603,16 @@ export default function AdminDashboardPage() {
                               </div>
                             )}
                           </td>
-                          <td className="p-3">
-                            <span className="rounded-full bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)] px-2.5 py-0.5 font-mono-code text-[11px] font-semibold">
-                              {item.teacher.email_prefix}
+                          <td className="px-4 py-3">
+                            <span className="font-mono-code text-xs font-semibold text-[var(--md-on-surface)]">
+                              @{item.teacher.email_prefix}
                             </span>
                           </td>
-                          <td className="p-3 text-[var(--md-on-surface-variant)]">
+                          <td className="px-4 py-3 text-[var(--md-on-surface-variant)]">
                             {item.teacher.email}
                           </td>
-                          <td className="p-3">
-                            <div className="font-semibold text-[var(--md-primary)]">
+                          <td className="px-4 py-3">
+                            <div className="font-semibold text-[var(--md-on-primary-container)]">
                               {ROLE_LABEL[item.teacher.role_type]}
                             </div>
                             <div className="mt-0.5 text-[11px] text-[var(--md-on-surface-variant)]">
