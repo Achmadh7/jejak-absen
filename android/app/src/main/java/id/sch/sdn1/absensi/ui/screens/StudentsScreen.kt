@@ -98,8 +98,6 @@ import io.github.suqi8.coui.kmp.basic.PopupPositionProvider
 import io.github.suqi8.coui.kmp.basic.SegmentButton
 import io.github.suqi8.coui.kmp.basic.TopTips
 import io.github.suqi8.coui.kmp.basic.TopTipsDefaults
-import io.github.suqi8.coui.kmp.layout.DialogButtonBar
-import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
 import io.github.suqi8.coui.kmp.overlay.OverlayBottomSheet
 import io.github.suqi8.coui.kmp.overlay.OverlayDialog
 import io.github.suqi8.coui.kmp.overlay.OverlayListPopup
@@ -783,30 +781,26 @@ fun StudentsScreen(
         onDismissRequest = { confirmDeactivate = null }
     ) {
         val stu = confirmDeactivate
-        DialogButtonBar(
+        JejakDialogActions(
             modifier = Modifier.padding(horizontal = 24.dp),
-            negative = DialogButtonBarAction(
-                text = stringResource(R.string.action_cancel),
-                onClick = { confirmDeactivate = null }
-            ),
-            positive = null,
-            neutral = DialogButtonBarAction(
-                text = stringResource(R.string.action_deactivate_confirm),
-                onClick = {
-                    if (stu != null) {
-                        confirmDeactivate = null
-                        scope.launch {
-                            when (val res = repository.deactivateStudent(stu.id)) {
-                                is RepoResult.Success -> {
-                                    statusMsg = "${stu.fullName} dinonaktifkan dari kelas ini."
-                                    refreshTick++
-                                }
-                                is RepoResult.Error -> errorMsg = res.message
+            negativeText = stringResource(R.string.action_cancel),
+            positiveText = stringResource(R.string.action_deactivate_confirm),
+            positiveContainerColor = JejakColors.Error,
+            onNegative = { confirmDeactivate = null },
+            onPositive = {
+                if (stu != null) {
+                    confirmDeactivate = null
+                    scope.launch {
+                        when (val res = repository.deactivateStudent(stu.id)) {
+                            is RepoResult.Success -> {
+                                statusMsg = "${stu.fullName} dinonaktifkan dari kelas ini."
+                                refreshTick++
                             }
+                            is RepoResult.Error -> errorMsg = res.message
                         }
                     }
                 }
-            )
+            }
         )
     }
 }
@@ -1096,7 +1090,7 @@ private fun AddClassDialog(
     OverlayDialog(
         show = show,
         title = stringResource(R.string.students_add_class_title),
-        summary = "Penetapan Wali Kelas hanya dilakukan oleh Admin sekolah.",
+        summary = "Wali Kelas hanya ditetapkan oleh Admin sekolah.",
         onDismissRequest = { if (!saving) onDismiss() }
     ) {
         Column(

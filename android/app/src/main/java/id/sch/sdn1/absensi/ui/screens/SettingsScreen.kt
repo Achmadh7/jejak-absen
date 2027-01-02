@@ -487,7 +487,7 @@ private fun EditTeacherProfileDialog(
     OverlayDialog(
         show = show,
         title = "Edit Profil Guru",
-        summary = "Ditampilkan sebagai informasi kontak di aplikasi Wali Murid.",
+        summary = "Ditampilkan sebagai kontak di aplikasi Wali Murid.",
         onDismissRequest = { if (!saving) onDismiss() }
     ) {
         Column(
@@ -663,6 +663,14 @@ fun ChangePasswordDialog(
                 },
                 enabled = !saving,
                 visualTransformation = if (showNew) VisualTransformation.None else PasswordVisualTransformation(),
+                trailingIcon = {
+                    IconButton(onClick = { showNew = !showNew }) {
+                        Icon(
+                            imageVector = if (showNew) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                            contentDescription = if (showNew) "Sembunyikan konfirmasi sandi baru" else "Tampilkan konfirmasi sandi baru"
+                        )
+                    }
+                },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done)
             )
             JejakDialogActions(

@@ -4,7 +4,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -55,12 +54,11 @@ import id.sch.sdn1.absensi.data.model.TeacherClass
 import id.sch.sdn1.absensi.data.repository.AttendanceRepository
 import id.sch.sdn1.absensi.data.repository.RepoResult
 import id.sch.sdn1.absensi.ui.components.CouiDatePickerDialog
+import id.sch.sdn1.absensi.ui.components.JejakDialogActions
 import id.sch.sdn1.absensi.ui.theme.JejakColors
 import id.sch.sdn1.absensi.util.TimeUtils
 import io.github.suqi8.coui.kmp.basic.TopTips
 import io.github.suqi8.coui.kmp.basic.TopTipsDefaults
-import io.github.suqi8.coui.kmp.layout.DialogButtonBar
-import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
 import io.github.suqi8.coui.kmp.overlay.OverlayDialog
 import kotlinx.coroutines.launch
 
@@ -155,10 +153,8 @@ fun ClassInfoSheetContent(
             }
 
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 TEACHER_CATEGORIES.forEach { (key, label) ->
                     val selected = category == key
@@ -167,7 +163,8 @@ fun ClassInfoSheetContent(
                             category = key
                             if (key != "TUGAS") dueDate = null
                         },
-                        shape = CircleShape,
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(12.dp),
                         color = if (selected) JejakColors.Primary else JejakColors.Surface,
                         border = BorderStroke(
                             1.dp,
@@ -176,15 +173,16 @@ fun ClassInfoSheetContent(
                     ) {
                         Box(
                             modifier = Modifier
-                                .heightIn(min = 40.dp)
-                                .padding(horizontal = 16.dp),
+                                .heightIn(min = 44.dp)
+                                .padding(horizontal = 4.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = label,
-                                fontSize = 12.5.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (selected) JejakColors.OnPrimary else JejakColors.OnSurface
+                                color = if (selected) JejakColors.OnPrimary else JejakColors.OnSurface,
+                                maxLines = 1
                             )
                         }
                     }
@@ -223,7 +221,7 @@ fun ClassInfoSheetContent(
                 ) {
                     OutlinedButton(
                         onClick = { showDueDatePicker = true },
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         border = BorderStroke(1.dp, JejakColors.OutlineStrong),
                         modifier = Modifier
                             .weight(1f)
@@ -250,9 +248,9 @@ fun ClassInfoSheetContent(
                             onClick = { dueDate = null },
                             modifier = Modifier
                                 .size(44.dp)
-                                .clip(RoundedCornerShape(14.dp))
+                                .clip(RoundedCornerShape(12.dp))
                                 .background(JejakColors.Surface)
-                                .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(14.dp))
+                                .border(1.dp, JejakColors.OutlineVariant, RoundedCornerShape(12.dp))
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Close,
@@ -294,11 +292,11 @@ fun ClassInfoSheetContent(
             } else if (items.isEmpty()) {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = JejakColors.Surface
                 ) {
                     Text(
-                        text = "Belum ada info atau tugas untuk kelas ini.",
+                        text = "Belum ada info atau tugas. Kirim dari formulir di atas.",
                         fontSize = 12.sp,
                         color = JejakColors.OnSurfaceVariant,
                         modifier = Modifier.padding(14.dp)
@@ -430,7 +428,7 @@ fun ClassInfoSheetContent(
                     }
                 },
                 enabled = canSend,
-                shape = CircleShape,
+                shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = JejakColors.Primary,
                     contentColor = JejakColors.OnPrimary,
@@ -473,33 +471,29 @@ fun ClassInfoSheetContent(
         onDismissRequest = { if (deletingId == null) confirmDeleteItem = null }
     ) {
         val target = confirmDeleteItem
-        DialogButtonBar(
+        JejakDialogActions(
             modifier = Modifier.padding(horizontal = 24.dp),
-            negative = DialogButtonBarAction(
-                text = "Batal",
-                enabled = deletingId == null,
-                onClick = { confirmDeleteItem = null }
-            ),
-            positive = null,
-            neutral = DialogButtonBarAction(
-                text = "Hapus",
-                enabled = deletingId == null,
-                onClick = {
-                    if (target != null && deletingId == null) {
-                        confirmDeleteItem = null
-                        deletingId = target.id
-                        scope.launch {
-                            when (val res = repository.deleteTeacherAnnouncement(target.id)) {
-                                is RepoResult.Success -> {
-                                    items = items.filterNot { it.id == target.id }
-                                }
-                                is RepoResult.Error -> errorMsg = res.message
+            negativeText = "Batal",
+            positiveText = "Hapus",
+            negativeEnabled = deletingId == null,
+            positiveEnabled = deletingId == null,
+            positiveContainerColor = JejakColors.Error,
+            onNegative = { confirmDeleteItem = null },
+            onPositive = {
+                if (target != null && deletingId == null) {
+                    confirmDeleteItem = null
+                    deletingId = target.id
+                    scope.launch {
+                        when (val res = repository.deleteTeacherAnnouncement(target.id)) {
+                            is RepoResult.Success -> {
+                                items = items.filterNot { it.id == target.id }
                             }
-                            deletingId = null
+                            is RepoResult.Error -> errorMsg = res.message
                         }
+                        deletingId = null
                     }
                 }
-            )
+            }
         )
     }
 }

@@ -268,36 +268,58 @@ fun DashboardScreen(
             }
         } else {
         item {
-            Row(
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                OutlinedButton(
+                Surface(
                     onClick = { showDatePicker = true },
                     shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, JejakColors.OutlineStrong),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = JejakColors.SurfaceContainer,
-                        contentColor = JejakColors.OnSurface
-                    ),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-                    modifier = Modifier.height(48.dp)
+                    color = JejakColors.SurfaceContainer,
+                    border = BorderStroke(1.dp, JejakColors.OutlineVariant),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 44.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.CalendarMonth,
-                        contentDescription = null,
-                        tint = JejakColors.OnSurfaceVariant,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = formatShortIsoDate(dateStr),
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
-                        maxLines = 1
-                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "Tanggal Presensi",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = JejakColors.OnSurfaceVariant
+                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.CalendarMonth,
+                                contentDescription = null,
+                                tint = JejakColors.OnSurfaceVariant,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = formatShortIsoDate(dateStr),
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = JejakColors.OnSurface,
+                                style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                                maxLines = 1
+                            )
+                            Icon(
+                                imageVector = Icons.Rounded.ExpandMore,
+                                contentDescription = "Pilih tanggal",
+                                tint = JejakColors.OnSurfaceVariant,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
                 }
 
                 Button(
@@ -306,30 +328,29 @@ fun DashboardScreen(
                         manualSheetOpen = true
                     },
                     enabled = selectedClass != null && students.isNotEmpty(),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = JejakColors.Primary,
                         contentColor = JejakColors.OnPrimary,
                         disabledContainerColor = JejakColors.DisabledBg,
                         disabledContentColor = JejakColors.DisabledFg
                     ),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
                     modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp)
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.EditNote,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp)
                     )
-                    Spacer(modifier = Modifier.width(6.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Catat Manual",
-                        fontSize = 12.5.sp,
+                        text = "Catat Manual Kehadiran",
+                        fontSize = 13.5.sp,
                         fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        maxLines = 2
                     )
                 }
             }
@@ -347,7 +368,7 @@ fun DashboardScreen(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight(),
-                    shape = RoundedCornerShape(20.dp),
+                    shape = RoundedCornerShape(24.dp),
                     color = JejakColors.PrimaryContainer
                 ) {
                     Column(
